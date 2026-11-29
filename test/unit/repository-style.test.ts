@@ -75,6 +75,17 @@ describe("the repository style", () => {
     expect(required).toContain("needs.docs.result")
   })
 
+  test("the Pages deploy runs only on a push to master", () => {
+    const workflow = read(".github/workflows/docs.yml")
+    const build = job(workflow, "build")
+    expect(build).toContain("runs-on: boxd-public")
+    expect(build).toContain("mkdocs build --strict")
+
+    const deploy = job(workflow, "deploy")
+    expect(deploy).toContain("actions/deploy-pages@")
+    expect(deploy).toContain("if: github.event_name == 'push' && github.ref == 'refs/heads/master'")
+  })
+
   test("every local link in the README and the docs resolves", () => {
     for (const file of ["README.md", ...markdown("docs")]) {
       const text = read(file)

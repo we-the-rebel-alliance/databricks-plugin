@@ -2,7 +2,9 @@
 
 CI has three jobs on the `boxd-public` runner. `check` runs the whole gate below, `docs` builds this site with
 `mkdocs build --strict`, and the required `ci` check needs both and fails unless both pass. A skipped job can never pass
-the required check.
+the required check. A second workflow publishes the site on a push to `master`; its deploy job carries the condition
+`github.event_name == 'push' && github.ref == 'refs/heads/master'`, so a pull request builds and a manual run on another
+branch stops after the build.
 
 ## Locally
 

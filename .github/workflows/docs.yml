@@ -39,6 +39,8 @@ jobs:
     runs-on: boxd-public
     timeout-minutes: 20
     needs: build
+    # Publish only a push to the default branch: a pull request builds, and a manual run on another branch stops here.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
     permissions:
       pages: write
       id-token: write
