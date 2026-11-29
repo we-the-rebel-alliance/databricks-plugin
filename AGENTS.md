@@ -47,6 +47,8 @@ src/auth/               the integration sign-in and token
 src/options.ts          the options schema
 src/methods.ts          the code's method table, checked against package.json capabilities
 grammar/                the pinned Apache Spark grammar and its action ports
+mkdocs.yml              the MkDocs site, on the Material theme
+docs/                   getting started, guides, reference and development
 test/unit/              the method table, access rules, schemas, source pages, the read path and the cursor tie
 test/host/              the real-host skill registration proof
 test/fixtures/          the conformance fixture builder (writes fixtures/conformance.json)
@@ -91,7 +93,8 @@ fixtures/conformance.json  the recorded answers the kit replays
 ## Docs
 
 Generated sections sit between `<!-- generated:… -->` markers; edit the manifest, not the section. Hand-written text is
-plain English: short sentences, one term per concept.
+plain English: short sentences, one term per concept. The site is MkDocs Material, built by the `docs` job with
+`mkdocs build --strict`.
 
 ## Forbidden
 

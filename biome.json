@@ -11,6 +11,8 @@
       "!!**/release",
       "!!**/package-lock.json",
       "!!**/*.tgz",
+      "!!.venv",
+      "!!site",
       "!!**/src/provider/sql/generated"
     ]
   },

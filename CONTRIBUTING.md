@@ -31,8 +31,9 @@ npm run check
 
 `biome.json` is strict JSON; its only exclusion beyond the template is `src/provider/sql/generated`, the ANTLR tree, which the parser tool generates rather than a person writing it.
 
-CI runs `npm run check` in one job, named `ci`. `dist/` is committed: after a source change, run `npm run bundle` and
-commit the result, and CI fails when the committed bundle is stale.
+CI runs `npm run check` in one job, named `ci`, and a `docs` job that builds the site with `mkdocs build --strict`; `ci`
+needs `docs`, so the one required check fails when the site does not build. `dist/` is committed: after a source change,
+run `npm run bundle` and commit the result, and CI fails when the committed bundle is stale.
 
 ## The contract pin
 

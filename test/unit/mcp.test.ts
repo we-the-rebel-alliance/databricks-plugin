@@ -5,12 +5,12 @@ const read = (path: string): string => readFileSync(new URL(path, import.meta.ur
 
 describe("the Databricks MCP record", () => {
   it("records that no Databricks MCP server covers the plugin's job", () => {
-    const readme = read("../../README.md").replace(/\s+/gu, " ")
-    expect(readme).toContain("## Databricks' MCP servers")
-    expect(readme).toContain("https://docs.databricks.com/aws/en/agents/mcp-tools/built-in-mcp-services")
-    expect(readme).toContain("https://docs.databricks.com/aws/en/agents/mcp-tools/databricks-sql")
-    expect(readme).toContain("checked on 28 November 2026")
-    expect(readme).toContain("no Databricks MCP server to build this plugin on")
+    const architecture = read("../../docs/development/architecture.md").replace(/\s+/gu, " ")
+    expect(architecture).toContain("## Databricks' MCP servers")
+    expect(architecture).toContain("https://docs.databricks.com/aws/en/agents/mcp-tools/built-in-mcp-services")
+    expect(architecture).toContain("https://docs.databricks.com/aws/en/agents/mcp-tools/databricks-sql")
+    expect(architecture).toContain("checked on 28 November 2026")
+    expect(architecture).toContain("no Databricks MCP server to build this plugin on")
   })
 
   it("declares no pass-through MCP tools", () => {

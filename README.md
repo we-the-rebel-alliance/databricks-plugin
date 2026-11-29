@@ -1,42 +1,63 @@
-# Databricks plugin
+# Databricks
 
-Databricks for OpenCode: Unity Catalog, SQL warehouses, queries, jobs and saved results, through the plugin contract.
-The plugin reads with your Databricks identity, plans every change before committing it, and never starts a warehouse
-unless you call `databricks.start`.
+[![ci](https://github.com/we-the-rebel-alliance/databricks-plugin/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/we-the-rebel-alliance/databricks-plugin/actions/workflows/ci.yml)
+[![release](https://img.shields.io/github/v/release/we-the-rebel-alliance/databricks-plugin)](https://github.com/we-the-rebel-alliance/databricks-plugin/releases)
+[![docs](https://img.shields.io/badge/docs-MkDocs%20Material-blue)](https://we-the-rebel-alliance.github.io/databricks-plugin/)
+[![licence: MIT](https://img.shields.io/badge/licence-MIT-yellow.svg)](LICENSE)
 
-## Databricks' MCP servers
+Databricks for OpenCode, for data engineers, analysts and platform teams: browse Unity Catalog, run one read-only
+statement at a time, read SQL warehouses, Query History, jobs and saved queries, and change any of them only through a
+plan and a commit. Each account alias is one workspace and one OpenCode integration, so two workspaces never share a
+credential, a permission rule or a cursor.
 
-Databricks provides managed MCP servers for [SQL](https://docs.databricks.com/aws/en/agents/mcp-tools/databricks-sql),
-[Genie One](https://docs.databricks.com/aws/en/agents/mcp-tools/genie-mcp),
-[Unity Catalog functions](https://docs.databricks.com/aws/en/agents/mcp-tools/uc-functions), and its other
-[built-in services](https://docs.databricks.com/aws/en/agents/mcp-tools/built-in-mcp-services); checked on 28 November 2026.
-None covers this plugin's job: the SQL server runs a raw statement, Genie answers a natural-language question, and
-the functions server calls one Unity Catalog function, while this plugin browses Unity Catalog, reads warehouse state,
-jobs, saved queries and Query History, and plans every change before it commits it. The SQL server's `execute_sql` is not
-a copy of the plugin's `query`: `query` goes through the read path, which resolves and fences tables, applies the inline
-rules and caps, and refuses a stopped warehouse. Passing the server's tools through would bypass those guarantees and let
-a write skip its plan. The plugin therefore keeps its own tools and provider code: there is no Databricks MCP server to
-build this plugin on, and it declares no `mcp:` rows.
+## What it does
 
-## Install
+- Browse Unity Catalog catalogs, schemas, tables, functions and volumes, and read one table's columns, comment, owner
+  and lineage.
+- Run one read-only SQL statement or explain it first, with every table and function resolved before the statement
+  reaches a warehouse.
+- Read SQL warehouses, statements, Query History, jobs and runs, workspace objects and saved queries.
+- Plan then commit writes, deletes, shares, exports, job and notebook runs and admin changes; a warehouse start is its
+  own asked method.
+- Read new statements and finished job runs as events for automations, with a cursor that survives a restart.
+- Keep several workspaces apart as account aliases, one OpenCode integration each.
+
+## Highlights
+
+- **A fenced read path.** Exactly one statement; every table and function is resolved with free Unity Catalog reads,
+  and session statements, `IDENTIFIER(...)` and unverifiable functions are refused.
+- **Plan then commit.** The plan previews the targets, the warehouse and the estimated cost; the commit takes only the
+  plan id and runs once.
+- **No hidden warehouse.** A read or a plan never starts a warehouse; `start` is separate and always asks.
+- **Three access levels.** `all`, `ask-changes` and `read-only` set the ceiling for every generated permission rule.
+- **One integration per alias.** `databricks` is the default account; `databricks-work` and `databricks-personal` are
+  others.
+- **Metadata-only events.** Statements and finished job runs arrive as events, ordered by end time and id, so a
+  same-timestamp event is never skipped across a page.
+- **Caps and PII rules.** Rows are inline under the account's rules; `save` writes larger results as CSV, JSONL,
+  Parquet or Arrow.
+- **No runtime dependencies.** The committed bundle carries the contract and the SQL parser.
+
+## 30-second start
 
 ```sh
 opencode plugin add github:we-the-rebel-alliance/databricks-plugin#v0.0.0
+opencode auth login databricks
 ```
 
-The plugin needs OpenCode 2.4.1 (the tested release). An unsupported release refuses with `HOST_UNTESTED`; set
-`allowUntestedHost: true` only to try one.
+OpenCode 2.4.1 is the tested host. The sign-in asks for the workspace URL and the public client ID of the app connection
+an account admin creates once. Then ask the agent to list your warehouses or read a table.
 
-## Sign in
+## Documentation
 
-The plugin holds the credentials, one OpenCode integration per account alias. With one account, sign in with
-`/connect` and choose Databricks. With several, each alias is `databricks-<alias>`; see [docs/accounts.md](docs/accounts.md).
+| Section | Pages |
+|---|---|
+| Getting started | [Installation](docs/getting-started/installation.md), [Quick start](docs/getting-started/quickstart.md), [Configuration](docs/configuration.md) |
+| Guides | [Accounts](docs/accounts.md), [Automations](docs/automations.md), [Troubleshooting](docs/guides/troubleshooting.md) |
+| Reference | [Capabilities](docs/capabilities.md), [Errors](docs/reference/errors.md), [Security](docs/reference/security.md) |
+| Development | [Architecture](docs/development/architecture.md), [Testing and checks](docs/development/testing.md), [Release](docs/development/release.md) |
 
-## Access levels
-
-`access` is one of `all` (the default), `ask-changes` or `read-only`. Reads run at every level. Writes, deletes, shares
-and exports run, ask or are refused according to the level. `databricks.start` is a write with effect `ask`: it asks
-at every level where it may run, and never runs at `read-only`.
+The declaration below is generated from the manifest.
 
 <!-- generated:capabilities -->
 ### Methods
@@ -92,9 +113,7 @@ None.
 `rpc.databricks.changed`
 <!-- /generated:capabilities -->
 
-## Errors
-
-Every failure reads `CODE: What happened. Next step: What to do.`
+### Errors
 
 <!-- generated:errors -->
 | Code | Meaning |
@@ -122,32 +141,26 @@ Every failure reads `CODE: What happened. Next step: What to do.`
 | `UNAVAILABLE` | the provider could not be reached |
 <!-- /generated:errors -->
 
-## Options
+## Development
 
-- `access`: `all` (the default), `ask-changes` or `read-only`.
-- `accounts`: one profile per alias; each alias is one workspace, with optional `host`, `warehouse`, `catalog`, `schema`,
-  `features` and `mode`.
-- `allowUntestedHost`: start outside the tested OpenCode range (default `false`).
+```sh
+npm ci --ignore-scripts
+npm run check
+python3 -m venv .venv && .venv/bin/pip install -r docs/requirements.txt
+.venv/bin/mkdocs build --strict
+```
 
-The full schema, defaults and examples are in [docs/configuration.md](docs/configuration.md).
+`npm run check` runs biome, the type check, the bundle check, vitest, `plugin-kit check` and the packed entry. CI has a
+`docs` job that builds this site, and the `ci` job needs it. See [CONTRIBUTING.md](CONTRIBUTING.md) for the tests and
+the manifest-first rule.
 
-## Troubleshooting
+## Release
 
-Start with `databricks.status`: it reports each alias as `ready`, `needs_sign_in` or `error`, and names the agents that
-lack the generated access rules. Every failure is `CODE: What happened. Next step: What to do.` — follow the next step.
-A stopped warehouse is not started by a read or a plan; call `databricks.start` (it always asks). If a commit refuses
-with `PLAN_INVALID`, plan the change again and commit the new id.
+A release is an annotated tag `v<version>` on `master`, cut with `npx plugin-kit release <version>`. CI's release
+workflow checks that the tag names the package's version and publishes the GitHub Release with the tarball,
+`SHA256SUMS` and the conformance report. Nothing is published to npm. See
+[docs/development/release.md](docs/development/release.md).
 
-## Contract
+## Licence
 
-This plugin implements [plugin-contract](https://github.com/we-the-rebel-alliance/plugin-contract) v0.0.0 and the
-[plugin standard](https://github.com/we-the-rebel-alliance/plugin-contract/blob/master/docs/plugin-standard.md).
-
-## Documentation
-
-- [Capabilities](docs/capabilities.md)
-- [Accounts](docs/accounts.md)
-- [Configuration](docs/configuration.md)
-- [Architecture](docs/architecture.md)
-- [Security](docs/security.md)
-- [Automations](docs/automations.md)
+MIT. See [LICENSE](LICENSE).

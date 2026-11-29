@@ -26,7 +26,7 @@
   no longer applies on its own. The four source reads (`events_list`, `saved_read`, `probe` and `saved_list`) are gated
   by the method actions `databricks.events_list`, `databricks.saved_read`, `databricks.probe` and
   `databricks.saved_list`. Move an old allow, ask or deny rule to those method actions; a blanket deny means denying all
-  four. See [docs/security.md](docs/security.md#source-reads).
+  four. See [docs/reference/security.md](docs/reference/security.md#source-reads).
 - **The `databricks.plan` action and the single `plan` tool.** The action is now the six `databricks.plan_*` actions
   (`plan_write`, `plan_delete`, `plan_share`, `plan_export`, `plan_run`, `plan_admin`), and the tool is now those six
   methods, because a v0 planning method is bound to exactly one commit. Move a rule to each planner it should cover; a

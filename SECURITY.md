@@ -11,4 +11,4 @@ The plugin stores no credential in an option. OpenCode holds the OAuth sign-in f
 account names the environment variable or CLI profile that holds its value. The plugin sends a token only to the
 workspace it was minted for, and never prints one in status or an error.
 
-See [docs/security.md](docs/security.md) for the data flow, the scopes and the redaction.
+See [docs/reference/security.md](docs/reference/security.md) for the data flow, the scopes and the redaction.

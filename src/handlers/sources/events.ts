@@ -1,6 +1,6 @@
 /**
  * `databricks.queries` and `databricks.runs`, the plugin's two event sources, over one page engine. The design is in
- * `docs/architecture.md`; in short:
+ * `docs/development/architecture.md`; in short:
  *
  * **What the APIs give.** Query History (`GET /api/2.0/sql/history/queries`) filters only by when a statement *started*
  * (`filter_by.query_start_time_range`, at most 30 days), answers "most recently started first", pages by
