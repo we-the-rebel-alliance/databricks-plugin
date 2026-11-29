@@ -24,6 +24,15 @@ function headings(text: string): string[] {
   return [...prose(text).matchAll(/^##\s+(.+)$/gmu)].map((match) => match[1]!.trim().toLowerCase())
 }
 
+/** One top-level job of a workflow, from its name to the next job at the same indentation. */
+function job(workflow: string, name: string): string {
+  const start = workflow.indexOf(`\n  ${name}:\n`)
+  if (start === -1) return ""
+  const rest = workflow.slice(start + name.length + 5)
+  const end = rest.search(/\n {2}[A-Za-z0-9_-]+:\n/u)
+  return end === -1 ? rest : rest.slice(0, end)
+}
+
 function markdown(dir: string): string[] {
   return readdirSync(join(ROOT, dir), { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile() && entry.name.endsWith(".md"))
@@ -49,10 +58,21 @@ describe("the repository style", () => {
     }
   })
 
-  test("the ci job needs a docs job that builds the site on boxd-public", () => {
-    const ci = read(".github/workflows/ci.yml")
-    expect(ci).toMatch(/\n {2}docs:\n[\s\S]*?runs-on: boxd-public\n[\s\S]*?mkdocs build --strict/)
-    expect(ci).toMatch(/\n {2}ci:\n[\s\S]*?needs: docs/)
+  test("the required ci check fails unless the gate and the docs build pass", () => {
+    const workflow = read(".github/workflows/ci.yml")
+    const check = job(workflow, "check")
+    expect(check).toContain("runs-on: boxd-public")
+    expect(check).toContain("npm run check")
+
+    const docs = job(workflow, "docs")
+    expect(docs).toContain("runs-on: boxd-public")
+    expect(docs).toContain("mkdocs build --strict")
+
+    const required = job(workflow, "ci")
+    expect(required).toContain("if: always()")
+    expect(required).toContain("needs: [check, docs]")
+    expect(required).toContain("needs.check.result")
+    expect(required).toContain("needs.docs.result")
   })
 
   test("every local link in the README and the docs resolves", () => {

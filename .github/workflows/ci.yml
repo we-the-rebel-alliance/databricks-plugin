@@ -1,5 +1,12 @@
 name: ci
 
+# Three jobs. `check` runs the whole gate: the committed bundle, the type check, unit, host and pack tests, `plugin-kit`
+# and the generated docs. `docs` builds the site with mkdocs. `ci` is the one check the org ruleset requires: it runs
+# even when a job it needs failed or was cancelled, and fails unless every one of them succeeded, so a skipped job can
+# never pass the required check.
+#
+# They run locally too: npm ci --ignore-scripts && npm run check; and the docs commands under docs.
+
 on:
   push:
     branches: [master]
@@ -14,20 +21,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  docs:
-    name: docs
-    runs-on: boxd-public
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - run: python3 -m venv .venv && .venv/bin/pip install -r docs/requirements.txt
-      - run: .venv/bin/mkdocs build --strict
-
-  ci:
-    name: ci
-    needs: docs
+  check:
+    name: check
     runs-on: boxd-public
     timeout-minutes: 60
     steps:
@@ -64,3 +59,36 @@ jobs:
           export XDG_STATE_HOME="$H/s"
           opencode plugin add "github:we-the-rebel-alliance/databricks-plugin#${HEAD_SHA}"
           test -n "$(find "$H/k" -path '*node_modules/@we-the-rebel-alliance/databricks-plugin/dist/index.js' -type f -print -quit)"
+
+  docs:
+    name: docs
+    runs-on: boxd-public
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the docs dependencies
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/docs"
+          "$RUNNER_TEMP/docs/bin/pip" install -r docs/requirements.txt
+          echo "$RUNNER_TEMP/docs/bin" >> "$GITHUB_PATH"
+      - name: Build the site
+        # Outside the checkout, so plugin-kit scans only the files this repository commits.
+        run: mkdocs build --strict --site-dir "$RUNNER_TEMP/site"
+
+  ci:
+    name: ci
+    # The required aggregate. It runs even when a job it needs failed or was cancelled, and fails unless every one of
+    # them succeeded, so a skipped dependency can never pass the required check.
+    if: always()
+    needs: [check, docs]
+    runs-on: boxd-public
+    timeout-minutes: 5
+    steps:
+      - name: Every job passed
+        run: |
+          set -euo pipefail
+          test "${{ needs.check.result }}" = "success"
+          test "${{ needs.docs.result }}" = "success"

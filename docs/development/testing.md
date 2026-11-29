@@ -1,7 +1,8 @@
 # Testing and checks
 
-CI has two jobs on the `boxd-public` runner. `docs` builds this site with `mkdocs build --strict`, and `ci` needs it and
-runs the plugin's checks. The required status check is `ci`.
+CI has three jobs on the `boxd-public` runner. `check` runs the whole gate below, `docs` builds this site with
+`mkdocs build --strict`, and the required `ci` check needs both and fails unless both pass. A skipped job can never pass
+the required check.
 
 ## Locally
 
