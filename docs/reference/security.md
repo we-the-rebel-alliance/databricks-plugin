@@ -13,16 +13,15 @@ Databricks host, or a host the person explicitly allows) and the token is minted
 
 An interactive sign-in requests the fine-grained scopes for the features the account enables (`sql`,
 `unity-catalog`, `query-history`, `jobs`, `workspace`, `files`), or `all-apis` when the app connection is made that way.
-A missing scope is `SCOPE_MISSING` before any request.
+A missing scope is `SCOPE_MISSING` before any request. Databricks scopes are per API family, never per read and write,
+so a scope never makes a token read-only. The access level and the permission rules do that.
 
 ## Source reads
 
 The four source reads (`events_list`, `saved_read`, `probe` and `saved_list`) are gated by the contract's method action
-(`databricks.events_list`, `databricks.saved_read`, `databricks.probe`, `databricks.saved_list`). The plugin does not
-assert a permission-only action: plugin-contract v0 has none, and the 4a `databricks.read` action is gone. On upgrade,
-move an old `databricks.read` allow, ask or deny rule to the four method actions; allow or ask the ones that should keep
-working, and deny all four to keep a blanket deny on source reads. A deny stops the call in the contract's gate, before
-any provider request.
+(`databricks.events_list`, `databricks.saved_read`, `databricks.probe`, `databricks.saved_list`). The plugin asserts no
+permission-only action: plugin-contract v0 has none. A deny stops the call in the contract's gate, before any provider
+request. A source event carries metadata only, and the plugin screens event text for secrets.
 
 ## Plan and commit
 
@@ -30,10 +29,9 @@ A write is planned first. The plan writes nothing; it previews the targets, the 
 takes the plan id only, re-checks what the preview showed, and runs once. A commit over RPC needs an OpenCode ask or a
 host-signed action grant; an allow rule alone is not a confirmation.
 
-The old `databricks.plan` permission action is replaced by the six plan method actions (`databricks.plan_write`,
-`databricks.plan_delete`, `databricks.plan_share`, `databricks.plan_export`, `databricks.plan_run`,
-`databricks.plan_admin`). Move a rule to each planner it should cover; a deny on `databricks.plan` alone no longer
-applies.
+Each class has its own plan method (`databricks.plan_write`, `databricks.plan_delete`, `databricks.plan_share`,
+`databricks.plan_export`, `databricks.plan_run`, `databricks.plan_admin`), and a rule on one planner reaches only its
+class.
 
 ## Redaction
 
