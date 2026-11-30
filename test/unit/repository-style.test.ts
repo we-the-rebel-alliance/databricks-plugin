@@ -10,7 +10,9 @@ import { describe, expect, test } from "vitest"
 const ROOT = fileURLToPath(new URL("../..", import.meta.url))
 const read = (file: string) => readFileSync(join(ROOT, file), "utf8")
 
-const SECTIONS = ["What it does", "Highlights", "30-second start", "Documentation", "Development", "Release", "Licence"]
+const SECTIONS = ["What it does", "Contract", "Highlights", "30-second start", "Documentation", "Development", "Release", "Licence"]
+const CONTRACT = ["For", "Not for", "Publishes", "Consumes", "Run by"]
+const CONTRACT_PAGE = "docs/reference/contract.md"
 const SITE = ["mkdocs.yml", "docs/index.md", "docs/requirements.txt", "docs/stylesheets/extra.css", "docs/javascripts/mermaid-init.js"]
 
 function prose(text: string): string {
@@ -22,6 +24,26 @@ function prose(text: string): string {
 
 function headings(text: string): string[] {
   return [...prose(text).matchAll(/^##\s+(.+)$/gmu)].map((match) => match[1]!.trim().toLowerCase())
+}
+
+/** A heading's body, from its heading to the next second-level heading. */
+function section(text: string, heading: string): string {
+  const start = new RegExp(`^##\\s+${heading}\\s*$`, "mu").exec(text)
+  if (start === null) return ""
+  const body = text.slice(start.index + start[0].length)
+  const next = /^##\s/mu.exec(body)
+  return next === null ? body : body.slice(0, next.index)
+}
+
+/** The contract's five labelled lines in a README or the contract page, each label with its text. */
+function contractLines(text: string): Map<string, string> {
+  const body = section(text, "Contract") || text
+  return new Map(
+    CONTRACT.map((label) => {
+      const line = new RegExp(`^\\s*[-*]\\s+\\*\\*${label}:\\*\\*(.*)$`, "mu").exec(body)
+      return [label, line?.[1]?.trim() ?? ""]
+    }),
+  )
 }
 
 /** One top-level job of a workflow, from its name to the next job at the same indentation. */
@@ -48,6 +70,30 @@ describe("the repository style", () => {
       expect({ section, present: index > at }).toEqual({ section, present: true })
       at = index
     }
+  })
+
+  test("the README and the docs page state the contract in five labelled lines", () => {
+    for (const file of ["README.md", CONTRACT_PAGE]) {
+      const lines = contractLines(read(file))
+      for (const label of CONTRACT) {
+        expect({ file, label, text: lines.get(label) }).not.toEqual({ file, label, text: "" })
+      }
+    }
+    const nav = read("mkdocs.yml")
+    const reference = nav.slice(nav.indexOf("  - Reference:"), nav.indexOf("  - Development:"))
+    expect(reference).toContain("  - Contract: reference/contract.md")
+  })
+
+  test("the contract page pins the contract by the version and commit the lock records", () => {
+    const pkg = JSON.parse(read("package.json")) as { devDependencies: Record<string, string> }
+    const pin = pkg.devDependencies["@we-the-rebel-alliance/plugin-contract"]!
+    const tag = pin.split("#")[1]!
+    const lock = JSON.parse(read("package-lock.json")) as { packages: Record<string, { resolved?: string }> }
+    const resolved = lock.packages["node_modules/@we-the-rebel-alliance/plugin-contract"]!.resolved!
+    const commit = resolved.split("#")[1]!
+    const page = read(CONTRACT_PAGE)
+    expect(page).toContain(tag)
+    expect(page).toContain(commit)
   })
 
   test("the docs site is present, on Material, and pinned", () => {
