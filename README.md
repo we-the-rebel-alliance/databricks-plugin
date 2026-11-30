@@ -22,6 +22,14 @@ credential, a permission rule or a cursor.
 - Read new statements and finished job runs as events for automations, with a cursor that survives a restart.
 - Keep several workspaces apart as account aliases, one OpenCode integration each.
 
+## Contract
+
+- **For:** data engineers, analysts and platform teams who work in Databricks through OpenCode: browse Unity Catalog, run one read-only statement at a time, read SQL warehouses, Query History, jobs and saved queries, and plan then commit writes, deletes, shares, exports, job and notebook runs and admin changes, with one integration per account alias.
+- **Not for:** hosting the agent, storing credentials, deploying the service or defining the shared contract or conformance kit. OpenCode holds the host and its credential store, `deploy` runs our managed service, `plugin-contract` holds the shared contract and conformance kit, and another vendor's plugin holds its data. It is not for provisioning Databricks workspaces or account administration; the Databricks account console holds those.
+- **Publishes:** each GitHub Release at tag `v<version>`: the npm tarball `we-the-rebel-alliance-databricks-plugin-<version>.tgz` with the committed `dist/index.js` bundle (plugin-contract v0, manifest version 1, OpenCode plugin API 2.4.1), `conformance.json` from `plugin-kit check --json`, and `SHA256SUMS` over both. There is no npm publish; the docs site is published from `master`.
+- **Consumes:** `@we-the-rebel-alliance/plugin-contract` v0.0.0, pinned in `package.json` to tag `v0.0.0` and in `package-lock.json` to commit `f7f0e011f6c036766e721ead9d4d902587e04c44`; `@opencode/plugin` 2.4.1, pinned in `package.json` and `package-lock.json` and tested on the host range `>=2.4.1 <2.5.0`; the Databricks REST API 2.0, 2.1 and 2.2 at each account's workspace, the vendor's versioned API, with no Databricks MCP server; and the Apache Spark v4.3.0 grammar, pinned in `grammar/spark/PIN.json` to commit `98bc0212c94705434471627068f41e374ccab143` and two file SHA-256 digests.
+- **Run by:** the OpenCode hosts that install the release tag: our managed OpenCode host and a person's own OpenCode. `deploy` does not run or pin it.
+
 ## Highlights
 
 - **A fenced read path.** Exactly one statement; every table and function is resolved with free Unity Catalog reads,
@@ -54,7 +62,7 @@ an account admin creates once. Then ask the agent to list your warehouses or rea
 |---|---|
 | Getting started | [Installation](docs/getting-started/installation.md), [Quick start](docs/getting-started/quickstart.md), [Configuration](docs/configuration.md) |
 | Guides | [Accounts](docs/accounts.md), [Automations](docs/automations.md), [Troubleshooting](docs/guides/troubleshooting.md) |
-| Reference | [Capabilities](docs/capabilities.md), [Errors](docs/reference/errors.md), [Security](docs/reference/security.md) |
+| Reference | [Contract](docs/reference/contract.md), [Capabilities](docs/capabilities.md), [Errors](docs/reference/errors.md), [Security](docs/reference/security.md) |
 | Development | [Architecture](docs/development/architecture.md), [Testing and checks](docs/development/testing.md), [Release](docs/development/release.md) |
 
 The declaration below is generated from the manifest.
