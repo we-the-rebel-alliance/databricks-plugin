@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.0.2 (2026-12-01)
+
+The methods, the manifest and the access rules are unchanged.
+
+- The sign-in answer renders through the contract's shared page, so it carries the plugin's brand and never another
+  product's name (plugin-contract v0.1.1).
+- The Release's `SHA256SUMS` names each file beside it, so `sha256sum -c SHA256SUMS` passes in the folder a person
+  downloads.
+
+`cross-spawn` is held at 7.1.2, past GHSA-ghv9-86vm-4v8m; it is a development dependency and does not ship.
+
 ## 0.0.1 (2026-12-01)
 
 The plugin's code is unchanged.

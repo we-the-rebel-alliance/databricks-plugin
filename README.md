@@ -49,7 +49,7 @@ credential, a permission rule or a cursor.
 ## 30-second start
 
 ```sh
-opencode plugin add github:we-the-rebel-alliance/databricks-plugin#v0.0.1
+opencode plugin add github:we-the-rebel-alliance/databricks-plugin#v0.0.2
 opencode auth login databricks
 ```
 
