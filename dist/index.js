@@ -28485,6 +28485,9 @@ var package_default = {
     yaml: "2.9.1",
     zod: "4.6.7"
   },
+  overrides: {
+    "cross-spawn": "7.1.2"
+  },
   capabilities: {
     version: 1,
     plugin: {
