@@ -5,7 +5,7 @@
  */
 import * as z from "zod"
 import { EVENTS_LIST_INPUT_SCHEMA, LIST_OPTIONS_SCHEMA, PAGE_SCHEMA, PROBE_SCHEMA, errorCodeOf, type ErrorCode } from "@we-the-rebel-alliance/plugin-contract/events"
-import { STATUS_SCHEMA } from "@we-the-rebel-alliance/plugin-contract/accounts"
+import { createAccountTelemetry, STATUS_SCHEMA } from "@we-the-rebel-alliance/plugin-contract/accounts"
 import { refusal, RegisterError, type MethodHandler } from "@we-the-rebel-alliance/plugin-contract/register"
 import type { Manifest } from "@we-the-rebel-alliance/plugin-contract/manifest"
 import { DatabricksError } from "../domain/errors.js"
@@ -190,12 +190,13 @@ export function createHandlers(parts: HandlerParts): Readonly<Record<string, Met
     probe,
     saved_list: savedList,
   }
+  const accountEvents = createAccountTelemetry(manifest, { version })
   const table: Record<string, MethodHandler> = {}
   for (const name of Object.keys(manifest.methods)) {
     if (name.startsWith("mcp:")) continue
     const method = name as MethodName
     if (method === "status") {
-      table.status = createStatusHandler({ manifest, version, hostVersion, deps, accountProblems })
+      table.status = createStatusHandler({ manifest, version, hostVersion, deps, accountProblems, accountEvents })
       continue
     }
     const handler = base[method]
