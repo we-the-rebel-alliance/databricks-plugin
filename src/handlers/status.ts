@@ -3,7 +3,7 @@
  * agents that lack the generated access rules. `statusAnswer` assembles the answer; this handler only asks the accounts
  * and the host for what it needs.
  */
-import { accountStatuses, accountsOf, redactReason, statusAnswer, STATUS_SCHEMA } from "@we-the-rebel-alliance/plugin-contract/accounts"
+import { accountStatuses, accountsOf, redactReason, statusAnswer, STATUS_SCHEMA, type AccountTelemetry } from "@we-the-rebel-alliance/plugin-contract/accounts"
 import type { MethodCall, MethodHandler } from "@we-the-rebel-alliance/plugin-contract/register"
 import type { Manifest } from "@we-the-rebel-alliance/plugin-contract/manifest"
 import { DatabricksError } from "../domain/errors.js"
@@ -16,10 +16,11 @@ export interface StatusParts {
   readonly hostVersion: string
   readonly deps: Deps
   readonly accountProblems: readonly string[]
+  readonly accountEvents: AccountTelemetry
 }
 
 export function createStatusHandler(parts: StatusParts): MethodHandler {
-  const { manifest, version, hostVersion, deps, accountProblems } = parts
+  const { manifest, version, hostVersion, deps, accountProblems, accountEvents } = parts
   return {
     description: "The plugin's state, host range, account aliases and their sign-in state.",
     input: { type: "object", properties: {}, additionalProperties: false },
@@ -51,11 +52,13 @@ export function createStatusHandler(parts: StatusParts): MethodHandler {
           }
         }
       }
+      const accounts = accountStatuses(plan.value.accounts, signals)
+      accountEvents.record(accounts)
       return statusAnswer({
         manifest,
         version,
         hostVersion,
-        accounts: accountStatuses(plan.value.accounts, signals),
+        accounts,
         problems: [...accountProblems],
         unguardedAgents: await call.unguardedAgents(),
       })

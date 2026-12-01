@@ -29,7 +29,15 @@ const call = {
 
 describe("status", () => {
   it("answers the contract's status shape from the call, not from post-register state", async () => {
-    const handler = createStatusHandler({ manifest, version, hostVersion: "2.4.1", deps, accountProblems: [] })
+    const recorded: { alias: string; state: string }[] = []
+    const handler = createStatusHandler({
+      manifest,
+      version,
+      hostVersion: "2.4.1",
+      deps,
+      accountProblems: [],
+      accountEvents: { record: (statuses) => recorded.push(...statuses) },
+    })
     const answer = (await handler.run({}, call)) as {
       name: string
       version: string
@@ -46,5 +54,6 @@ describe("status", () => {
     expect(answer.accounts[0]).toMatchObject({ alias: "default", state: "ready", owner: { id: "mailto:ana@example.com" } })
     expect(answer.unguardedAgents).toEqual([])
     expect(answer.nextStep).toBeNull()
+    expect(recorded).toEqual([expect.objectContaining({ alias: "default", state: "ready" })])
   })
 })
