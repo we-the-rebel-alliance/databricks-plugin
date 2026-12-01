@@ -1,6 +1,6 @@
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
-// @we-the-rebel-alliance/databricks-plugin 0.0.0. Built by scripts/build.mjs; do not edit.
+// @we-the-rebel-alliance/databricks-plugin 0.0.1. Built by scripts/build.mjs; do not edit.
 // Bundles yaml 2.9.1 (ISC); see NOTICE.
 var __create = Object.create;
 var __defProp = Object.defineProperty;
@@ -27656,7 +27656,7 @@ async function createAuth(input) {
 // package.json
 var package_default = {
   name: "@we-the-rebel-alliance/databricks-plugin",
-  version: "0.0.0",
+  version: "0.0.1",
   description: "Gives an agent Databricks Unity Catalog, SQL, jobs and saved-result reads, with plan-then-commit changes.",
   keywords: [
     "opencode",

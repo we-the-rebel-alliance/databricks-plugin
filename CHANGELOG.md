@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.0.1 (2026-12-01)
+
+No user-facing changes since 0.0.0.
+
 ## 0.0.0 (2026-11-25)
 
 ### Added
