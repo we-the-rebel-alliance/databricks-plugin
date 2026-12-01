@@ -27,7 +27,10 @@ The `release` workflow runs on the tag, checks the version, packs the release fi
 
 - the npm tarball;
 - `conformance.json`, from `npx plugin-kit check --json`;
-- `SHA256SUMS`, over the tarball and the conformance report.
+- `SHA256SUMS`, over the tarball and the conformance report, each named by its bare file name so
+  `sha256sum -c SHA256SUMS` passes in the folder a person downloads.
+
+The workflow checks the files against `SHA256SUMS` before it creates the Release.
 
 There is no npm publish. A consumer installs the tag:
 

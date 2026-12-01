@@ -2,10 +2,13 @@
  * The repository reads to the repository style: the README's sections, an MkDocs site whose local links resolve, and a
  * `docs` job that the required `ci` check needs. The rules live in principles/how-we-work/repository-style.md.
  */
-import { existsSync, readFileSync, readdirSync } from "node:fs"
+import { execFileSync } from "node:child_process"
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
 import { dirname, join, relative, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { describe, expect, test } from "vitest"
+import { parse } from "yaml"
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url))
 const read = (file: string) => readFileSync(join(ROOT, file), "utf8")
@@ -59,6 +62,33 @@ function markdown(dir: string): string[] {
   return readdirSync(join(ROOT, dir), { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile() && entry.name.endsWith(".md"))
     .map((entry) => relative(ROOT, join(entry.parentPath, entry.name)))
+}
+
+interface Job {
+  readonly steps?: ReadonlyArray<{ readonly run?: unknown }>
+}
+
+interface Workflow {
+  readonly jobs?: Readonly<Record<string, Job>>
+}
+
+/** The `run` scripts of a workflow's steps, in order across its jobs. */
+function stepScripts(path: string): string[] {
+  const workflow = parse(read(path), { logLevel: "error" }) as Workflow
+  return Object.values(workflow.jobs ?? {}).flatMap((job) =>
+    (job.steps ?? []).map((step) => (typeof step.run === "string" ? step.run : "")),
+  )
+}
+
+/** The first step script and trimmed line that match the pattern, with the script's place in the workflow. */
+function findLine(path: string, pattern: RegExp): { readonly at: number; readonly line: string } | undefined {
+  const scripts = stepScripts(path)
+  for (const [at, script] of scripts.entries()) {
+    for (const line of script.split("\n")) {
+      if (pattern.test(line.trim())) return { at, line: line.trim() }
+    }
+  }
+  return undefined
 }
 
 describe("the repository style", () => {
@@ -130,6 +160,43 @@ describe("the repository style", () => {
     const deploy = job(workflow, "deploy")
     expect(deploy).toContain("actions/deploy-pages@")
     expect(deploy).toContain("if: github.event_name == 'push' && github.ref == 'refs/heads/master'")
+  })
+
+  test("the Release's SHA256SUMS names bare files, so sha256sum -c passes on a download", () => {
+    const release = ".github/workflows/release.yml"
+    const write = findLine(release, /sha256sum\b.*> .*SHA256SUMS\)?$/u)
+    expect(write, "release.yml writes no SHA256SUMS").toBeDefined()
+    expect(write?.line, "release.yml writes SHA256SUMS with a folder in each name").toBe(
+      "(cd release && sha256sum ./*.tgz ./conformance.json > SHA256SUMS)",
+    )
+    const check = findLine(release, /sha256sum -c SHA256SUMS\)?$/u)
+    expect(check, "release.yml does not check SHA256SUMS").toBeDefined()
+    expect(check?.line, "release.yml checks SHA256SUMS somewhere else").toBe("(cd release && sha256sum -c SHA256SUMS)")
+    expect(check !== undefined && write !== undefined && check.at > write.at, "release.yml checks SHA256SUMS first").toBe(
+      true,
+    )
+
+    const directory = mkdtempSync(join(tmpdir(), "release-sums-"))
+    const download = mkdtempSync(join(tmpdir(), "release-download-"))
+    try {
+      mkdirSync(join(directory, "release"))
+      writeFileSync(join(directory, "release", "example-0.0.0.tgz"), "the tarball")
+      writeFileSync(join(directory, "release", "conformance.json"), "{}\n")
+      execFileSync("bash", ["-c", `set -euo pipefail\n${write?.line}\n${check?.line}`], { cwd: directory, stdio: "pipe" })
+      const sums = readFileSync(join(directory, "release", "SHA256SUMS"), "utf8").trim().split("\n")
+      expect(sums.length, "SHA256SUMS does not name both release files").toBe(2)
+      for (const line of sums) {
+        const name = line.split(/\s+/u).slice(1).join(" ")
+        expect(name, `SHA256SUMS names ${name}, not a file beside it`).toMatch(/^\.\/[^/]+$/u)
+      }
+      for (const file of ["example-0.0.0.tgz", "conformance.json", "SHA256SUMS"]) {
+        copyFileSync(join(directory, "release", file), join(download, file))
+      }
+      execFileSync("sha256sum", ["-c", "SHA256SUMS"], { cwd: download, stdio: "pipe" })
+    } finally {
+      rmSync(directory, { recursive: true, force: true })
+      rmSync(download, { recursive: true, force: true })
+    }
   })
 
   test("every local link in the README and the docs resolves", () => {
