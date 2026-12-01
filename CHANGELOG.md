@@ -2,7 +2,10 @@
 
 ## 0.0.1 (2026-12-01)
 
-No user-facing changes since 0.0.0.
+The plugin's code is unchanged.
+
+- `README.md`: states what the plugin does, its contract, its highlights and a 30-second start, and pins `v0.0.1` in
+  the install line.
 
 ## 0.0.0 (2026-11-25)
 
