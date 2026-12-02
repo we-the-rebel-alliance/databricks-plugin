@@ -158,9 +158,11 @@ python3 -m venv .venv && .venv/bin/pip install -r docs/requirements.txt
 .venv/bin/mkdocs build --strict
 ```
 
-`npm run check` runs biome, the type check, the bundle check, vitest, `plugin-kit check` and the packed entry. CI runs the
-gate in a `check` job and builds this site in a `docs` job; the required `ci` check needs both and fails unless both
-pass. See [CONTRIBUTING.md](CONTRIBUTING.md) for the tests and the manifest-first rule.
+`npm run check` runs biome, the type check, the bundle check, vitest, `plugin-kit check` and the packed entry. CI calls
+the organisation's reusable plugin CI in a job named `plugin`, which runs the code gate, builds this site, lints the
+workflows and installs the pushed commit in OpenCode; a job named `pack` runs the packed tarball test. The required `ci`
+check needs both and fails unless both pass. See [CONTRIBUTING.md](CONTRIBUTING.md) for the tests and the manifest-first
+rule.
 
 ## Release
 

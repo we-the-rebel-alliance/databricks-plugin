@@ -31,17 +31,18 @@ npm run check
 
 `biome.json` is strict JSON; its only exclusion beyond the template is `src/provider/sql/generated`, the ANTLR tree, which the parser tool generates rather than a person writing it.
 
-CI runs `npm run check` in a job named `check`, and builds the site in a job named `docs` with
-`mkdocs build --strict`. The required check is `ci`, which needs both and fails unless both pass, so a skipped job can
-never pass it. `dist/` is committed: after a source change, run `npm run bundle` and commit the result, and CI fails
-when the committed bundle is stale.
+CI calls the organisation's reusable plugin CI in a job named `plugin`: lint, typecheck, the committed bundle, the unit
+and host tests, conformance, the generated docs check, the site build, actionlint and an OpenCode install smoke test. A
+second job, `pack`, runs `npm run test:pack`. The required check is `ci`, which needs both and fails unless both pass,
+so a skipped job can never pass it. `dist/` is committed: after a source change, run `npm run bundle` and commit the
+result, and CI fails when the committed bundle is stale.
 
 ## The contract pin
 
-`package.json` pins the contract to `github:we-the-rebel-alliance/plugin-contract#v0.0.0`. Move the pin to the
-contract's next release tag; never follow a branch. Never copy a contract module into this repository. The committed
-`package-lock.json` records the contract over `git+ssh`; CI rewrites GitHub SSH URLs to HTTPS with
-`git config url."https://github.com/".insteadOf "ssh://git@github.com/"`, so a fresh `npm ci` needs no SSH key.
+`package.json` pins the contract to
+`git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.1.1`. Move the pin to the contract's next release
+tag; never follow a branch. Never copy a contract module into this repository. The committed `package-lock.json`
+records the contract over `git+https`, so a fresh `npm ci` needs no SSH key.
 
 ## Pull requests
 

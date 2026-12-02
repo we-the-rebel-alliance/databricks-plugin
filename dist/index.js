@@ -28423,7 +28423,8 @@ async function createAuth(input) {
 var package_default = {
   name: "@we-the-rebel-alliance/databricks-plugin",
   version: "0.0.2",
-  description: "Gives an agent Databricks Unity Catalog, SQL, jobs and saved-result reads, with plan-then-commit changes.",
+  private: true,
+  description: "Gives an agent Databricks Unity Catalog, SQL, jobs and saved-result reads, with plan-then-commit changes",
   keywords: [
     "opencode",
     "opencode-plugin",
@@ -28474,7 +28475,7 @@ var package_default = {
     "@opencode/sdk": "2.4.1",
     "@types/bun": "1.4.4",
     "@types/node": "24.19.2",
-    "@we-the-rebel-alliance/plugin-contract": "github:we-the-rebel-alliance/plugin-contract#v0.1.1",
+    "@we-the-rebel-alliance/plugin-contract": "git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.1.1",
     "antlr-ng": "1.0.10",
     antlr4ng: "3.0.16",
     "apache-arrow": "21.1.0",
@@ -29517,7 +29518,7 @@ var OptionsSchema = strictObject2({
   admin: strictObject2({ enabled: boolean4().default(true), requireReason: boolean4().default(true) }).default({ enabled: true, requireReason: true }),
   allowUntestedHost: boolean4().default(false)
 });
-var EXAMPLE = `"plugins": [{ "package": "github:we-the-rebel-alliance/databricks-plugin#v0.0.0", "options": { "access": "ask-changes" } }]`;
+var EXAMPLE = `"plugins": [{ "package": "github:we-the-rebel-alliance/databricks-plugin#v0.0.2", "options": { "access": "ask-changes" } }]`;
 function bytesOf(value) {
   if (typeof value === "number") return value;
   const match = /^(\d+)(KiB|MiB|GiB)?$/u.exec(value);
