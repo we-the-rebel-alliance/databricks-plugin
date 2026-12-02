@@ -132,12 +132,15 @@ describe("the repository style", () => {
   test("the Pages workflow calls the reusable publish workflow from a push to master", () => {
     const workflow = read(".github/workflows/docs.yml")
     expect(workflow).toContain("  push:\n    branches:\n      - master")
+    // The called workflow owns the `pages` concurrency group; a second block in the caller would cancel the run.
+    expect(workflow).not.toContain("concurrency:")
 
     const pages = job(workflow, "pages")
     expect(pages).toContain(
       "uses: we-the-rebel-alliance/.github/.github/workflows/reusable-docs-publish.yml@494b0603415be54b4028b4c33e4f64b1a3d98266",
     )
     expect(pages).toContain("runner: boxd-public")
+    expect(pages).toContain("contents: read")
     expect(pages).toContain("pages: write")
     expect(pages).toContain("id-token: write")
   })

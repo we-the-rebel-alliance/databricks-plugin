@@ -1,7 +1,8 @@
 name: Docs
 
 # Builds the MkDocs site on every push to master and every manual run, and publishes it to GitHub Pages from a push to
-# master only. The deploy condition lives in the reusable workflow, so a manual run on another branch builds and stops.
+# master only. The deploy condition and the `pages` concurrency group live in the reusable workflow, so this workflow
+# declares neither.
 #
 # It runs on the org's public runner, as the docs build in ci.yml does through the reusable plugin CI.
 
@@ -14,14 +15,13 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: pages
-  cancel-in-progress: false
-
 jobs:
   pages:
     name: pages
+    # A job-level permissions block sets every scope it does not name to none, and a called workflow can only narrow
+    # the caller's token. The reusable workflow checks out the repository, so name contents: read here as well.
     permissions:
+      contents: read
       pages: write
       id-token: write
     uses: we-the-rebel-alliance/.github/.github/workflows/reusable-docs-publish.yml@494b0603415be54b4028b4c33e4f64b1a3d98266
