@@ -140,9 +140,8 @@ describe("the repository style", () => {
       "uses: we-the-rebel-alliance/.github/.github/workflows/reusable-docs-publish.yml@494b0603415be54b4028b4c33e4f64b1a3d98266",
     )
     expect(pages).toContain("runner: boxd-public")
-    expect(pages).toContain("contents: read")
-    expect(pages).toContain("pages: write")
-    expect(pages).toContain("id-token: write")
+    // Assert the block, not just the words: the comment above the grant also reads "contents: read".
+    expect(pages).toContain("permissions:\n      contents: read\n      pages: write\n      id-token: write")
   })
 
   test("the release calls the reusable plugin release with the write token", () => {
