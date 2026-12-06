@@ -1,6 +1,6 @@
 # Capabilities
 
-The plugin declares three sources, no actions, and one bus event.
+The plugin declares three sources, six actions, and one bus event.
 
 ## Sources
 
@@ -33,6 +33,16 @@ and its effects are not known before it runs. The stricter class is the safe one
 where it may run (it is off at `read-only`). A read or a plan never starts one: a stopped warehouse refuses with the
 start method as its next step, so the start's ask and its bill are never hidden inside a change the person approved for
 another reason.
+
+## Actions
+
+- `databricks.write`, `databricks.delete`, `databricks.share`, `databricks.export`, `databricks.run` and
+  `databricks.admin` are the six writes an app can offer a person. Each one previews with its `plan_*` method and
+  commits with the matching commit method, which takes exactly `{ planId }`.
+- Each action's input is the preview method's input without the account selector, and every property carries a title,
+  so a host can render the fields before the person commits.
+- `databricks.start` is not an action: it has no preview and no plan. A plan or a read never starts a warehouse; the
+  start asks on its own, so its bill is never hidden inside another change.
 
 <!-- generated:capabilities -->
 ### Methods
@@ -81,7 +91,14 @@ another reason.
 
 ### Actions
 
-None.
+| Action | Effect | Preview | Commit |
+|---|---|---|---|
+| `databricks.write` | irreversible | `plan_write` | `write` |
+| `databricks.delete` | irreversible | `plan_delete` | `delete` |
+| `databricks.share` | notify | `plan_share` | `share` |
+| `databricks.export` | irreversible | `plan_export` | `export` |
+| `databricks.run` | irreversible | `plan_run` | `run` |
+| `databricks.admin` | local | `plan_admin` | `admin` |
 
 ### Bus events
 

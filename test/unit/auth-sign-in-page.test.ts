@@ -1,7 +1,7 @@
 // The browser answers to a Databricks sign-in are plugin-contract's one page, in the deployment's brand (D996). The page
-// carries the brand constant's name and both marks, while the plugin keeps its own status codes, titles and sentences.
+// carries the brand's name and both marks, while the plugin keeps its own status codes, titles and sentences.
 import { createServer as createNetServer } from "node:net"
-import { TOQAN_BRAND } from "@we-the-rebel-alliance/plugin-contract/accounts"
+import { signInPage } from "@we-the-rebel-alliance/plugin-contract/accounts"
 import { describe, expect, it } from "vitest"
 import { authorizeDatabricks, type Authorization } from "../../src/auth/oauth.js"
 
@@ -47,11 +47,8 @@ async function start(fetch: typeof globalThis.fetch): Promise<{ authorization: A
   return { authorization, port }
 }
 
-function expectBrand(text: string): void {
-  expect(text).toContain(`aria-label="${TOQAN_BRAND.name}"`)
-  expect(text).toContain(TOQAN_BRAND.markLight)
-  expect(text).toContain(TOQAN_BRAND.markDark)
-  expect(text.toLowerCase()).not.toContain("jelly")
+function expectSharedPage(text: string, title: string, body: string): void {
+  expect(text).toBe(signInPage({ title, body }))
 }
 
 describe("the OAuth callback page", () => {
@@ -65,21 +62,21 @@ describe("the OAuth callback page", () => {
     expect(waiting.headers.get("content-type")).toBe("text/html; charset=utf-8")
     expect(waitingText).toContain("<title>Waiting for the Databricks sign-in</title>")
     expect(waitingText).toContain("Open the sign-in link from OpenCode.")
-    expectBrand(waitingText)
+    expectSharedPage(waitingText, "Waiting for the Databricks sign-in", "Open the sign-in link from OpenCode.")
 
     const mismatched = await fetch(`http://127.0.0.1:${port}/callback?state=not-the-state`)
     const mismatchedText = await mismatched.text()
     expect(mismatched.status).toBe(400)
     expect(mismatchedText).toContain("<title>Sign-in not accepted</title>")
     expect(mismatchedText).toContain("The OAuth state did not match, so this callback was ignored. The sign-in is still waiting for the browser.")
-    expectBrand(mismatchedText)
+    expectSharedPage(mismatchedText, "Sign-in not accepted", "The OAuth state did not match, so this callback was ignored. The sign-in is still waiting for the browser.")
 
     const denied = await fetch(`http://127.0.0.1:${port}/callback?state=${state}&error=access_denied`)
     const deniedText = await denied.text()
     expect(denied.status).toBe(400)
     expect(deniedText).toContain("<title>Sign-in failed</title>")
     expect(deniedText).toContain("Databricks returned: access_denied.")
-    expectBrand(deniedText)
+    expectSharedPage(deniedText, "Sign-in failed", "Databricks returned: access_denied.")
     await expect(authorization.callback).rejects.toThrow("not completed")
   })
 
@@ -92,7 +89,7 @@ describe("the OAuth callback page", () => {
     expect(answer.status).toBe(200)
     expect(text).toContain("<title>Databricks connected</title>")
     expect(text).toContain("Authentication is complete. You can close this window.")
-    expectBrand(text)
+    expectSharedPage(text, "Databricks connected", "Authentication is complete. You can close this window.")
 
     const credential = await authorization.callback
     expect(credential.refresh).toBe("example-refresh")

@@ -1,2 +1,0 @@
-# The callback test proves the shared sign-in page carries the brand and never the other product's name (D996).
-test/unit/auth-sign-in-page.test.ts:app-name The negative assertion proves the shared sign-in page never carries the other product's name.

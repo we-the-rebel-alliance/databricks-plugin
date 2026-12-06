@@ -1,6 +1,6 @@
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
-// @we-the-rebel-alliance/databricks-plugin 0.0.2. Built by scripts/build.mjs; do not edit.
+// @we-the-rebel-alliance/databricks-plugin 0.0.0. Built by scripts/build.mjs; do not edit.
 // Bundles yaml 2.9.1 (ISC); see NOTICE.
 var __create = Object.create;
 var __defProp = Object.defineProperty;
@@ -28422,14 +28422,14 @@ async function createAuth(input) {
 // package.json
 var package_default = {
   name: "@we-the-rebel-alliance/databricks-plugin",
-  version: "0.0.2",
+  version: "0.0.0",
   private: true,
-  description: "Gives an agent Databricks Unity Catalog, SQL, jobs and saved-result reads, with plan-then-commit changes",
+  description: "Gives an agent Databricks data, SQL, jobs and saved-result reads, with plan-then-commit changes",
   keywords: [
     "opencode",
     "opencode-plugin",
     "databricks",
-    "unity-catalog",
+    "data-governance",
     "sql",
     "plugin-contract"
   ],
@@ -28455,7 +28455,8 @@ var package_default = {
     "NOTICE"
   ],
   scripts: {
-    check: "npm run lint && npm run typecheck && npm run bundle && npm run test:unit && npm run test:host && npm run test:pack && npm run kit && npm run docs:check",
+    check: "npm run lint && npm run typecheck && npm run bundle && npm run test:unit && npm run test:host && npm run test:pack && npm run check:brand && npm run kit && npm run docs:check",
+    "check:brand": "node scripts/brand-guard.mjs",
     typecheck: "tsc --noEmit -p tsconfig.json",
     bundle: "node scripts/build.mjs",
     test: "vitest run",
@@ -29435,7 +29436,1400 @@ var package_default = {
         maxBytes: 262144
       }
     ],
-    actions: [],
+    actions: [
+      {
+        id: "databricks.write",
+        effect: "irreversible",
+        preview: "plan_write",
+        commit: "write",
+        input: {
+          type: "object",
+          properties: {
+            sql: {
+              type: "string",
+              minLength: 1,
+              maxLength: 1048576,
+              title: "SQL",
+              description: "The change's SQL text. A plan previews it and sends no statement."
+            },
+            job: {
+              type: "object",
+              properties: {
+                jobId: {
+                  type: "integer",
+                  minimum: -9007199254740991,
+                  maximum: 9007199254740991,
+                  title: "Job ID",
+                  description: "The numeric job id."
+                },
+                params: {
+                  type: "object",
+                  propertyNames: {
+                    type: "string"
+                  },
+                  additionalProperties: {
+                    type: "string"
+                  },
+                  title: "Statement parameters",
+                  description: "Named job parameters."
+                }
+              },
+              required: [
+                "jobId"
+              ],
+              additionalProperties: false,
+              title: "Job",
+              description: "Run one existing job with these parameters."
+            },
+            notebook: {
+              type: "object",
+              properties: {
+                path: {
+                  type: "string",
+                  minLength: 1,
+                  maxLength: 4096,
+                  title: "Notebook path",
+                  description: "The notebook's workspace path."
+                },
+                params: {
+                  type: "object",
+                  propertyNames: {
+                    type: "string"
+                  },
+                  additionalProperties: {
+                    type: "string"
+                  },
+                  title: "Statement parameters",
+                  description: "Named job parameters."
+                }
+              },
+              required: [
+                "path"
+              ],
+              additionalProperties: false,
+              title: "Notebook",
+              description: "Run one notebook once on serverless compute."
+            },
+            warehouse: {
+              anyOf: [
+                {
+                  type: "string",
+                  minLength: 1,
+                  maxLength: 64,
+                  pattern: "^[A-Za-z0-9-]+$"
+                },
+                {
+                  type: "object",
+                  properties: {
+                    id: {
+                      type: "string",
+                      minLength: 1,
+                      maxLength: 64,
+                      pattern: "^[A-Za-z0-9-]+$",
+                      title: "Warehouse ID",
+                      description: "The warehouse id."
+                    },
+                    edit: {
+                      type: "object",
+                      properties: {
+                        size: {
+                          type: "string",
+                          enum: [
+                            "2X-Small",
+                            "X-Small",
+                            "Small",
+                            "Medium",
+                            "Large",
+                            "X-Large",
+                            "2X-Large",
+                            "3X-Large",
+                            "4X-Large"
+                          ],
+                          title: "Size",
+                          description: "The warehouse size."
+                        },
+                        autoStopMinutes: {
+                          type: "integer",
+                          minimum: 0,
+                          maximum: 10080,
+                          title: "Auto-stop minutes",
+                          description: "Minutes of inactivity before the warehouse stops."
+                        },
+                        minClusters: {
+                          type: "integer",
+                          minimum: 1,
+                          maximum: 9007199254740991,
+                          title: "Minimum clusters",
+                          description: "The smallest number of clusters."
+                        },
+                        maxClusters: {
+                          type: "integer",
+                          minimum: 1,
+                          maximum: 9007199254740991,
+                          title: "Maximum clusters",
+                          description: "The largest number of clusters."
+                        },
+                        statementTimeoutSeconds: {
+                          type: "integer",
+                          minimum: 0,
+                          maximum: 9007199254740991,
+                          title: "Statement timeout seconds",
+                          description: "The statement timeout in seconds."
+                        }
+                      },
+                      additionalProperties: false,
+                      title: "Warehouse edit",
+                      description: "The warehouse settings the admin change writes."
+                    }
+                  },
+                  required: [
+                    "id",
+                    "edit"
+                  ],
+                  additionalProperties: false
+                }
+              ],
+              title: "Warehouse",
+              description: "A warehouse id, or a warehouse and the settings to edit."
+            },
+            params: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  name: {
+                    type: "string",
+                    pattern: "^[A-Za-z_][A-Za-z0-9_]{0,127}$",
+                    title: "Parameter name",
+                    description: "The parameter's name, as the SQL writes it after a colon."
+                  },
+                  value: {
+                    type: [
+                      "string",
+                      "number",
+                      "boolean",
+                      "null"
+                    ],
+                    title: "Parameter value",
+                    description: "The parameter's value; null is SQL NULL."
+                  },
+                  type: {
+                    type: "string",
+                    maxLength: 64,
+                    title: "Parameter type",
+                    description: "The parameter's SQL type, when Databricks needs it."
+                  }
+                },
+                required: [
+                  "name",
+                  "value"
+                ]
+              },
+              title: "Statement parameters",
+              description: "Named job parameters."
+            },
+            catalog: {
+              type: "string",
+              maxLength: 255,
+              title: "Catalog",
+              description: "The default catalog for unqualified names."
+            },
+            schema: {
+              type: "string",
+              maxLength: 255,
+              title: "Schema",
+              description: "The default schema for unqualified names."
+            },
+            reason: {
+              type: "string",
+              maxLength: 2e3,
+              title: "Reason",
+              description: "Why this admin change is needed; the admin option may require it."
+            }
+          },
+          additionalProperties: false
+        },
+        output: {
+          type: "object",
+          description: "The commit's answer: the statement or run it started, and its state.",
+          properties: {
+            state: {
+              title: "State",
+              type: "string"
+            },
+            trust: {
+              title: "Trust",
+              type: "string"
+            }
+          },
+          required: [
+            "state",
+            "trust"
+          ],
+          additionalProperties: true
+        }
+      },
+      {
+        id: "databricks.delete",
+        effect: "irreversible",
+        preview: "plan_delete",
+        commit: "delete",
+        input: {
+          type: "object",
+          properties: {
+            sql: {
+              type: "string",
+              minLength: 1,
+              maxLength: 1048576,
+              title: "SQL",
+              description: "The change's SQL text. A plan previews it and sends no statement."
+            },
+            job: {
+              type: "object",
+              properties: {
+                jobId: {
+                  type: "integer",
+                  minimum: -9007199254740991,
+                  maximum: 9007199254740991,
+                  title: "Job ID",
+                  description: "The numeric job id."
+                },
+                params: {
+                  type: "object",
+                  propertyNames: {
+                    type: "string"
+                  },
+                  additionalProperties: {
+                    type: "string"
+                  },
+                  title: "Statement parameters",
+                  description: "Named job parameters."
+                }
+              },
+              required: [
+                "jobId"
+              ],
+              additionalProperties: false,
+              title: "Job",
+              description: "Run one existing job with these parameters."
+            },
+            notebook: {
+              type: "object",
+              properties: {
+                path: {
+                  type: "string",
+                  minLength: 1,
+                  maxLength: 4096,
+                  title: "Notebook path",
+                  description: "The notebook's workspace path."
+                },
+                params: {
+                  type: "object",
+                  propertyNames: {
+                    type: "string"
+                  },
+                  additionalProperties: {
+                    type: "string"
+                  },
+                  title: "Statement parameters",
+                  description: "Named job parameters."
+                }
+              },
+              required: [
+                "path"
+              ],
+              additionalProperties: false,
+              title: "Notebook",
+              description: "Run one notebook once on serverless compute."
+            },
+            warehouse: {
+              anyOf: [
+                {
+                  type: "string",
+                  minLength: 1,
+                  maxLength: 64,
+                  pattern: "^[A-Za-z0-9-]+$"
+                },
+                {
+                  type: "object",
+                  properties: {
+                    id: {
+                      type: "string",
+                      minLength: 1,
+                      maxLength: 64,
+                      pattern: "^[A-Za-z0-9-]+$",
+                      title: "Warehouse ID",
+                      description: "The warehouse id."
+                    },
+                    edit: {
+                      type: "object",
+                      properties: {
+                        size: {
+                          type: "string",
+                          enum: [
+                            "2X-Small",
+                            "X-Small",
+                            "Small",
+                            "Medium",
+                            "Large",
+                            "X-Large",
+                            "2X-Large",
+                            "3X-Large",
+                            "4X-Large"
+                          ],
+                          title: "Size",
+                          description: "The warehouse size."
+                        },
+                        autoStopMinutes: {
+                          type: "integer",
+                          minimum: 0,
+                          maximum: 10080,
+                          title: "Auto-stop minutes",
+                          description: "Minutes of inactivity before the warehouse stops."
+                        },
+                        minClusters: {
+                          type: "integer",
+                          minimum: 1,
+                          maximum: 9007199254740991,
+                          title: "Minimum clusters",
+                          description: "The smallest number of clusters."
+                        },
+                        maxClusters: {
+                          type: "integer",
+                          minimum: 1,
+                          maximum: 9007199254740991,
+                          title: "Maximum clusters",
+                          description: "The largest number of clusters."
+                        },
+                        statementTimeoutSeconds: {
+                          type: "integer",
+                          minimum: 0,
+                          maximum: 9007199254740991,
+                          title: "Statement timeout seconds",
+                          description: "The statement timeout in seconds."
+                        }
+                      },
+                      additionalProperties: false,
+                      title: "Warehouse edit",
+                      description: "The warehouse settings the admin change writes."
+                    }
+                  },
+                  required: [
+                    "id",
+                    "edit"
+                  ],
+                  additionalProperties: false
+                }
+              ],
+              title: "Warehouse",
+              description: "A warehouse id, or a warehouse and the settings to edit."
+            },
+            params: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  name: {
+                    type: "string",
+                    pattern: "^[A-Za-z_][A-Za-z0-9_]{0,127}$",
+                    title: "Parameter name",
+                    description: "The parameter's name, as the SQL writes it after a colon."
+                  },
+                  value: {
+                    type: [
+                      "string",
+                      "number",
+                      "boolean",
+                      "null"
+                    ],
+                    title: "Parameter value",
+                    description: "The parameter's value; null is SQL NULL."
+                  },
+                  type: {
+                    type: "string",
+                    maxLength: 64,
+                    title: "Parameter type",
+                    description: "The parameter's SQL type, when Databricks needs it."
+                  }
+                },
+                required: [
+                  "name",
+                  "value"
+                ]
+              },
+              title: "Statement parameters",
+              description: "Named job parameters."
+            },
+            catalog: {
+              type: "string",
+              maxLength: 255,
+              title: "Catalog",
+              description: "The default catalog for unqualified names."
+            },
+            schema: {
+              type: "string",
+              maxLength: 255,
+              title: "Schema",
+              description: "The default schema for unqualified names."
+            },
+            reason: {
+              type: "string",
+              maxLength: 2e3,
+              title: "Reason",
+              description: "Why this admin change is needed; the admin option may require it."
+            }
+          },
+          additionalProperties: false
+        },
+        output: {
+          type: "object",
+          description: "The commit's answer: the statement or run it started, and its state.",
+          properties: {
+            state: {
+              title: "State",
+              type: "string"
+            },
+            trust: {
+              title: "Trust",
+              type: "string"
+            }
+          },
+          required: [
+            "state",
+            "trust"
+          ],
+          additionalProperties: true
+        }
+      },
+      {
+        id: "databricks.share",
+        effect: "notify",
+        preview: "plan_share",
+        commit: "share",
+        input: {
+          type: "object",
+          properties: {
+            sql: {
+              type: "string",
+              minLength: 1,
+              maxLength: 1048576,
+              title: "SQL",
+              description: "The change's SQL text. A plan previews it and sends no statement."
+            },
+            job: {
+              type: "object",
+              properties: {
+                jobId: {
+                  type: "integer",
+                  minimum: -9007199254740991,
+                  maximum: 9007199254740991,
+                  title: "Job ID",
+                  description: "The numeric job id."
+                },
+                params: {
+                  type: "object",
+                  propertyNames: {
+                    type: "string"
+                  },
+                  additionalProperties: {
+                    type: "string"
+                  },
+                  title: "Statement parameters",
+                  description: "Named job parameters."
+                }
+              },
+              required: [
+                "jobId"
+              ],
+              additionalProperties: false,
+              title: "Job",
+              description: "Run one existing job with these parameters."
+            },
+            notebook: {
+              type: "object",
+              properties: {
+                path: {
+                  type: "string",
+                  minLength: 1,
+                  maxLength: 4096,
+                  title: "Notebook path",
+                  description: "The notebook's workspace path."
+                },
+                params: {
+                  type: "object",
+                  propertyNames: {
+                    type: "string"
+                  },
+                  additionalProperties: {
+                    type: "string"
+                  },
+                  title: "Statement parameters",
+                  description: "Named job parameters."
+                }
+              },
+              required: [
+                "path"
+              ],
+              additionalProperties: false,
+              title: "Notebook",
+              description: "Run one notebook once on serverless compute."
+            },
+            warehouse: {
+              anyOf: [
+                {
+                  type: "string",
+                  minLength: 1,
+                  maxLength: 64,
+                  pattern: "^[A-Za-z0-9-]+$"
+                },
+                {
+                  type: "object",
+                  properties: {
+                    id: {
+                      type: "string",
+                      minLength: 1,
+                      maxLength: 64,
+                      pattern: "^[A-Za-z0-9-]+$",
+                      title: "Warehouse ID",
+                      description: "The warehouse id."
+                    },
+                    edit: {
+                      type: "object",
+                      properties: {
+                        size: {
+                          type: "string",
+                          enum: [
+                            "2X-Small",
+                            "X-Small",
+                            "Small",
+                            "Medium",
+                            "Large",
+                            "X-Large",
+                            "2X-Large",
+                            "3X-Large",
+                            "4X-Large"
+                          ],
+                          title: "Size",
+                          description: "The warehouse size."
+                        },
+                        autoStopMinutes: {
+                          type: "integer",
+                          minimum: 0,
+                          maximum: 10080,
+                          title: "Auto-stop minutes",
+                          description: "Minutes of inactivity before the warehouse stops."
+                        },
+                        minClusters: {
+                          type: "integer",
+                          minimum: 1,
+                          maximum: 9007199254740991,
+                          title: "Minimum clusters",
+                          description: "The smallest number of clusters."
+                        },
+                        maxClusters: {
+                          type: "integer",
+                          minimum: 1,
+                          maximum: 9007199254740991,
+                          title: "Maximum clusters",
+                          description: "The largest number of clusters."
+                        },
+                        statementTimeoutSeconds: {
+                          type: "integer",
+                          minimum: 0,
+                          maximum: 9007199254740991,
+                          title: "Statement timeout seconds",
+                          description: "The statement timeout in seconds."
+                        }
+                      },
+                      additionalProperties: false,
+                      title: "Warehouse edit",
+                      description: "The warehouse settings the admin change writes."
+                    }
+                  },
+                  required: [
+                    "id",
+                    "edit"
+                  ],
+                  additionalProperties: false
+                }
+              ],
+              title: "Warehouse",
+              description: "A warehouse id, or a warehouse and the settings to edit."
+            },
+            params: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  name: {
+                    type: "string",
+                    pattern: "^[A-Za-z_][A-Za-z0-9_]{0,127}$",
+                    title: "Parameter name",
+                    description: "The parameter's name, as the SQL writes it after a colon."
+                  },
+                  value: {
+                    type: [
+                      "string",
+                      "number",
+                      "boolean",
+                      "null"
+                    ],
+                    title: "Parameter value",
+                    description: "The parameter's value; null is SQL NULL."
+                  },
+                  type: {
+                    type: "string",
+                    maxLength: 64,
+                    title: "Parameter type",
+                    description: "The parameter's SQL type, when Databricks needs it."
+                  }
+                },
+                required: [
+                  "name",
+                  "value"
+                ]
+              },
+              title: "Statement parameters",
+              description: "Named job parameters."
+            },
+            catalog: {
+              type: "string",
+              maxLength: 255,
+              title: "Catalog",
+              description: "The default catalog for unqualified names."
+            },
+            schema: {
+              type: "string",
+              maxLength: 255,
+              title: "Schema",
+              description: "The default schema for unqualified names."
+            },
+            reason: {
+              type: "string",
+              maxLength: 2e3,
+              title: "Reason",
+              description: "Why this admin change is needed; the admin option may require it."
+            }
+          },
+          additionalProperties: false
+        },
+        output: {
+          type: "object",
+          description: "The commit's answer: the statement or run it started, and its state.",
+          properties: {
+            state: {
+              title: "State",
+              type: "string"
+            },
+            trust: {
+              title: "Trust",
+              type: "string"
+            }
+          },
+          required: [
+            "state",
+            "trust"
+          ],
+          additionalProperties: true
+        }
+      },
+      {
+        id: "databricks.export",
+        effect: "irreversible",
+        preview: "plan_export",
+        commit: "export",
+        input: {
+          type: "object",
+          properties: {
+            sql: {
+              type: "string",
+              minLength: 1,
+              maxLength: 1048576,
+              title: "SQL",
+              description: "The change's SQL text. A plan previews it and sends no statement."
+            },
+            job: {
+              type: "object",
+              properties: {
+                jobId: {
+                  type: "integer",
+                  minimum: -9007199254740991,
+                  maximum: 9007199254740991,
+                  title: "Job ID",
+                  description: "The numeric job id."
+                },
+                params: {
+                  type: "object",
+                  propertyNames: {
+                    type: "string"
+                  },
+                  additionalProperties: {
+                    type: "string"
+                  },
+                  title: "Statement parameters",
+                  description: "Named job parameters."
+                }
+              },
+              required: [
+                "jobId"
+              ],
+              additionalProperties: false,
+              title: "Job",
+              description: "Run one existing job with these parameters."
+            },
+            notebook: {
+              type: "object",
+              properties: {
+                path: {
+                  type: "string",
+                  minLength: 1,
+                  maxLength: 4096,
+                  title: "Notebook path",
+                  description: "The notebook's workspace path."
+                },
+                params: {
+                  type: "object",
+                  propertyNames: {
+                    type: "string"
+                  },
+                  additionalProperties: {
+                    type: "string"
+                  },
+                  title: "Statement parameters",
+                  description: "Named job parameters."
+                }
+              },
+              required: [
+                "path"
+              ],
+              additionalProperties: false,
+              title: "Notebook",
+              description: "Run one notebook once on serverless compute."
+            },
+            warehouse: {
+              anyOf: [
+                {
+                  type: "string",
+                  minLength: 1,
+                  maxLength: 64,
+                  pattern: "^[A-Za-z0-9-]+$"
+                },
+                {
+                  type: "object",
+                  properties: {
+                    id: {
+                      type: "string",
+                      minLength: 1,
+                      maxLength: 64,
+                      pattern: "^[A-Za-z0-9-]+$",
+                      title: "Warehouse ID",
+                      description: "The warehouse id."
+                    },
+                    edit: {
+                      type: "object",
+                      properties: {
+                        size: {
+                          type: "string",
+                          enum: [
+                            "2X-Small",
+                            "X-Small",
+                            "Small",
+                            "Medium",
+                            "Large",
+                            "X-Large",
+                            "2X-Large",
+                            "3X-Large",
+                            "4X-Large"
+                          ],
+                          title: "Size",
+                          description: "The warehouse size."
+                        },
+                        autoStopMinutes: {
+                          type: "integer",
+                          minimum: 0,
+                          maximum: 10080,
+                          title: "Auto-stop minutes",
+                          description: "Minutes of inactivity before the warehouse stops."
+                        },
+                        minClusters: {
+                          type: "integer",
+                          minimum: 1,
+                          maximum: 9007199254740991,
+                          title: "Minimum clusters",
+                          description: "The smallest number of clusters."
+                        },
+                        maxClusters: {
+                          type: "integer",
+                          minimum: 1,
+                          maximum: 9007199254740991,
+                          title: "Maximum clusters",
+                          description: "The largest number of clusters."
+                        },
+                        statementTimeoutSeconds: {
+                          type: "integer",
+                          minimum: 0,
+                          maximum: 9007199254740991,
+                          title: "Statement timeout seconds",
+                          description: "The statement timeout in seconds."
+                        }
+                      },
+                      additionalProperties: false,
+                      title: "Warehouse edit",
+                      description: "The warehouse settings the admin change writes."
+                    }
+                  },
+                  required: [
+                    "id",
+                    "edit"
+                  ],
+                  additionalProperties: false
+                }
+              ],
+              title: "Warehouse",
+              description: "A warehouse id, or a warehouse and the settings to edit."
+            },
+            params: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  name: {
+                    type: "string",
+                    pattern: "^[A-Za-z_][A-Za-z0-9_]{0,127}$",
+                    title: "Parameter name",
+                    description: "The parameter's name, as the SQL writes it after a colon."
+                  },
+                  value: {
+                    type: [
+                      "string",
+                      "number",
+                      "boolean",
+                      "null"
+                    ],
+                    title: "Parameter value",
+                    description: "The parameter's value; null is SQL NULL."
+                  },
+                  type: {
+                    type: "string",
+                    maxLength: 64,
+                    title: "Parameter type",
+                    description: "The parameter's SQL type, when Databricks needs it."
+                  }
+                },
+                required: [
+                  "name",
+                  "value"
+                ]
+              },
+              title: "Statement parameters",
+              description: "Named job parameters."
+            },
+            catalog: {
+              type: "string",
+              maxLength: 255,
+              title: "Catalog",
+              description: "The default catalog for unqualified names."
+            },
+            schema: {
+              type: "string",
+              maxLength: 255,
+              title: "Schema",
+              description: "The default schema for unqualified names."
+            },
+            reason: {
+              type: "string",
+              maxLength: 2e3,
+              title: "Reason",
+              description: "Why this admin change is needed; the admin option may require it."
+            }
+          },
+          additionalProperties: false
+        },
+        output: {
+          type: "object",
+          description: "The commit's answer: the statement or run it started, and its state.",
+          properties: {
+            state: {
+              title: "State",
+              type: "string"
+            },
+            trust: {
+              title: "Trust",
+              type: "string"
+            }
+          },
+          required: [
+            "state",
+            "trust"
+          ],
+          additionalProperties: true
+        }
+      },
+      {
+        id: "databricks.run",
+        effect: "irreversible",
+        preview: "plan_run",
+        commit: "run",
+        input: {
+          type: "object",
+          properties: {
+            sql: {
+              type: "string",
+              minLength: 1,
+              maxLength: 1048576,
+              title: "SQL",
+              description: "The change's SQL text. A plan previews it and sends no statement."
+            },
+            job: {
+              type: "object",
+              properties: {
+                jobId: {
+                  type: "integer",
+                  minimum: -9007199254740991,
+                  maximum: 9007199254740991,
+                  title: "Job ID",
+                  description: "The numeric job id."
+                },
+                params: {
+                  type: "object",
+                  propertyNames: {
+                    type: "string"
+                  },
+                  additionalProperties: {
+                    type: "string"
+                  },
+                  title: "Statement parameters",
+                  description: "Named job parameters."
+                }
+              },
+              required: [
+                "jobId"
+              ],
+              additionalProperties: false,
+              title: "Job",
+              description: "Run one existing job with these parameters."
+            },
+            notebook: {
+              type: "object",
+              properties: {
+                path: {
+                  type: "string",
+                  minLength: 1,
+                  maxLength: 4096,
+                  title: "Notebook path",
+                  description: "The notebook's workspace path."
+                },
+                params: {
+                  type: "object",
+                  propertyNames: {
+                    type: "string"
+                  },
+                  additionalProperties: {
+                    type: "string"
+                  },
+                  title: "Statement parameters",
+                  description: "Named job parameters."
+                }
+              },
+              required: [
+                "path"
+              ],
+              additionalProperties: false,
+              title: "Notebook",
+              description: "Run one notebook once on serverless compute."
+            },
+            warehouse: {
+              anyOf: [
+                {
+                  type: "string",
+                  minLength: 1,
+                  maxLength: 64,
+                  pattern: "^[A-Za-z0-9-]+$"
+                },
+                {
+                  type: "object",
+                  properties: {
+                    id: {
+                      type: "string",
+                      minLength: 1,
+                      maxLength: 64,
+                      pattern: "^[A-Za-z0-9-]+$",
+                      title: "Warehouse ID",
+                      description: "The warehouse id."
+                    },
+                    edit: {
+                      type: "object",
+                      properties: {
+                        size: {
+                          type: "string",
+                          enum: [
+                            "2X-Small",
+                            "X-Small",
+                            "Small",
+                            "Medium",
+                            "Large",
+                            "X-Large",
+                            "2X-Large",
+                            "3X-Large",
+                            "4X-Large"
+                          ],
+                          title: "Size",
+                          description: "The warehouse size."
+                        },
+                        autoStopMinutes: {
+                          type: "integer",
+                          minimum: 0,
+                          maximum: 10080,
+                          title: "Auto-stop minutes",
+                          description: "Minutes of inactivity before the warehouse stops."
+                        },
+                        minClusters: {
+                          type: "integer",
+                          minimum: 1,
+                          maximum: 9007199254740991,
+                          title: "Minimum clusters",
+                          description: "The smallest number of clusters."
+                        },
+                        maxClusters: {
+                          type: "integer",
+                          minimum: 1,
+                          maximum: 9007199254740991,
+                          title: "Maximum clusters",
+                          description: "The largest number of clusters."
+                        },
+                        statementTimeoutSeconds: {
+                          type: "integer",
+                          minimum: 0,
+                          maximum: 9007199254740991,
+                          title: "Statement timeout seconds",
+                          description: "The statement timeout in seconds."
+                        }
+                      },
+                      additionalProperties: false,
+                      title: "Warehouse edit",
+                      description: "The warehouse settings the admin change writes."
+                    }
+                  },
+                  required: [
+                    "id",
+                    "edit"
+                  ],
+                  additionalProperties: false
+                }
+              ],
+              title: "Warehouse",
+              description: "A warehouse id, or a warehouse and the settings to edit."
+            },
+            params: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  name: {
+                    type: "string",
+                    pattern: "^[A-Za-z_][A-Za-z0-9_]{0,127}$",
+                    title: "Parameter name",
+                    description: "The parameter's name, as the SQL writes it after a colon."
+                  },
+                  value: {
+                    type: [
+                      "string",
+                      "number",
+                      "boolean",
+                      "null"
+                    ],
+                    title: "Parameter value",
+                    description: "The parameter's value; null is SQL NULL."
+                  },
+                  type: {
+                    type: "string",
+                    maxLength: 64,
+                    title: "Parameter type",
+                    description: "The parameter's SQL type, when Databricks needs it."
+                  }
+                },
+                required: [
+                  "name",
+                  "value"
+                ]
+              },
+              title: "Statement parameters",
+              description: "Named job parameters."
+            },
+            catalog: {
+              type: "string",
+              maxLength: 255,
+              title: "Catalog",
+              description: "The default catalog for unqualified names."
+            },
+            schema: {
+              type: "string",
+              maxLength: 255,
+              title: "Schema",
+              description: "The default schema for unqualified names."
+            },
+            reason: {
+              type: "string",
+              maxLength: 2e3,
+              title: "Reason",
+              description: "Why this admin change is needed; the admin option may require it."
+            }
+          },
+          additionalProperties: false
+        },
+        output: {
+          type: "object",
+          description: "The commit's answer: the statement or run it started, and its state.",
+          properties: {
+            state: {
+              title: "State",
+              type: "string"
+            },
+            trust: {
+              title: "Trust",
+              type: "string"
+            }
+          },
+          required: [
+            "state",
+            "trust"
+          ],
+          additionalProperties: true
+        }
+      },
+      {
+        id: "databricks.admin",
+        effect: "local",
+        preview: "plan_admin",
+        commit: "admin",
+        input: {
+          type: "object",
+          properties: {
+            sql: {
+              type: "string",
+              minLength: 1,
+              maxLength: 1048576,
+              title: "SQL",
+              description: "The change's SQL text. A plan previews it and sends no statement."
+            },
+            job: {
+              type: "object",
+              properties: {
+                jobId: {
+                  type: "integer",
+                  minimum: -9007199254740991,
+                  maximum: 9007199254740991,
+                  title: "Job ID",
+                  description: "The numeric job id."
+                },
+                params: {
+                  type: "object",
+                  propertyNames: {
+                    type: "string"
+                  },
+                  additionalProperties: {
+                    type: "string"
+                  },
+                  title: "Statement parameters",
+                  description: "Named job parameters."
+                }
+              },
+              required: [
+                "jobId"
+              ],
+              additionalProperties: false,
+              title: "Job",
+              description: "Run one existing job with these parameters."
+            },
+            notebook: {
+              type: "object",
+              properties: {
+                path: {
+                  type: "string",
+                  minLength: 1,
+                  maxLength: 4096,
+                  title: "Notebook path",
+                  description: "The notebook's workspace path."
+                },
+                params: {
+                  type: "object",
+                  propertyNames: {
+                    type: "string"
+                  },
+                  additionalProperties: {
+                    type: "string"
+                  },
+                  title: "Statement parameters",
+                  description: "Named job parameters."
+                }
+              },
+              required: [
+                "path"
+              ],
+              additionalProperties: false,
+              title: "Notebook",
+              description: "Run one notebook once on serverless compute."
+            },
+            warehouse: {
+              anyOf: [
+                {
+                  type: "string",
+                  minLength: 1,
+                  maxLength: 64,
+                  pattern: "^[A-Za-z0-9-]+$"
+                },
+                {
+                  type: "object",
+                  properties: {
+                    id: {
+                      type: "string",
+                      minLength: 1,
+                      maxLength: 64,
+                      pattern: "^[A-Za-z0-9-]+$",
+                      title: "Warehouse ID",
+                      description: "The warehouse id."
+                    },
+                    edit: {
+                      type: "object",
+                      properties: {
+                        size: {
+                          type: "string",
+                          enum: [
+                            "2X-Small",
+                            "X-Small",
+                            "Small",
+                            "Medium",
+                            "Large",
+                            "X-Large",
+                            "2X-Large",
+                            "3X-Large",
+                            "4X-Large"
+                          ],
+                          title: "Size",
+                          description: "The warehouse size."
+                        },
+                        autoStopMinutes: {
+                          type: "integer",
+                          minimum: 0,
+                          maximum: 10080,
+                          title: "Auto-stop minutes",
+                          description: "Minutes of inactivity before the warehouse stops."
+                        },
+                        minClusters: {
+                          type: "integer",
+                          minimum: 1,
+                          maximum: 9007199254740991,
+                          title: "Minimum clusters",
+                          description: "The smallest number of clusters."
+                        },
+                        maxClusters: {
+                          type: "integer",
+                          minimum: 1,
+                          maximum: 9007199254740991,
+                          title: "Maximum clusters",
+                          description: "The largest number of clusters."
+                        },
+                        statementTimeoutSeconds: {
+                          type: "integer",
+                          minimum: 0,
+                          maximum: 9007199254740991,
+                          title: "Statement timeout seconds",
+                          description: "The statement timeout in seconds."
+                        }
+                      },
+                      additionalProperties: false,
+                      title: "Warehouse edit",
+                      description: "The warehouse settings the admin change writes."
+                    }
+                  },
+                  required: [
+                    "id",
+                    "edit"
+                  ],
+                  additionalProperties: false
+                }
+              ],
+              title: "Warehouse",
+              description: "A warehouse id, or a warehouse and the settings to edit."
+            },
+            params: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  name: {
+                    type: "string",
+                    pattern: "^[A-Za-z_][A-Za-z0-9_]{0,127}$",
+                    title: "Parameter name",
+                    description: "The parameter's name, as the SQL writes it after a colon."
+                  },
+                  value: {
+                    type: [
+                      "string",
+                      "number",
+                      "boolean",
+                      "null"
+                    ],
+                    title: "Parameter value",
+                    description: "The parameter's value; null is SQL NULL."
+                  },
+                  type: {
+                    type: "string",
+                    maxLength: 64,
+                    title: "Parameter type",
+                    description: "The parameter's SQL type, when Databricks needs it."
+                  }
+                },
+                required: [
+                  "name",
+                  "value"
+                ]
+              },
+              title: "Statement parameters",
+              description: "Named job parameters."
+            },
+            catalog: {
+              type: "string",
+              maxLength: 255,
+              title: "Catalog",
+              description: "The default catalog for unqualified names."
+            },
+            schema: {
+              type: "string",
+              maxLength: 255,
+              title: "Schema",
+              description: "The default schema for unqualified names."
+            },
+            reason: {
+              type: "string",
+              maxLength: 2e3,
+              title: "Reason",
+              description: "Why this admin change is needed; the admin option may require it."
+            }
+          },
+          additionalProperties: false
+        },
+        output: {
+          type: "object",
+          description: "The commit's answer: the statement or run it started, and its state.",
+          properties: {
+            state: {
+              title: "State",
+              type: "string"
+            },
+            trust: {
+              title: "Trust",
+              type: "string"
+            }
+          },
+          required: [
+            "state",
+            "trust"
+          ],
+          additionalProperties: true
+        }
+      }
+    ],
     events: {
       changed: {}
     }
@@ -29518,7 +30912,7 @@ var OptionsSchema = strictObject2({
   admin: strictObject2({ enabled: boolean4().default(true), requireReason: boolean4().default(true) }).default({ enabled: true, requireReason: true }),
   allowUntestedHost: boolean4().default(false)
 });
-var EXAMPLE = `"plugins": [{ "package": "github:we-the-rebel-alliance/databricks-plugin#v0.0.2", "options": { "access": "ask-changes" } }]`;
+var EXAMPLE = `"plugins": [{ "package": "github:we-the-rebel-alliance/databricks-plugin#v0.0.0", "options": { "access": "ask-changes" } }]`;
 function bytesOf(value) {
   if (typeof value === "number") return value;
   const match = /^(\d+)(KiB|MiB|GiB)?$/u.exec(value);

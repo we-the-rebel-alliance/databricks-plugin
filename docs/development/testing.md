@@ -2,9 +2,11 @@
 
 CI calls the organisation's reusable plugin CI in a job named `plugin`: it runs the gate below except
 `npm run test:pack`, builds this site with `mkdocs build --strict`, lints the workflows and installs the pushed commit in
-OpenCode. A second job, `pack`, runs `npm run test:pack`. The required `ci` check needs both and fails unless both pass,
-so a skipped job can never pass it. A second workflow publishes the site on a push to `master`; its deploy job carries
-the condition, so a pull request builds and a manual run on another branch stops after the build.
+OpenCode. Three more jobs add the steps it does not run: `pack` runs `npm run test:pack`, `brand` runs
+`node scripts/brand-guard.mjs`, and `docs` builds the site with the pinned tools. The required `ci` check needs all four
+and fails unless all four pass, so a skipped job can never pass it. A second workflow publishes the site on a push to
+`master`; its deploy job carries the condition, so a pull request builds and a manual run on another branch stops after
+the build.
 
 ## Locally
 
@@ -22,9 +24,10 @@ python3 -m venv .venv && .venv/bin/pip install -r docs/requirements.txt
 | `npm run lint` | `biome check .` finds no lint error |
 | `npm run typecheck` | the sources and tests typecheck under strict settings |
 | `npm run bundle` | `dist/index.js` is built from `src/index.ts` with esbuild |
-| `npm run test:unit` | the method table, access rules, schemas, the read path, both events sources and the warehouse start |
+| `npm run test:unit` | the method table, the declared actions, access rules, schemas, the read path, both events sources and the warehouse start |
 | `npm run test:host` | every packaged skill is registered on the real OpenCode 2.4.1 host |
 | `npm run test:pack` | the tarball holds `package.json`, `dist/index.js`, the skills, the assets, `README.md` and `LICENSE`, and it host-loads |
+| `npm run check:brand` | no file or path names a product brand |
 | `plugin-kit check` | conformance T0 and T1, the doc file set, the forbidden patterns and no bundled kit |
 | `npm run docs:check` | every generated doc section matches the manifest |
 
@@ -50,7 +53,8 @@ npx plugin-kit docs
 
 ## Fixtures
 
-`fixtures/conformance.json` is the plugin's evidence to the conformance kit, recorded for two synthetic accounts.
+`fixtures/conformance.json` is the plugin's evidence to the conformance kit, recorded for two synthetic accounts. It
+carries each declared action's preview and commit, and a valid grant with the four refusals the contract asks for.
 Rebuild it with:
 
 ```sh

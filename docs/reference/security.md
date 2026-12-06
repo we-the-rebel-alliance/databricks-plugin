@@ -5,7 +5,7 @@ Databricks host, or a host the person explicitly allows) and the token is minted
 
 ## What leaves the machine
 
-- The SQL you ask it to run, the catalog and schema names, and the job, notebook or warehouse identifiers.
+- The SQL you ask it to run, the catalogue and schema names, and the job, notebook or warehouse identifiers.
 - The account's OAuth token, in the `Authorization` header, to that workspace only.
 - Nothing else: status reasons are redacted and cut to one line, and provider text is marked untrusted.
 

@@ -1,9 +1,9 @@
 name: Release
 
 # A tag v<package.json version> on a master commit makes a non-draft GitHub Release from the committed dist/. The
-# reusable release workflow checks the tag and the version, packs the package, writes conformance.json and
-# bare-filename SHA256SUMS, and creates the Release. Nothing is published to npm. Only the owner decides a release; an
-# agent never pushes a tag on its own.
+# reusable release workflow checks the tag and the version, packs the package, writes conformance.json and a checksum
+# file whose lines name bare files, and creates the Release. Nothing is published to npm. Only the owner decides a
+# release; an agent never pushes a tag on its own.
 
 on:
   push:

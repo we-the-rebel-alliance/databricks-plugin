@@ -1,10 +1,10 @@
 # Databricks
 
-**Unity Catalog, SQL warehouses, queries, jobs and saved results, read with your own Databricks identity and changed
+**Databricks catalogues, SQL warehouses, queries, jobs and saved results, read with your own Databricks identity and changed
 only through a plan and a commit.**
 
 Databricks for OpenCode is for data engineers, analysts and platform teams who want an agent to work in a lakehouse
-without handing it a free hand. The plugin browses Unity Catalog, runs one read-only statement at a time, reads SQL
+without handing it a free hand. The plugin browses Databricks catalogues, runs one read-only statement at a time, reads SQL
 warehouses, Query History, jobs and saved queries, and turns statements and finished job runs into events for
 automations. Every write, delete, share, export, job run and admin change is planned first, previewed, then committed
 with the plan's id.
@@ -37,14 +37,14 @@ one share, two exports (`save`, `export`) and one admin method. It declares thre
 flowchart LR
   A[Agent or automation] --> B[query or events_list]
   B --> C[Read path]
-  C --> D[Unity Catalog resolution]
+  C --> D[Catalogue resolution]
   D --> E{Warehouse running?}
   E -->|no| F[Refused: call start]
   E -->|yes| G[Statement Execution API]
   G --> H[Inline rows or save]
 ```
 
-The read path accepts one statement, resolves every table and function it names with free Unity Catalog reads, applies
+The read path accepts one statement, resolves every table and function it names with free catalogue reads, applies
 the account's fence and inline rules, and refuses a warehouse that is stopped. A start is a separate method,
 `databricks.start`, which always asks. The plugin never starts a warehouse to answer a read or a plan.
 

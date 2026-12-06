@@ -1,9 +1,9 @@
 name: CI
 
-# The organisation's reusable plugin CI on our public runner, plus the one step of the local gate it does not run.
-# `plugin` carries the code gate, the docs build, actionlint and the OpenCode install smoke test. `pack` runs the packed
-# tarball test. `ci` is the one check the org ruleset requires: it runs even when a job it needs failed, and fails
-# unless every one of them succeeded, so a skipped job can never pass the required check.
+# The organisation's reusable plugin CI on our public runner, plus the steps of the local gate it does not run: the
+# packed tarball, the brand guard and the documentation build. `plugin` carries the code gate, actionlint and the
+# OpenCode install smoke test. `ci` is the one check the org ruleset requires: it runs even when a job it needs failed,
+# and fails unless every one of them succeeded, so a skipped job can never pass the required check.
 #
 # It runs locally too: npm ci --ignore-scripts && npm run check
 
@@ -46,12 +46,40 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run test:pack
 
+  # Principle 4.5: no file or path names a product brand.
+  brand:
+    name: brand
+    runs-on: boxd-public
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: node scripts/brand-guard.mjs
+
+  # The site builds with the pinned tools, and `--strict` fails on a warning, so a page the nav does not name, a link
+  # that resolves nowhere, or a font the site does not carry fails the required check.
+  docs:
+    name: docs
+    runs-on: boxd-public
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 -m venv .venv && .venv/bin/pip install -r docs/requirements.txt
+      - run: .venv/bin/mkdocs build --strict
+
   ci:
     name: ci
     # The required aggregate. It runs even when a job it needs failed or was cancelled, and fails unless every one of
     # them succeeded, so a skipped dependency can never pass the required check.
     if: always()
-    needs: [plugin, pack]
+    needs: [plugin, pack, brand, docs]
     runs-on: boxd-public
     timeout-minutes: 5
     steps:

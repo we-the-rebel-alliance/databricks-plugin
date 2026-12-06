@@ -30,7 +30,7 @@
     "databricks.queries": {
       "cases": [
         {
-          "name": "<redacted:personal>",
+          "name": "the work account's own statements",
           "input": {
             "source": "queries",
             "account": "work"
@@ -40,7 +40,7 @@
             "source": "queries",
             "account": "work",
             "owner": {
-              "id": "mailto:<redacted:email>",
+              "id": "mailto:ana.silva@example.com",
               "label": "Ana Silva"
             },
             "events": [
@@ -54,8 +54,8 @@
                 "actors": [
                   {
                     "role": "author",
-                    "id": "mailto:<redacted:email>",
-                    "name": "<redacted:personal>"
+                    "id": "mailto:ana.silva@example.com",
+                    "name": "Ana Silva"
                   }
                 ],
                 "title": "SELECT count(*) FROM main.default.orders",
@@ -65,7 +65,7 @@
                   "SELECT",
                   "FINISHED"
                 ],
-                "hash": "sha256:b4a32e7c333b1576c7fe19e72c7fcd2372291480fd4d6fc417bc5888d06407d4"
+                "hash": "sha256:2dc1ca5e6dbe74ee060afd55eef2f3ef5985157e5213cf574dbf3babd3261e48"
               }
             ],
             "cursor": "eyJ2IjoyLCJzIjoicXVlcmllcyIsImIiOiI4MWZiOWZmYWVlNzdmYmIyIiwiZSI6MSwibCI6MX0",
@@ -80,7 +80,7 @@
           "source": "queries",
           "account": "work",
           "owner": {
-            "id": "mailto:<redacted:email>",
+            "id": "mailto:ana.silva@example.com",
             "label": "Ana Silva"
           },
           "trust": "untrusted"
@@ -90,7 +90,7 @@
     "databricks.runs": {
       "cases": [
         {
-          "name": "<redacted:personal>",
+          "name": "the work account's finished runs",
           "input": {
             "source": "runs",
             "account": "work"
@@ -100,7 +100,7 @@
             "source": "runs",
             "account": "work",
             "owner": {
-              "id": "mailto:<redacted:email>",
+              "id": "mailto:ana.silva@example.com",
               "label": "Ana Silva"
             },
             "events": [
@@ -114,8 +114,8 @@
                 "actors": [
                   {
                     "role": "author",
-                    "id": "mailto:<redacted:email>",
-                    "name": "<redacted:personal>"
+                    "id": "mailto:ana.silva@example.com",
+                    "name": "Ana Silva"
                   }
                 ],
                 "title": "Job nightly-refresh run 1 succeeded",
@@ -124,7 +124,7 @@
                 "labels": [
                   "SUCCESS"
                 ],
-                "hash": "sha256:93bff9d5e471f1fa882f47a1d2800e6663dc69e3530cad2065de859ae4c0f07d"
+                "hash": "sha256:e239b9be290dabf8d551bd0825c8293b6cdbaa6c3ac24b72a5c00a24f9b8af81"
               }
             ],
             "cursor": "eyJ2IjoyLCJzIjoicnVucyIsImIiOiI3MDI2Y2Q2ZWEzYTQ0NjhlIiwiZSI6MSwibCI6MX0",
@@ -139,7 +139,7 @@
           "source": "runs",
           "account": "work",
           "owner": {
-            "id": "mailto:<redacted:email>",
+            "id": "mailto:ana.silva@example.com",
             "label": "Ana Silva"
           },
           "trust": "untrusted"
@@ -162,7 +162,7 @@
             ],
             "rows": [
               {
-                "name": "<redacted:personal>",
+                "name": "orders",
                 "count": 42
               }
             ]
@@ -183,7 +183,7 @@
         "answer": {
           "account": "work",
           "owner": {
-            "id": "mailto:<redacted:email>",
+            "id": "mailto:ana.silva@example.com",
             "label": "Ana Silva"
           },
           "trust": "untrusted"
@@ -201,13 +201,291 @@
       }
     }
   },
+  "actions": [
+    {
+      "id": "databricks.write",
+      "preview": {
+        "answer": {
+          "output": {
+            "sql": "ALTER TABLE main.default.orders ADD COLUMNS (note STRING)",
+            "warehouse": "wh-small"
+          },
+          "changes": [
+            "Add the note column to main.default.orders."
+          ],
+          "trust": "untrusted"
+        }
+      },
+      "commit": {
+        "answer": {
+          "state": "ok",
+          "trust": "untrusted",
+          "statementId": "statement_fixture_write",
+          "rowsAffected": 0
+        }
+      }
+    },
+    {
+      "id": "databricks.delete",
+      "preview": {
+        "answer": {
+          "output": {
+            "sql": "DROP TABLE main.default.orders",
+            "warehouse": "wh-small"
+          },
+          "changes": [
+            "Drop main.default.orders."
+          ],
+          "trust": "untrusted"
+        }
+      },
+      "commit": {
+        "answer": {
+          "state": "ok",
+          "trust": "untrusted",
+          "statementId": "statement_fixture_delete"
+        }
+      }
+    },
+    {
+      "id": "databricks.share",
+      "preview": {
+        "answer": {
+          "output": {
+            "sql": "GRANT SELECT ON TABLE main.default.orders TO analysts",
+            "warehouse": "wh-small"
+          },
+          "changes": [
+            "Grant SELECT on main.default.orders to analysts."
+          ],
+          "trust": "untrusted"
+        }
+      },
+      "commit": {
+        "answer": {
+          "state": "ok",
+          "trust": "untrusted",
+          "statementId": "statement_fixture_share"
+        }
+      }
+    },
+    {
+      "id": "databricks.export",
+      "preview": {
+        "answer": {
+          "output": {
+            "sql": "SELECT * FROM main.default.orders",
+            "warehouse": "wh-small"
+          },
+          "changes": [
+            "Export main.default.orders to a local file."
+          ],
+          "trust": "untrusted"
+        }
+      },
+      "commit": {
+        "answer": {
+          "state": "ok",
+          "trust": "untrusted",
+          "statementId": "statement_fixture_export",
+          "rowsAffected": 42
+        }
+      }
+    },
+    {
+      "id": "databricks.run",
+      "preview": {
+        "answer": {
+          "output": {
+            "kind": "job",
+            "jobId": 42
+          },
+          "changes": [
+            "Run job 42."
+          ],
+          "trust": "untrusted"
+        }
+      },
+      "commit": {
+        "answer": {
+          "state": "running",
+          "trust": "untrusted",
+          "runId": 7
+        }
+      }
+    },
+    {
+      "id": "databricks.admin",
+      "preview": {
+        "answer": {
+          "output": {
+            "warehouse": "wh-small",
+            "edit": {
+              "size": "Small"
+            }
+          },
+          "changes": [
+            "Set warehouse wh-small to Small."
+          ],
+          "trust": "untrusted"
+        }
+      },
+      "commit": {
+        "answer": {
+          "state": "ok",
+          "trust": "untrusted"
+        }
+      }
+    }
+  ],
+  "grants": {
+    "publicKey": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA7aH/dYcRHcXW0c4SzSCYUmRnnnivOUf1HuI4KpPFutE=\n-----END PUBLIC KEY-----\n",
+    "cases": [
+      {
+        "name": "valid",
+        "token": "eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoiaG9zdF8yMDI2XzEyIiwidHlwIjoicGx1Z2luLWNvbnRyYWN0LWFjdCtqd3QifQ.eyJhdWQiOiJAd2UtdGhlLXJlYmVsLWFsbGlhbmNlL2RhdGFicmlja3MtcGx1Z2luIiwiY29uc3VtZXIiOiJjb25zdW1lcjppbmJveCIsImNhcGFiaWxpdHkiOiJkYXRhYnJpY2tzLndyaXRlIiwiYWNjb3VudCI6IndvcmsiLCJzY29wZSI6e30sImFjdCI6ImRhdGFicmlja3Mud3JpdGUiLCJkaWdlc3QiOiJzaGEyNTY6NmY2ZDVkYWJhNjVhMGFhNGFkNmMxNTAzYjRjNTdmZjljOTkwOWI1YTU5OGFhMmRjMjA2MzRiMjQ0NjUyZDVlYyIsIm1hbmlmZXN0Ijoic2hhMjU2Ojc3MGY3Njc2NzE3NjgzZTA4NGMzMDdhZjUyY2NlYWNlYTVmMDllNGQxYTIzN2I0NWY3NDU3ZGRlODZhNzBhMzAiLCJpYXQiOjE3OTk5OTk5OTUsImV4cCI6MTgwMDAwMDA1NSwianRpIjoiZGF0YWJyaWNrc19maXh0dXJlX3ZhbGlkXzEiLCJjZm0iOnRydWV9.zE8SO9dOKqIO2C6-yXyCtQtuyShVnFrLTDdwbC4ZUmv_U1DXQaUB0SuwSSOdh6c3gMIZ7jWUT6uWNsbqzHtaDg",
+        "input": {
+          "planId": "plan_fixture_1"
+        },
+        "request": {
+          "act": "databricks.write",
+          "actions": {
+            "databricks.write": "required"
+          },
+          "audience": "@we-the-rebel-alliance/databricks-plugin",
+          "consumer": "consumer:inbox",
+          "capability": "databricks.write",
+          "account": "work",
+          "scope": {},
+          "manifest": "sha256:770f7676717683e084c307af52cceacea5f09e4d1a237b45f7457dde86a70a30",
+          "now": 1800000000
+        },
+        "store": {
+          "used": []
+        },
+        "expect": {
+          "ok": true
+        }
+      },
+      {
+        "name": "wrong-audience",
+        "token": "eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoiaG9zdF8yMDI2XzEyIiwidHlwIjoicGx1Z2luLWNvbnRyYWN0LWFjdCtqd3QifQ.eyJhdWQiOiJAd2UtdGhlLXJlYmVsLWFsbGlhbmNlL290aGVyLXBsdWdpbiIsImNvbnN1bWVyIjoiY29uc3VtZXI6aW5ib3giLCJjYXBhYmlsaXR5IjoiZGF0YWJyaWNrcy53cml0ZSIsImFjY291bnQiOiJ3b3JrIiwic2NvcGUiOnt9LCJhY3QiOiJkYXRhYnJpY2tzLndyaXRlIiwiZGlnZXN0Ijoic2hhMjU2OjZmNmQ1ZGFiYTY1YTBhYTRhZDZjMTUwM2I0YzU3ZmY5Yzk5MDliNWE1OThhYTJkYzIwNjM0YjI0NDY1MmQ1ZWMiLCJtYW5pZmVzdCI6InNoYTI1Njo3NzBmNzY3NjcxNzY4M2UwODRjMzA3YWY1MmNjZWFjZWE1ZjA5ZTRkMWEyMzdiNDVmNzQ1N2RkZTg2YTcwYTMwIiwiaWF0IjoxNzk5OTk5OTk1LCJleHAiOjE4MDAwMDAwNTUsImp0aSI6ImRhdGFicmlja3NfZml4dHVyZV93cm9uZ19hdWRpZW5jZV8xIiwiY2ZtIjp0cnVlfQ.mP3EDRLXQ0f65ZVCqv684SCZyHV0u5Rd1wrLEE5pPJf4GujLcsdQWUUBWf1cBYOanX0gxy-wyTNHCohIJHROCg",
+        "input": {
+          "planId": "plan_fixture_1"
+        },
+        "request": {
+          "act": "databricks.write",
+          "actions": {
+            "databricks.write": "required"
+          },
+          "audience": "@we-the-rebel-alliance/databricks-plugin",
+          "consumer": "consumer:inbox",
+          "capability": "databricks.write",
+          "account": "work",
+          "scope": {},
+          "manifest": "sha256:770f7676717683e084c307af52cceacea5f09e4d1a237b45f7457dde86a70a30",
+          "now": 1800000000
+        },
+        "store": {
+          "used": []
+        },
+        "expect": {
+          "ok": false,
+          "code": "GRANT_AUDIENCE_MISMATCH"
+        }
+      },
+      {
+        "name": "digest-mismatch",
+        "token": "eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoiaG9zdF8yMDI2XzEyIiwidHlwIjoicGx1Z2luLWNvbnRyYWN0LWFjdCtqd3QifQ.eyJhdWQiOiJAd2UtdGhlLXJlYmVsLWFsbGlhbmNlL2RhdGFicmlja3MtcGx1Z2luIiwiY29uc3VtZXIiOiJjb25zdW1lcjppbmJveCIsImNhcGFiaWxpdHkiOiJkYXRhYnJpY2tzLndyaXRlIiwiYWNjb3VudCI6IndvcmsiLCJzY29wZSI6e30sImFjdCI6ImRhdGFicmlja3Mud3JpdGUiLCJkaWdlc3QiOiJzaGEyNTY6NmY2ZDVkYWJhNjVhMGFhNGFkNmMxNTAzYjRjNTdmZjljOTkwOWI1YTU5OGFhMmRjMjA2MzRiMjQ0NjUyZDVlYyIsIm1hbmlmZXN0Ijoic2hhMjU2Ojc3MGY3Njc2NzE3NjgzZTA4NGMzMDdhZjUyY2NlYWNlYTVmMDllNGQxYTIzN2I0NWY3NDU3ZGRlODZhNzBhMzAiLCJpYXQiOjE3OTk5OTk5OTUsImV4cCI6MTgwMDAwMDA1NSwianRpIjoiZGF0YWJyaWNrc19maXh0dXJlX2RpZ2VzdF8xIiwiY2ZtIjp0cnVlfQ.BlpmdLvJNOWOspR3tZnugoufswOXMVZKSXs9d5byoty6aygl2BUKRyONWl4wnyxXigUqwgtHDILPYdlqSWzhDA",
+        "input": {
+          "planId": "plan_fixture_2"
+        },
+        "request": {
+          "act": "databricks.write",
+          "actions": {
+            "databricks.write": "required"
+          },
+          "audience": "@we-the-rebel-alliance/databricks-plugin",
+          "consumer": "consumer:inbox",
+          "capability": "databricks.write",
+          "account": "work",
+          "scope": {},
+          "manifest": "sha256:770f7676717683e084c307af52cceacea5f09e4d1a237b45f7457dde86a70a30",
+          "now": 1800000000
+        },
+        "store": {
+          "used": []
+        },
+        "expect": {
+          "ok": false,
+          "code": "GRANT_DIGEST_MISMATCH"
+        }
+      },
+      {
+        "name": "expired",
+        "token": "eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoiaG9zdF8yMDI2XzEyIiwidHlwIjoicGx1Z2luLWNvbnRyYWN0LWFjdCtqd3QifQ.eyJhdWQiOiJAd2UtdGhlLXJlYmVsLWFsbGlhbmNlL2RhdGFicmlja3MtcGx1Z2luIiwiY29uc3VtZXIiOiJjb25zdW1lcjppbmJveCIsImNhcGFiaWxpdHkiOiJkYXRhYnJpY2tzLndyaXRlIiwiYWNjb3VudCI6IndvcmsiLCJzY29wZSI6e30sImFjdCI6ImRhdGFicmlja3Mud3JpdGUiLCJkaWdlc3QiOiJzaGEyNTY6NmY2ZDVkYWJhNjVhMGFhNGFkNmMxNTAzYjRjNTdmZjljOTkwOWI1YTU5OGFhMmRjMjA2MzRiMjQ0NjUyZDVlYyIsIm1hbmlmZXN0Ijoic2hhMjU2Ojc3MGY3Njc2NzE3NjgzZTA4NGMzMDdhZjUyY2NlYWNlYTVmMDllNGQxYTIzN2I0NWY3NDU3ZGRlODZhNzBhMzAiLCJpYXQiOjE3OTk5OTk4ODAsImV4cCI6MTc5OTk5OTk0MCwianRpIjoiZGF0YWJyaWNrc19maXh0dXJlX2V4cGlyZWRfMSIsImNmbSI6dHJ1ZX0.rmFfYFcpGzmM_pkWSXeIKAlnojzh0ys-Id5juWHeywq5eFMCHZVm1dZbz6jxpxLejSSqDKLg7gCI7y9rcFDRBw",
+        "input": {
+          "planId": "plan_fixture_1"
+        },
+        "request": {
+          "act": "databricks.write",
+          "actions": {
+            "databricks.write": "required"
+          },
+          "audience": "@we-the-rebel-alliance/databricks-plugin",
+          "consumer": "consumer:inbox",
+          "capability": "databricks.write",
+          "account": "work",
+          "scope": {},
+          "manifest": "sha256:770f7676717683e084c307af52cceacea5f09e4d1a237b45f7457dde86a70a30",
+          "now": 1800000000
+        },
+        "store": {
+          "used": []
+        },
+        "expect": {
+          "ok": false,
+          "code": "GRANT_EXPIRED"
+        }
+      },
+      {
+        "name": "replayed",
+        "token": "eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoiaG9zdF8yMDI2XzEyIiwidHlwIjoicGx1Z2luLWNvbnRyYWN0LWFjdCtqd3QifQ.eyJhdWQiOiJAd2UtdGhlLXJlYmVsLWFsbGlhbmNlL2RhdGFicmlja3MtcGx1Z2luIiwiY29uc3VtZXIiOiJjb25zdW1lcjppbmJveCIsImNhcGFiaWxpdHkiOiJkYXRhYnJpY2tzLndyaXRlIiwiYWNjb3VudCI6IndvcmsiLCJzY29wZSI6e30sImFjdCI6ImRhdGFicmlja3Mud3JpdGUiLCJkaWdlc3QiOiJzaGEyNTY6NmY2ZDVkYWJhNjVhMGFhNGFkNmMxNTAzYjRjNTdmZjljOTkwOWI1YTU5OGFhMmRjMjA2MzRiMjQ0NjUyZDVlYyIsIm1hbmlmZXN0Ijoic2hhMjU2Ojc3MGY3Njc2NzE3NjgzZTA4NGMzMDdhZjUyY2NlYWNlYTVmMDllNGQxYTIzN2I0NWY3NDU3ZGRlODZhNzBhMzAiLCJpYXQiOjE3OTk5OTk5OTUsImV4cCI6MTgwMDAwMDA1NSwianRpIjoiZGF0YWJyaWNrc19maXh0dXJlX3ZhbGlkXzEiLCJjZm0iOnRydWV9.zE8SO9dOKqIO2C6-yXyCtQtuyShVnFrLTDdwbC4ZUmv_U1DXQaUB0SuwSSOdh6c3gMIZ7jWUT6uWNsbqzHtaDg",
+        "input": {
+          "planId": "plan_fixture_1"
+        },
+        "request": {
+          "act": "databricks.write",
+          "actions": {
+            "databricks.write": "required"
+          },
+          "audience": "@we-the-rebel-alliance/databricks-plugin",
+          "consumer": "consumer:inbox",
+          "capability": "databricks.write",
+          "account": "work",
+          "scope": {},
+          "manifest": "sha256:770f7676717683e084c307af52cceacea5f09e4d1a237b45f7457dde86a70a30",
+          "now": 1800000000
+        },
+        "store": {
+          "used": [
+            "databricks_fixture_valid_1"
+          ]
+        },
+        "expect": {
+          "ok": false,
+          "code": "GRANT_REPLAYED"
+        }
+      }
+    ]
+  },
   "events": {
     "emitted": [
       "changed"
     ],
     "status": {
       "name": "databricks",
-      "version": "0.0.2",
+      "version": "0.0.0",
       "host": {
         "version": "2.4.1",
         "range": ">=2.4.1 <2.5.0",
@@ -221,7 +499,7 @@
           "alias": "work",
           "state": "ready",
           "owner": {
-            "id": "mailto:<redacted:email>",
+            "id": "mailto:ana.silva@example.com",
             "label": "Ana Silva"
           }
         },
@@ -229,7 +507,7 @@
           "alias": "personal",
           "state": "ready",
           "owner": {
-            "id": "mailto:<redacted:email>",
+            "id": "mailto:ana.silva@personal.example",
             "label": "Ana Silva (personal)"
           }
         }
