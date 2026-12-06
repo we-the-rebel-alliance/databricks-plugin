@@ -30,15 +30,17 @@ interface RecordedAction {
 
 const actions = packageJson.capabilities.actions as readonly Action[]
 const fixture = JSON.parse(readFileSync(new URL("../../fixtures/conformance.json", import.meta.url), "utf8")) as { readonly actions: readonly RecordedAction[] }
-const planSchema = (() => {
-  const schema = z.toJSONSchema(Inputs.plan_write.omit({ account: true }), {
+
+/** The live input schema of one preview method, without its account selector. */
+function inputSchema(name: string): Record<string, unknown> {
+  const schema = z.toJSONSchema((Inputs[name as keyof typeof Inputs] as z.ZodObject).omit({ account: true }), {
     target: "draft-2020-12",
     io: "input",
     unrepresentable: "any",
   }) as Record<string, unknown>
   delete schema["$schema"]
   return schema
-})()
+}
 
 /** A schema without its display metadata, so the structure can be compared with the method's own schema. */
 function withoutDisplay(value: unknown): unknown {
@@ -96,9 +98,9 @@ describe("the declared actions", () => {
     }
   })
 
-  it("takes exactly the preview method's input, without the account selector", () => {
+  it("takes exactly its preview method's input, without the account selector", () => {
     for (const action of actions) {
-      expect({ action: action.id, input: withoutDisplay(action.input) }).toEqual({ action: action.id, input: planSchema })
+      expect({ action: action.id, input: withoutDisplay(action.input) }).toEqual({ action: action.id, input: inputSchema(action.preview) })
       expect(action.input["additionalProperties"]).toBe(false)
       expect(action.output["type"]).toBe("object")
     }
