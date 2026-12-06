@@ -35,7 +35,7 @@ interface Preview {
 /** The plan handler's answer: the commit method, the preview fields, and the private plan the commit reads. */
 interface PlanAnswer {
   readonly method: string
-  readonly output: Preview
+  readonly output: Preview & { readonly state: "planned"; readonly trust: "untrusted" }
   readonly changes: readonly string[]
   readonly cost: unknown
   readonly trust: "untrusted"
@@ -169,7 +169,7 @@ function stored(input: StoredInput): PlanAnswer {
   }
   return {
     method: COMMIT_TOOL[input.category],
-    output: input.preview,
+    output: { state: "planned", trust: "untrusted", ...input.preview },
     changes: [...input.preview.notes],
     cost: input.preview.warehouse,
     trust: "untrusted",

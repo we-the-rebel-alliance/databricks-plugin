@@ -6,7 +6,8 @@
 import { Plugin } from "@opencode/plugin"
 import { assertHost, register } from "@we-the-rebel-alliance/plugin-contract/register"
 import { createAuth } from "./accounts.js"
-import { manifest, version } from "./manifest.js"
+import { manifest, packageName, version } from "./manifest.js"
+import { grantWiringFor } from "./grant.js"
 import { loadOptions } from "./options.js"
 import { createDatabricksClient } from "./provider/client.js"
 import { createReadGuard } from "./provider/guards/read.js"
@@ -41,7 +42,8 @@ export default Plugin.define({
         hostVersion: ctx.app.version,
         accountProblems: auth.problems,
       })
-      const registration = await register(ctx, manifest, handlers)
+      const grant = grantWiringFor(ctx, packageName)
+      const registration = await register(ctx, manifest, handlers, grant === undefined ? undefined : { grant })
       return async () => {
         await skillRegistration.dispose()
         await registration.dispose()

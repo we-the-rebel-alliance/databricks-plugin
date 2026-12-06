@@ -59,7 +59,11 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
-      - run: node scripts/brand-guard.mjs
+      - name: The guard fails on a planted name and passes the tree
+        run: |
+          set -euo pipefail
+          node scripts/brand-guard.mjs --self-test
+          node scripts/brand-guard.mjs
 
   # The site builds with the pinned tools, and `--strict` fails on a warning, so a page the nav does not name, a link
   # that resolves nowhere, or a font the site does not carry fails the required check.
@@ -73,6 +77,18 @@ jobs:
           persist-credentials: false
       - run: python3 -m venv .venv && .venv/bin/pip install -r docs/requirements.txt
       - run: .venv/bin/mkdocs build --strict
+      - name: The built site carries its fonts and asks no font host
+        run: |
+          set -euo pipefail
+          for face in OpenMono-Regular OpenMono-Italic OpenMono-SemiBold OpenMono-Bold; do
+            test -f "site/fonts/openmono/$face.woff2"
+          done
+          test -f site/fonts/openmono/OFL.txt
+          grep -q -- '--md-code-font: "OpenMono"' site/stylesheets/extra.css
+          if grep -RInE 'fonts\.googleapis\.com|fonts\.gstatic\.com' site; then
+            echo "the built site asks a font host"
+            exit 1
+          fi
 
   ci:
     name: ci

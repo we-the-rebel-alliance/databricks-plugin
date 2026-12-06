@@ -45,9 +45,15 @@ const call = { sessionID: "s", agent: "a", messageID: "m", id: "c", signal: new 
 
 describe("a plan and its commit", () => {
   it("answers the commit method and a private plan, never a planId", async () => {
-    const answer = (await planWrite({ account: "work", warehouse: "wh-small", sql: "CREATE TABLE main.default.orders (id INT)" }, call, deps())) as { method: string; trust: string; plan: { category: string; payload: { sql: string } } }
+    const answer = (await planWrite({ account: "work", warehouse: "wh-small", sql: "CREATE TABLE main.default.orders (id INT)" }, call, deps())) as {
+      method: string
+      trust: string
+      output: { state: string; trust: string }
+      plan: { category: string; payload: { sql: string } }
+    }
     expect(answer.method).toBe("write")
     expect(answer.trust).toBe("untrusted")
+    expect(answer.output).toMatchObject({ state: "planned", trust: "untrusted" })
     expect(answer.plan.category).toBe("write")
     expect(answer.plan.payload.sql).toContain("CREATE TABLE")
     expect(answer).not.toHaveProperty("planId")
@@ -56,9 +62,15 @@ describe("a plan and its commit", () => {
   it("runs exactly the planned text, once, tagged with the plan id", async () => {
     const d = deps()
     const answer = await planWrite({ account: "work", warehouse: "wh-small", sql: "CREATE TABLE main.default.orders (id INT)" }, call, d)
-    const out = (await commitTool("write")({ planId: "plan-1" }, { ...call, plan: answer }, d)) as { statementId: string; state: string; trust?: string }
+    const out = (await commitTool("write")({ planId: "plan-1" }, { ...call, plan: answer }, d)) as {
+      statementId: string
+      state: string
+      trust?: string
+      output?: { state: string; trust: string }
+    }
     expect(out.statementId).toBe("stmt-1")
     expect(out.trust).toBe("untrusted")
+    expect(out.output).toMatchObject({ state: "ok", trust: "untrusted" })
     const submitted = (d as unknown as { submitted: () => { statement: string; queryTags: Record<string, string> } }).submitted()
     expect(submitted?.statement).toContain("CREATE TABLE main.default.orders")
     expect(submitted?.queryTags.oc_plan).toBe("plan-1")

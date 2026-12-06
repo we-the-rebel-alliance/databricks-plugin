@@ -10,7 +10,9 @@ The first release on the v0.0.0 line.
   deletes, 1 share, 2 exports and 1 admin.
 - Six declared actions, one for each plan and commit pair: `databricks.write`, `databricks.delete`,
   `databricks.share`, `databricks.export`, `databricks.run` and `databricks.admin`. Each action's input is the
-  preview method's input without the account selector, and every property carries a title.
+  preview method's input without the account selector, and every property carries a title. A preview and a commit
+  each answer the action's declared output, and a host-signed commit grant is verified through the host's published
+  Ed25519 key and a durable single-use ledger.
 - Several named accounts through the contract's `accounts` module: one Databricks integration per alias (`databricks`
   for the default account, `databricks-<alias>` otherwise), `account` on every method that takes one, `statusAnswer`
   status, and `changed` bus nudges after provider writes.

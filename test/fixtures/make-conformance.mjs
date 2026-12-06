@@ -57,74 +57,55 @@ const status = statusAnswer({
   unguardedAgents: [],
 })
 
+/** One action's recorded preview and commit, with the outcome under `output` as the action's schema expects. */
+function recorded(id, change, preview, commit) {
+  const outcome = { state: commit.state, trust: "untrusted", ...commit.fields }
+  return {
+    id,
+    preview: { answer: { output: { state: "planned", trust: "untrusted", ...preview }, changes: [change], trust: "untrusted" } },
+    commit: { answer: { ...outcome, output: outcome } },
+  }
+}
+
 const actions = [
-  {
-    id: "databricks.write",
-    preview: {
-      answer: {
-        output: { sql: "ALTER TABLE main.default.orders ADD COLUMNS (note STRING)", warehouse: "wh-small" },
-        changes: ["Add the note column to main.default.orders."],
-        trust: "untrusted",
-      },
-    },
-    commit: { answer: { state: "ok", trust: "untrusted", statementId: "statement_fixture_write", rowsAffected: 0 } },
-  },
-  {
-    id: "databricks.delete",
-    preview: {
-      answer: {
-        output: { sql: "DROP TABLE main.default.orders", warehouse: "wh-small" },
-        changes: ["Drop main.default.orders."],
-        trust: "untrusted",
-      },
-    },
-    commit: { answer: { state: "ok", trust: "untrusted", statementId: "statement_fixture_delete" } },
-  },
-  {
-    id: "databricks.share",
-    preview: {
-      answer: {
-        output: { sql: "GRANT SELECT ON TABLE main.default.orders TO analysts", warehouse: "wh-small" },
-        changes: ["Grant SELECT on main.default.orders to analysts."],
-        trust: "untrusted",
-      },
-    },
-    commit: { answer: { state: "ok", trust: "untrusted", statementId: "statement_fixture_share" } },
-  },
-  {
-    id: "databricks.export",
-    preview: {
-      answer: {
-        output: { sql: "SELECT * FROM main.default.orders", warehouse: "wh-small" },
-        changes: ["Export main.default.orders to a local file."],
-        trust: "untrusted",
-      },
-    },
-    commit: { answer: { state: "ok", trust: "untrusted", statementId: "statement_fixture_export", rowsAffected: 42 } },
-  },
-  {
-    id: "databricks.run",
-    preview: {
-      answer: {
-        output: { kind: "job", jobId: 42 },
-        changes: ["Run job 42."],
-        trust: "untrusted",
-      },
-    },
-    commit: { answer: { state: "running", trust: "untrusted", runId: 7 } },
-  },
-  {
-    id: "databricks.admin",
-    preview: {
-      answer: {
-        output: { warehouse: "wh-small", edit: { size: "Small" } },
-        changes: ["Set warehouse wh-small to Small."],
-        trust: "untrusted",
-      },
-    },
-    commit: { answer: { state: "ok", trust: "untrusted" } },
-  },
+  recorded(
+    "databricks.write",
+    "Add the note column to main.default.orders.",
+    { sql: "ALTER TABLE main.default.orders ADD COLUMNS (note STRING)", warehouse: "wh-small" },
+    { state: "ok", fields: { statementId: "statement_fixture_write", rowsAffected: 0 } },
+  ),
+  recorded(
+    "databricks.delete",
+    "Drop main.default.orders.",
+    { sql: "DROP TABLE main.default.orders", warehouse: "wh-small" },
+    { state: "ok", fields: { statementId: "statement_fixture_delete" } },
+  ),
+  recorded(
+    "databricks.share",
+    "Grant SELECT on main.default.orders to analysts.",
+    { sql: "GRANT SELECT ON TABLE main.default.orders TO analysts", warehouse: "wh-small" },
+    { state: "ok", fields: { statementId: "statement_fixture_share" } },
+  ),
+  recorded(
+    "databricks.export",
+    "Export main.default.orders to a local file.",
+    { sql: "SELECT * FROM main.default.orders", warehouse: "wh-small" },
+    { state: "ok", fields: { statementId: "statement_fixture_export", rowsAffected: 42 } },
+  ),
+  recorded(
+    "databricks.run",
+    "Run job 42.",
+    { kind: "job", jobId: 42 },
+    { state: "running", fields: { runId: 7 } },
+  ),
+  recorded(
+    "databricks.admin",
+    "Set warehouse wh-small to Small.",
+    { warehouse: "wh-small", edit: { size: "Small" } },
+    { state: "ok", fields: {} },
+  ),
 ]
+
 
 // The grant recording is test data: a fresh host key signs the cases, and only its public key is kept in the fixture.
 const hostKeys = generateKeyPairSync("ed25519")

@@ -121,7 +121,7 @@ The declaration below is generated from the manifest.
 | `databricks.share` | notify | `plan_share` | `share` |
 | `databricks.export` | irreversible | `plan_export` | `export` |
 | `databricks.run` | irreversible | `plan_run` | `run` |
-| `databricks.admin` | local | `plan_admin` | `admin` |
+| `databricks.admin` | irreversible | `plan_admin` | `admin` |
 
 ### Bus events
 

@@ -41,8 +41,18 @@ another reason.
   commits with the matching commit method, which takes exactly `{ planId }`.
 - Each action's input is the preview method's input without the account selector, and every property carries a title,
   so a host can render the fields before the person commits.
-- `databricks.start` is not an action: it has no preview and no plan. A plan or a read never starts a warehouse; the
-  start asks on its own, so its bill is never hidden inside another change.
+- A commit over RPC may carry a host-signed action grant. The plugin reads the host's published Ed25519 public key and
+  records each grant's `jti` once in OpenCode storage; without a published key, the permission ask is the only
+  confirmation.
+
+The four other non-read methods stay direct tools outside `capabilities.actions`:
+
+- `save` writes a local file under the results directory, not the provider, so there is no remote change to preview or
+  commit.
+- `cancel` and `stop` stop a statement, run or warehouse. They remove work and spend rather than add it, and a person
+  calls them immediately, so an extra preview would delay the stop.
+- `start` starts a billed warehouse and is class `write` with effect `ask`. The contract asks on every call, so there is
+  no preview to confirm and no plan to commit; a plan or a read never starts a warehouse.
 
 <!-- generated:capabilities -->
 ### Methods
@@ -98,7 +108,7 @@ another reason.
 | `databricks.share` | notify | `plan_share` | `share` |
 | `databricks.export` | irreversible | `plan_export` | `export` |
 | `databricks.run` | irreversible | `plan_run` | `run` |
-| `databricks.admin` | local | `plan_admin` | `admin` |
+| `databricks.admin` | irreversible | `plan_admin` | `admin` |
 
 ### Bus events
 

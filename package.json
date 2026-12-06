@@ -34,7 +34,7 @@
   ],
   "scripts": {
     "check": "npm run lint && npm run typecheck && npm run bundle && npm run test:unit && npm run test:host && npm run test:pack && npm run check:brand && npm run kit && npm run docs:check",
-    "check:brand": "node scripts/brand-guard.mjs",
+    "check:brand": "node scripts/brand-guard.mjs --self-test && node scripts/brand-guard.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "bundle": "node scripts/build.mjs",
     "test": "vitest run",
@@ -1048,8 +1048,8 @@
                   "additionalProperties": {
                     "type": "string"
                   },
-                  "title": "Statement parameters",
-                  "description": "Named job parameters."
+                  "title": "Job parameters",
+                  "description": "The job's named parameters."
                 }
               },
               "required": [
@@ -1077,8 +1077,8 @@
                   "additionalProperties": {
                     "type": "string"
                   },
-                  "title": "Statement parameters",
-                  "description": "Named job parameters."
+                  "title": "Notebook parameters",
+                  "description": "The notebook's named parameters."
                 }
               },
               "required": [
@@ -1204,7 +1204,7 @@
                 ]
               },
               "title": "Statement parameters",
-              "description": "Named job parameters."
+              "description": "The SQL statement's named parameters."
             },
             "catalog": {
               "type": "string",
@@ -1229,7 +1229,7 @@
         },
         "output": {
           "type": "object",
-          "description": "The commit's answer: the statement or run it started, and its state.",
+          "description": "The preview's plan detail or the commit's outcome, with the action's state.",
           "properties": {
             "state": {
               "title": "State",
@@ -1237,6 +1237,27 @@
             },
             "trust": {
               "title": "Trust",
+              "type": "string",
+              "const": "untrusted"
+            },
+            "statementId": {
+              "title": "Statement ID",
+              "type": "string"
+            },
+            "runId": {
+              "title": "Run ID",
+              "type": "integer"
+            },
+            "rowsAffected": {
+              "title": "Rows affected",
+              "type": "number"
+            },
+            "durationMs": {
+              "title": "Duration in milliseconds",
+              "type": "number"
+            },
+            "next": {
+              "title": "Next step",
               "type": "string"
             }
           },
@@ -1280,8 +1301,8 @@
                   "additionalProperties": {
                     "type": "string"
                   },
-                  "title": "Statement parameters",
-                  "description": "Named job parameters."
+                  "title": "Job parameters",
+                  "description": "The job's named parameters."
                 }
               },
               "required": [
@@ -1309,8 +1330,8 @@
                   "additionalProperties": {
                     "type": "string"
                   },
-                  "title": "Statement parameters",
-                  "description": "Named job parameters."
+                  "title": "Notebook parameters",
+                  "description": "The notebook's named parameters."
                 }
               },
               "required": [
@@ -1436,7 +1457,7 @@
                 ]
               },
               "title": "Statement parameters",
-              "description": "Named job parameters."
+              "description": "The SQL statement's named parameters."
             },
             "catalog": {
               "type": "string",
@@ -1461,7 +1482,7 @@
         },
         "output": {
           "type": "object",
-          "description": "The commit's answer: the statement or run it started, and its state.",
+          "description": "The preview's plan detail or the commit's outcome, with the action's state.",
           "properties": {
             "state": {
               "title": "State",
@@ -1469,6 +1490,27 @@
             },
             "trust": {
               "title": "Trust",
+              "type": "string",
+              "const": "untrusted"
+            },
+            "statementId": {
+              "title": "Statement ID",
+              "type": "string"
+            },
+            "runId": {
+              "title": "Run ID",
+              "type": "integer"
+            },
+            "rowsAffected": {
+              "title": "Rows affected",
+              "type": "number"
+            },
+            "durationMs": {
+              "title": "Duration in milliseconds",
+              "type": "number"
+            },
+            "next": {
+              "title": "Next step",
               "type": "string"
             }
           },
@@ -1512,8 +1554,8 @@
                   "additionalProperties": {
                     "type": "string"
                   },
-                  "title": "Statement parameters",
-                  "description": "Named job parameters."
+                  "title": "Job parameters",
+                  "description": "The job's named parameters."
                 }
               },
               "required": [
@@ -1541,8 +1583,8 @@
                   "additionalProperties": {
                     "type": "string"
                   },
-                  "title": "Statement parameters",
-                  "description": "Named job parameters."
+                  "title": "Notebook parameters",
+                  "description": "The notebook's named parameters."
                 }
               },
               "required": [
@@ -1668,7 +1710,7 @@
                 ]
               },
               "title": "Statement parameters",
-              "description": "Named job parameters."
+              "description": "The SQL statement's named parameters."
             },
             "catalog": {
               "type": "string",
@@ -1693,7 +1735,7 @@
         },
         "output": {
           "type": "object",
-          "description": "The commit's answer: the statement or run it started, and its state.",
+          "description": "The preview's plan detail or the commit's outcome, with the action's state.",
           "properties": {
             "state": {
               "title": "State",
@@ -1701,6 +1743,27 @@
             },
             "trust": {
               "title": "Trust",
+              "type": "string",
+              "const": "untrusted"
+            },
+            "statementId": {
+              "title": "Statement ID",
+              "type": "string"
+            },
+            "runId": {
+              "title": "Run ID",
+              "type": "integer"
+            },
+            "rowsAffected": {
+              "title": "Rows affected",
+              "type": "number"
+            },
+            "durationMs": {
+              "title": "Duration in milliseconds",
+              "type": "number"
+            },
+            "next": {
+              "title": "Next step",
               "type": "string"
             }
           },
@@ -1744,8 +1807,8 @@
                   "additionalProperties": {
                     "type": "string"
                   },
-                  "title": "Statement parameters",
-                  "description": "Named job parameters."
+                  "title": "Job parameters",
+                  "description": "The job's named parameters."
                 }
               },
               "required": [
@@ -1773,8 +1836,8 @@
                   "additionalProperties": {
                     "type": "string"
                   },
-                  "title": "Statement parameters",
-                  "description": "Named job parameters."
+                  "title": "Notebook parameters",
+                  "description": "The notebook's named parameters."
                 }
               },
               "required": [
@@ -1900,7 +1963,7 @@
                 ]
               },
               "title": "Statement parameters",
-              "description": "Named job parameters."
+              "description": "The SQL statement's named parameters."
             },
             "catalog": {
               "type": "string",
@@ -1925,7 +1988,7 @@
         },
         "output": {
           "type": "object",
-          "description": "The commit's answer: the statement or run it started, and its state.",
+          "description": "The preview's plan detail or the commit's outcome, with the action's state.",
           "properties": {
             "state": {
               "title": "State",
@@ -1933,6 +1996,27 @@
             },
             "trust": {
               "title": "Trust",
+              "type": "string",
+              "const": "untrusted"
+            },
+            "statementId": {
+              "title": "Statement ID",
+              "type": "string"
+            },
+            "runId": {
+              "title": "Run ID",
+              "type": "integer"
+            },
+            "rowsAffected": {
+              "title": "Rows affected",
+              "type": "number"
+            },
+            "durationMs": {
+              "title": "Duration in milliseconds",
+              "type": "number"
+            },
+            "next": {
+              "title": "Next step",
               "type": "string"
             }
           },
@@ -1976,8 +2060,8 @@
                   "additionalProperties": {
                     "type": "string"
                   },
-                  "title": "Statement parameters",
-                  "description": "Named job parameters."
+                  "title": "Job parameters",
+                  "description": "The job's named parameters."
                 }
               },
               "required": [
@@ -2005,8 +2089,8 @@
                   "additionalProperties": {
                     "type": "string"
                   },
-                  "title": "Statement parameters",
-                  "description": "Named job parameters."
+                  "title": "Notebook parameters",
+                  "description": "The notebook's named parameters."
                 }
               },
               "required": [
@@ -2132,7 +2216,7 @@
                 ]
               },
               "title": "Statement parameters",
-              "description": "Named job parameters."
+              "description": "The SQL statement's named parameters."
             },
             "catalog": {
               "type": "string",
@@ -2157,7 +2241,7 @@
         },
         "output": {
           "type": "object",
-          "description": "The commit's answer: the statement or run it started, and its state.",
+          "description": "The preview's plan detail or the commit's outcome, with the action's state.",
           "properties": {
             "state": {
               "title": "State",
@@ -2165,6 +2249,27 @@
             },
             "trust": {
               "title": "Trust",
+              "type": "string",
+              "const": "untrusted"
+            },
+            "statementId": {
+              "title": "Statement ID",
+              "type": "string"
+            },
+            "runId": {
+              "title": "Run ID",
+              "type": "integer"
+            },
+            "rowsAffected": {
+              "title": "Rows affected",
+              "type": "number"
+            },
+            "durationMs": {
+              "title": "Duration in milliseconds",
+              "type": "number"
+            },
+            "next": {
+              "title": "Next step",
               "type": "string"
             }
           },
@@ -2177,7 +2282,7 @@
       },
       {
         "id": "databricks.admin",
-        "effect": "local",
+        "effect": "irreversible",
         "preview": "plan_admin",
         "commit": "admin",
         "input": {
@@ -2208,8 +2313,8 @@
                   "additionalProperties": {
                     "type": "string"
                   },
-                  "title": "Statement parameters",
-                  "description": "Named job parameters."
+                  "title": "Job parameters",
+                  "description": "The job's named parameters."
                 }
               },
               "required": [
@@ -2237,8 +2342,8 @@
                   "additionalProperties": {
                     "type": "string"
                   },
-                  "title": "Statement parameters",
-                  "description": "Named job parameters."
+                  "title": "Notebook parameters",
+                  "description": "The notebook's named parameters."
                 }
               },
               "required": [
@@ -2364,7 +2469,7 @@
                 ]
               },
               "title": "Statement parameters",
-              "description": "Named job parameters."
+              "description": "The SQL statement's named parameters."
             },
             "catalog": {
               "type": "string",
@@ -2389,7 +2494,7 @@
         },
         "output": {
           "type": "object",
-          "description": "The commit's answer: the statement or run it started, and its state.",
+          "description": "The preview's plan detail or the commit's outcome, with the action's state.",
           "properties": {
             "state": {
               "title": "State",
@@ -2397,6 +2502,27 @@
             },
             "trust": {
               "title": "Trust",
+              "type": "string",
+              "const": "untrusted"
+            },
+            "statementId": {
+              "title": "Statement ID",
+              "type": "string"
+            },
+            "runId": {
+              "title": "Run ID",
+              "type": "integer"
+            },
+            "rowsAffected": {
+              "title": "Rows affected",
+              "type": "number"
+            },
+            "durationMs": {
+              "title": "Duration in milliseconds",
+              "type": "number"
+            },
+            "next": {
+              "title": "Next step",
               "type": "string"
             }
           },
