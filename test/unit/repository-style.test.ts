@@ -96,10 +96,15 @@ describe("the repository style", () => {
   test("the contract page pins the contract by the version and commit the lock records", () => {
     const pkg = JSON.parse(read("package.json")) as { devDependencies: Record<string, string> }
     const pin = pkg.devDependencies["@we-the-rebel-alliance/plugin-contract"]!
+    // The canonical specifier: the repository over https, then an exact release tag.
+    expect(pin).toMatch(/^git\+https:\/\/github\.com\/we-the-rebel-alliance\/plugin-contract\.git#v\d+\.\d+\.\d+$/u)
     const tag = pin.split("#")[1]!
     const lock = JSON.parse(read("package-lock.json")) as { packages: Record<string, { resolved?: string }> }
     const resolved = lock.packages["node_modules/@we-the-rebel-alliance/plugin-contract"]!.resolved!
+    expect(resolved).not.toContain("git+ssh://")
+    expect(resolved).toMatch(/^git\+https:\/\/github\.com\/we-the-rebel-alliance\/plugin-contract\.git#[0-9a-f]{40}$/u)
     const commit = resolved.split("#")[1]!
+    expect(commit).toMatch(/^[0-9a-f]{40}$/u)
     const page = read(CONTRACT_PAGE)
     expect(page).toContain(tag)
     expect(page).toContain(commit)

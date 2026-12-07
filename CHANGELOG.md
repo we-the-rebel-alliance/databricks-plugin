@@ -26,6 +26,9 @@ The first release on the v0.0.0 line.
   start.
 - The documentation site sets code in self-hosted OpenMono 1.001 and text in self-hosted Inter 4.1, with each face
   pinned by SHA-256 and no request to a font host.
+- The contract pin moves to `@we-the-rebel-alliance/plugin-contract` `v0.4.0`, commit
+  `842ab9885458dc39c6264066802e19542062bbd2`, over `git+https://`, the wave release that carries the action metadata,
+  the event schemas and the package rules. `package.json`, the lockfile and the contract pages name the tag and commit.
 - The release workflow calls the organisation's reusable plugin release, which publishes a non-draft GitHub Release
   with bare-filename `SHA256SUMS`; nothing publishes to npm.
 
