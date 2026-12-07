@@ -39,7 +39,7 @@ generated table in the repository README and in [Capabilities](../capabilities.m
 
 | Code | What to do |
 |---|---|
-| `PERMISSION_DENIED` | A rule, the fence, the inline rules, the admin switch or Unity Catalog refused the call. The message names which. Change the rule or ask for the privilege. |
+| `PERMISSION_DENIED` | A rule, the fence, the inline rules, the admin switch or Databricks refused the call. The message names which. Change the rule or ask for the privilege. |
 | `PLAN_INVALID` | The plan is missing, expired, already used, belongs to another session, or changed before the commit. Plan the change again. |
 | `PLAN_USED` | The plan was already committed. Plan again before the next commit. |
 | `GRANT_INVALID` | The action grant did not verify or was already spent. Ask the person again. |

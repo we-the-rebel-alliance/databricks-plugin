@@ -23,19 +23,21 @@ npm run check
 | `npm run lint` | `biome check .` finds no lint error |
 | `npm run typecheck` | the sources and tests typecheck under strict settings |
 | `npm run bundle` | `dist/index.js` is built from `src/index.ts` with esbuild |
-| `npm run test:unit` | the method table, access rules, schemas, the read path, both events sources and the warehouse start |
+| `npm run test:unit` | the method table, the declared actions, access rules, schemas, the read path, both events sources and the warehouse start |
 | `npm run test:host` | every packaged skill is registered on the real OpenCode 2.4.1 host |
 | `npm run test:pack` | the tarball holds `package.json`, `dist/index.js`, the skills, the assets, `README.md` and `LICENSE`, and it host-loads |
+| `npm run check:brand` | no file or path names a product brand |
 | `plugin-kit check` | conformance T0 and T1, the doc file set, the forbidden patterns and no bundled kit |
 | `npm run docs:check` | every generated doc section matches the manifest |
 
 `biome.json` is strict JSON; its only exclusion beyond the template is `src/provider/sql/generated`, the ANTLR tree, which the parser tool generates rather than a person writing it.
 
 CI calls the organisation's reusable plugin CI in a job named `plugin`: lint, typecheck, the committed bundle, the unit
-and host tests, conformance, the generated docs check, the site build, actionlint and an OpenCode install smoke test. A
-second job, `pack`, runs `npm run test:pack`. The required check is `ci`, which needs both and fails unless both pass,
-so a skipped job can never pass it. `dist/` is committed: after a source change, run `npm run bundle` and commit the
-result, and CI fails when the committed bundle is stale.
+and host tests, conformance, the generated docs check, the site build, actionlint and an OpenCode install smoke test.
+Three more jobs add the steps it does not run: `pack` runs `npm run test:pack`, `brand` runs
+`node scripts/brand-guard.mjs`, and `docs` builds the site with the pinned tools. The required check is `ci`, which needs
+all four and fails unless all four pass, so a skipped job can never pass it. `dist/` is committed: after a source change,
+run `npm run bundle` and commit the result, and CI fails when the committed bundle is stale.
 
 ## The contract pin
 
@@ -55,8 +57,9 @@ tests, then `npx plugin-kit docs`, then `npx plugin-kit check`. Every capability
 ## Fixtures
 
 `fixtures/conformance.json` is the plugin's evidence to the conformance kit. It records two synthetic accounts; rebuild
-it with `node test/fixtures/make-conformance.mjs`, then run `npx plugin-kit record` to redact it. Once a real workspace
-is available, record from two real accounts:
+it with `node test/fixtures/make-conformance.mjs`, then run `npx plugin-kit record` to redact it, and confirm
+`npx plugin-kit record --check` exits 0 before committing. Once a real workspace is available, record from two real
+accounts:
 
 ```sh
 npx plugin-kit record --account work

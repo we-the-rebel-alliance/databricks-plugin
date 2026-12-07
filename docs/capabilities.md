@@ -1,6 +1,6 @@
 # Capabilities
 
-The plugin declares three sources, no actions, and one bus event.
+The plugin declares three sources, six actions, and one bus event.
 
 ## Sources
 
@@ -33,6 +33,26 @@ and its effects are not known before it runs. The stricter class is the safe one
 where it may run (it is off at `read-only`). A read or a plan never starts one: a stopped warehouse refuses with the
 start method as its next step, so the start's ask and its bill are never hidden inside a change the person approved for
 another reason.
+
+## Actions
+
+- `databricks.write`, `databricks.delete`, `databricks.share`, `databricks.export`, `databricks.run` and
+  `databricks.admin` are the six writes an app can offer a person. Each one previews with its `plan_*` method and
+  commits with the matching commit method, which takes exactly `{ planId }`.
+- Each action's input is the preview method's input without the account selector, and every property carries a title,
+  so a host can render the fields before the person commits.
+- A commit over RPC may carry a host-signed action grant. The plugin reads the host's published Ed25519 public key and
+  records each grant's `jti` once in OpenCode storage; without a published key, the permission ask is the only
+  confirmation.
+
+The four other non-read methods stay direct tools outside `capabilities.actions`:
+
+- `save` writes a local file under the results directory, not the provider, so there is no remote change to preview or
+  commit.
+- `cancel` and `stop` stop a statement, run or warehouse. They remove work and spend rather than add it, and a person
+  calls them immediately, so an extra preview would delay the stop.
+- `start` starts a billed warehouse and is class `write` with effect `ask`. The contract asks on every call, so there is
+  no preview to confirm and no plan to commit; a plan or a read never starts a warehouse.
 
 <!-- generated:capabilities -->
 ### Methods
@@ -81,7 +101,14 @@ another reason.
 
 ### Actions
 
-None.
+| Action | Effect | Preview | Commit |
+|---|---|---|---|
+| `databricks.write` | irreversible | `plan_write` | `write` |
+| `databricks.delete` | irreversible | `plan_delete` | `delete` |
+| `databricks.share` | notify | `plan_share` | `share` |
+| `databricks.export` | irreversible | `plan_export` | `export` |
+| `databricks.run` | irreversible | `plan_run` | `run` |
+| `databricks.admin` | irreversible | `plan_admin` | `admin` |
 
 ### Bus events
 

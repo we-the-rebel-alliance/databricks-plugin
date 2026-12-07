@@ -200,10 +200,15 @@ export function commitTool<T extends CommitTool>(tool: T): Handler<T> {
       createdAt: now,
       expiresAt: now + 15 * 60_000,
     }
-    if (plan.payload.kind === "warehouse") return commitWarehouse(plan, call, deps)
-    if (plan.payload.kind === "job") return commitJob(plan, call, deps)
-    if (plan.payload.kind === "notebook") return commitNotebook(plan, call, deps)
-    return commitSql(tool, plan, call, deps)
+    if (plan.payload.kind === "warehouse") return withOutput(await commitWarehouse(plan, call, deps))
+    if (plan.payload.kind === "job") return withOutput(await commitJob(plan, call, deps))
+    if (plan.payload.kind === "notebook") return withOutput(await commitNotebook(plan, call, deps))
+    return withOutput(await commitSql(tool, plan, call, deps))
   }
   return handler as unknown as Handler<T>
+}
+
+/** A commit's answer carries the same outcome under `output`, which is what an action's declared output checks. */
+function withOutput(outcome: CommitOutcome): CommitOutcome & { readonly output: CommitOutcome } {
+  return { ...outcome, output: outcome }
 }

@@ -1,10 +1,9 @@
 name: Docs
 
-# Builds the MkDocs site on every push to master and every manual run, and publishes it to GitHub Pages from a push to
-# master only. The deploy condition and the `pages` concurrency group live in the reusable workflow, so this workflow
-# declares neither.
+# Builds the documentation site on every push to master and every manual run, and publishes it to GitHub Pages only
+# from a push to master. The deploy job carries the condition, so a manual run on another branch builds and stops.
 #
-# It runs on the org's public runner, as the docs build in ci.yml does through the reusable plugin CI.
+# It runs on the org's public runner, as the docs job in ci.yml does.
 
 on:
   push:
@@ -14,16 +13,42 @@ on:
 
 permissions:
   contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
 
 jobs:
-  pages:
-    name: pages
-    # A job-level permissions block sets every scope it does not name to none, and a called workflow can only narrow
-    # the caller's token. The reusable workflow checks out the repository, so name contents: read here as well.
+  build:
+    name: build
+    runs-on: boxd-public
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 -m venv .venv && .venv/bin/pip install -r docs/requirements.txt
+      - run: .venv/bin/mkdocs build --strict
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: site
+
+  deploy:
+    name: deploy
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: boxd-public
+    timeout-minutes: 15
     permissions:
-      contents: read
       pages: write
       id-token: write
-    uses: we-the-rebel-alliance/.github/.github/workflows/reusable-docs-publish.yml@494b0603415be54b4028b4c33e4f64b1a3d98266
-    with:
-      runner: boxd-public
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

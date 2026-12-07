@@ -1,6 +1,6 @@
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
-// @we-the-rebel-alliance/databricks-plugin 0.0.2. Built by scripts/build.mjs; do not edit.
+// @we-the-rebel-alliance/databricks-plugin 0.0.0. Built by scripts/build.mjs; do not edit.
 // Bundles yaml 2.9.1 (ISC); see NOTICE.
 var __create = Object.create;
 var __defProp = Object.defineProperty;
@@ -18362,48 +18362,48 @@ function requestInvalid(reason) {
 }
 function normalizeRequest(request) {
   if (!isPlainObject2(request)) return requestInvalid("the request is not an object");
-  const record6 = request;
-  const actProblem = textProblem(record6["act"], "the requested action");
+  const record7 = request;
+  const actProblem = textProblem(record7["act"], "the requested action");
   if (actProblem !== void 0) return requestInvalid(actProblem);
-  const act = record6["act"];
-  const actions = record6["actions"];
+  const act = record7["act"];
+  const actions = record7["actions"];
   if (!isPlainObject2(actions)) return requestInvalid("the request has no actions map");
   if (!Object.hasOwn(actions, act)) return { ok: false, code: "GRANT_ACTION_DISALLOWED", reason: "the requested action is not one this verifier accepts" };
   const rule = actions[act];
   if (rule !== "required" && rule !== "optional") return requestInvalid("an action's confirmation rule is neither required nor optional");
-  const keysValue = record6["keys"];
+  const keysValue = record7["keys"];
   if (!isPlainObject2(keysValue)) return requestInvalid("the request has no trusted keys");
   if (!isPlainObject2(keysValue["keys"])) return requestInvalid("the trusted keys are not a map of key id to key");
   const revoked = keysValue["revoked"];
   if (revoked !== void 0 && (!Array.isArray(revoked) || revoked.some((kid) => typeof kid !== "string"))) {
     return requestInvalid("the revoked key ids are not a list of strings");
   }
-  const audience = textProblem(record6["audience"], "the expected audience");
+  const audience = textProblem(record7["audience"], "the expected audience");
   if (audience !== void 0) return requestInvalid(audience);
-  const consumer = textProblem(record6["consumer"], "the expected consumer");
+  const consumer = textProblem(record7["consumer"], "the expected consumer");
   if (consumer !== void 0) return requestInvalid(consumer);
-  const capability = textProblem(record6["capability"], "the expected capability");
+  const capability = textProblem(record7["capability"], "the expected capability");
   if (capability !== void 0) return requestInvalid(capability);
-  const account = accountProblem(record6["account"]);
+  const account = accountProblem(record7["account"]);
   if (account !== void 0) return requestInvalid(account);
-  const manifest2 = hashProblem(record6["manifest"], "the expected manifest hash");
+  const manifest2 = hashProblem(record7["manifest"], "the expected manifest hash");
   if (manifest2 !== void 0) return requestInvalid(manifest2);
   let scope2;
   try {
-    scope2 = canonicalScope(record6["scope"]);
+    scope2 = canonicalScope(record7["scope"]);
   } catch (error3) {
     return requestInvalid(error3 instanceof Error ? error3.message : "the expected scope cannot be read");
   }
-  const now = record6["now"];
+  const now = record7["now"];
   if (typeof now !== "number" || !Number.isFinite(now) || now < 0) return requestInvalid("the current time is not a number of seconds");
-  const store = record6["store"];
+  const store = record7["store"];
   if (typeof store !== "object" || store === null || typeof store.consume !== "function") return requestInvalid("the request has no store");
-  const skew = record6["clockSkewSec"];
+  const skew = record7["clockSkewSec"];
   const clockSkewSec = skew === void 0 ? DEFAULT_CLOCK_SKEW_SEC : skew;
   if (typeof clockSkewSec !== "number" || !Number.isFinite(clockSkewSec) || clockSkewSec < 0 || clockSkewSec > MAX_CLOCK_SKEW_SEC) {
     return requestInvalid(`the clock skew is not between 0 and ${MAX_CLOCK_SKEW_SEC} seconds`);
   }
-  const lifetime = record6["maxLifetimeSec"];
+  const lifetime = record7["maxLifetimeSec"];
   const maxLifetimeSec = lifetime === void 0 ? DEFAULT_MAX_LIFETIME_SEC : lifetime;
   if (typeof maxLifetimeSec !== "number" || !Number.isFinite(maxLifetimeSec) || maxLifetimeSec < 1 || maxLifetimeSec > MAX_LIFETIME_SEC) {
     return requestInvalid(`the maximum lifetime is not between 1 and ${MAX_LIFETIME_SEC} seconds`);
@@ -18411,17 +18411,17 @@ function normalizeRequest(request) {
   return {
     ok: true,
     value: {
-      grant: record6["grant"],
-      input: record6["input"],
+      grant: record7["grant"],
+      input: record7["input"],
       act,
       rule,
       keys: keysValue,
-      audience: record6["audience"],
-      consumer: record6["consumer"],
-      capability: record6["capability"],
-      account: record6["account"],
+      audience: record7["audience"],
+      consumer: record7["consumer"],
+      capability: record7["capability"],
+      account: record7["account"],
       scope: scope2,
-      manifest: record6["manifest"],
+      manifest: record7["manifest"],
       now,
       store,
       clockSkewSec,
@@ -19503,16 +19503,16 @@ var plain2 = (value) => typeof value === "object" && value !== null && !Array.is
 function refusalOf(error3) {
   if (error3 instanceof RegisterError) return error3.refusal;
   if (!plain2(error3) && !(error3 instanceof Error)) return void 0;
-  const record6 = error3;
-  const data = plain2(record6["data"]) ? record6["data"] : {};
-  const message2 = typeof record6["message"] === "string" ? record6["message"] : String(error3);
-  const raw = [record6["code"], data["code"], /^([A-Z][A-Z0-9_]*):/.exec(message2)?.[1]].find((code2) => typeof code2 === "string");
+  const record7 = error3;
+  const data = plain2(record7["data"]) ? record7["data"] : {};
+  const message2 = typeof record7["message"] === "string" ? record7["message"] : String(error3);
+  const raw = [record7["code"], data["code"], /^([A-Z][A-Z0-9_]*):/.exec(message2)?.[1]].find((code2) => typeof code2 === "string");
   if (raw === void 0) return void 0;
   const code = errorCodeOf(raw);
   if (code === void 0) return void 0;
-  const next = typeof record6["next"] === "string" ? record6["next"] : typeof data["next"] === "string" ? data["next"] : void 0;
+  const next = typeof record7["next"] === "string" ? record7["next"] : typeof data["next"] === "string" ? data["next"] : void 0;
   const fromMessage = /^[A-Z][A-Z0-9_]*:\s*([^]*?)(?:\.\s*Next step:\s*([^]*))?$/.exec(message2.split(/\r?\n/, 1)[0] ?? "");
-  const what = typeof record6["what"] === "string" ? record6["what"] : fromMessage?.[1] ?? message2.replace(/^[A-Z][A-Z0-9_]*:\s*/, "");
+  const what = typeof record7["what"] === "string" ? record7["what"] : fromMessage?.[1] ?? message2.replace(/^[A-Z][A-Z0-9_]*:\s*/, "");
   const step = next ?? fromMessage?.[2];
   if (step === void 0 || step.trim() === "") return void 0;
   return refusal(code, redactReason(what), redactReason(step));
@@ -25790,8 +25790,8 @@ function rewriteKeyNames2(ctx) {
       bySchema.set(entry.schema, entry);
   }
   const rewrites = /* @__PURE__ */ new Map();
-  for (const record6 of pendingRecords2.get(ctx) ?? []) {
-    const seen = ctx.seen.get(record6);
+  for (const record7 of pendingRecords2.get(ctx) ?? []) {
+    const seen = ctx.seen.get(record7);
     const names = (seen?.def ?? seen?.schema)?.propertyNames;
     if (!names || names === true || rewrites.has(names))
       continue;
@@ -27020,7 +27020,7 @@ function isHostHeld(credential) {
   return credential.refresh === HOST_HELD_REFRESH;
 }
 function signInMetadata(input) {
-  const record6 = {
+  const record7 = {
     version: 1,
     host: input.host,
     clientId: input.clientId,
@@ -27030,7 +27030,7 @@ function signInMetadata(input) {
     ...input.roleGroupId !== void 0 ? { roleGroupId: input.roleGroupId } : {},
     ...input.generation !== void 0 ? { generation: input.generation } : {}
   };
-  return record6;
+  return record7;
 }
 function readSignIn(metadata) {
   const parsed = SignIn.safeParse(metadata);
@@ -27303,12 +27303,12 @@ var Outputs = {
     trust: literal2("untrusted")
   }),
   save: object2({ ...Base, ...Untrusted, path: string4().optional(), format: _enum2(["csv", "jsonl", "parquet", "arrow"]).optional(), rows: number4().optional(), bytes: number4().optional(), sha256: string4().optional(), statementId: string4().optional(), warehouse: WarehouseUse.optional(), charts: object2({ path: string4(), format: string4(), rows: number4(), fitsCharts: boolean4() }).optional() }),
-  write: object2({ ...Base, ...Untrusted, statementId: string4().optional(), rowsAffected: number4().optional(), durationMs: number4().optional(), warehouse: WarehouseUse.optional() }),
-  delete: object2({ ...Base, ...Untrusted, statementId: string4().optional(), rowsAffected: number4().optional(), durationMs: number4().optional(), warehouse: WarehouseUse.optional() }),
-  share: object2({ ...Base, ...Untrusted, statementId: string4().optional(), durationMs: number4().optional(), warehouse: WarehouseUse.optional() }),
-  export: object2({ ...Base, ...Untrusted, statementId: string4().optional(), rowsAffected: number4().optional(), durationMs: number4().optional(), warehouse: WarehouseUse.optional() }),
-  run: object2({ ...Base, ...Untrusted, statementId: string4().optional(), runId: number4().optional(), durationMs: number4().optional(), warehouse: WarehouseUse.optional() }),
-  admin: object2({ ...Base, ...Untrusted, statementId: string4().optional(), durationMs: number4().optional(), warehouse: WarehouseUse.optional() }),
+  write: object2({ ...Base, ...Untrusted, output: unknown2().optional(), statementId: string4().optional(), rowsAffected: number4().optional(), durationMs: number4().optional(), warehouse: WarehouseUse.optional() }),
+  delete: object2({ ...Base, ...Untrusted, output: unknown2().optional(), statementId: string4().optional(), rowsAffected: number4().optional(), durationMs: number4().optional(), warehouse: WarehouseUse.optional() }),
+  share: object2({ ...Base, ...Untrusted, output: unknown2().optional(), statementId: string4().optional(), rowsAffected: number4().optional(), durationMs: number4().optional(), warehouse: WarehouseUse.optional() }),
+  export: object2({ ...Base, ...Untrusted, output: unknown2().optional(), statementId: string4().optional(), rowsAffected: number4().optional(), durationMs: number4().optional(), warehouse: WarehouseUse.optional() }),
+  run: object2({ ...Base, ...Untrusted, output: unknown2().optional(), statementId: string4().optional(), runId: number4().optional(), rowsAffected: number4().optional(), durationMs: number4().optional(), warehouse: WarehouseUse.optional() }),
+  admin: object2({ ...Base, ...Untrusted, output: unknown2().optional(), statementId: string4().optional(), rowsAffected: number4().optional(), durationMs: number4().optional(), warehouse: WarehouseUse.optional() }),
   cancel: object2({ ...Base, ...Untrusted, cancelled: string4().optional() }),
   stop: object2({ ...Base, ...Untrusted, warehouse: WarehouseId.optional(), stopped: boolean4().optional() }),
   start: object2({ ...Base, ...Untrusted, warehouse: WarehouseId.optional(), status: string4().optional(), usdPerHour: number4().optional() }),
@@ -28422,14 +28422,14 @@ async function createAuth(input) {
 // package.json
 var package_default = {
   name: "@we-the-rebel-alliance/databricks-plugin",
-  version: "0.0.2",
+  version: "0.0.0",
   private: true,
-  description: "Gives an agent Databricks Unity Catalog, SQL, jobs and saved-result reads, with plan-then-commit changes",
+  description: "Gives an agent Databricks data, SQL, jobs and saved-result reads, with plan-then-commit changes",
   keywords: [
     "opencode",
     "opencode-plugin",
     "databricks",
-    "unity-catalog",
+    "data-governance",
     "sql",
     "plugin-contract"
   ],
@@ -28455,7 +28455,8 @@ var package_default = {
     "NOTICE"
   ],
   scripts: {
-    check: "npm run lint && npm run typecheck && npm run bundle && npm run test:unit && npm run test:host && npm run test:pack && npm run kit && npm run docs:check",
+    check: "npm run lint && npm run typecheck && npm run bundle && npm run test:unit && npm run test:host && npm run test:pack && npm run check:brand && npm run kit && npm run docs:check",
+    "check:brand": "node scripts/brand-guard.mjs --self-test && node scripts/brand-guard.mjs",
     typecheck: "tsc --noEmit -p tsconfig.json",
     bundle: "node scripts/build.mjs",
     test: "vitest run",
@@ -29435,7 +29436,1526 @@ var package_default = {
         maxBytes: 262144
       }
     ],
-    actions: [],
+    actions: [
+      {
+        id: "databricks.write",
+        effect: "irreversible",
+        preview: "plan_write",
+        commit: "write",
+        input: {
+          type: "object",
+          properties: {
+            sql: {
+              type: "string",
+              minLength: 1,
+              maxLength: 1048576,
+              title: "SQL",
+              description: "The change's SQL text. A plan previews it and sends no statement."
+            },
+            job: {
+              type: "object",
+              properties: {
+                jobId: {
+                  type: "integer",
+                  minimum: -9007199254740991,
+                  maximum: 9007199254740991,
+                  title: "Job ID",
+                  description: "The numeric job id."
+                },
+                params: {
+                  type: "object",
+                  propertyNames: {
+                    type: "string"
+                  },
+                  additionalProperties: {
+                    type: "string"
+                  },
+                  title: "Job parameters",
+                  description: "The job's named parameters."
+                }
+              },
+              required: [
+                "jobId"
+              ],
+              additionalProperties: false,
+              title: "Job",
+              description: "Run one existing job with these parameters."
+            },
+            notebook: {
+              type: "object",
+              properties: {
+                path: {
+                  type: "string",
+                  minLength: 1,
+                  maxLength: 4096,
+                  title: "Notebook path",
+                  description: "The notebook's workspace path."
+                },
+                params: {
+                  type: "object",
+                  propertyNames: {
+                    type: "string"
+                  },
+                  additionalProperties: {
+                    type: "string"
+                  },
+                  title: "Notebook parameters",
+                  description: "The notebook's named parameters."
+                }
+              },
+              required: [
+                "path"
+              ],
+              additionalProperties: false,
+              title: "Notebook",
+              description: "Run one notebook once on serverless compute."
+            },
+            warehouse: {
+              anyOf: [
+                {
+                  type: "string",
+                  minLength: 1,
+                  maxLength: 64,
+                  pattern: "^[A-Za-z0-9-]+$"
+                },
+                {
+                  type: "object",
+                  properties: {
+                    id: {
+                      type: "string",
+                      minLength: 1,
+                      maxLength: 64,
+                      pattern: "^[A-Za-z0-9-]+$",
+                      title: "Warehouse ID",
+                      description: "The warehouse id."
+                    },
+                    edit: {
+                      type: "object",
+                      properties: {
+                        size: {
+                          type: "string",
+                          enum: [
+                            "2X-Small",
+                            "X-Small",
+                            "Small",
+                            "Medium",
+                            "Large",
+                            "X-Large",
+                            "2X-Large",
+                            "3X-Large",
+                            "4X-Large"
+                          ],
+                          title: "Size",
+                          description: "The warehouse size."
+                        },
+                        autoStopMinutes: {
+                          type: "integer",
+                          minimum: 0,
+                          maximum: 10080,
+                          title: "Auto-stop minutes",
+                          description: "Minutes of inactivity before the warehouse stops."
+                        },
+                        minClusters: {
+                          type: "integer",
+                          minimum: 1,
+                          maximum: 9007199254740991,
+                          title: "Minimum clusters",
+                          description: "The smallest number of clusters."
+                        },
+                        maxClusters: {
+                          type: "integer",
+                          minimum: 1,
+                          maximum: 9007199254740991,
+                          title: "Maximum clusters",
+                          description: "The largest number of clusters."
+                        },
+                        statementTimeoutSeconds: {
+                          type: "integer",
+                          minimum: 0,
+                          maximum: 9007199254740991,
+                          title: "Statement timeout seconds",
+                          description: "The statement timeout in seconds."
+                        }
+                      },
+                      additionalProperties: false,
+                      title: "Warehouse edit",
+                      description: "The warehouse settings the admin change writes."
+                    }
+                  },
+                  required: [
+                    "id",
+                    "edit"
+                  ],
+                  additionalProperties: false
+                }
+              ],
+              title: "Warehouse",
+              description: "A warehouse id, or a warehouse and the settings to edit."
+            },
+            params: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  name: {
+                    type: "string",
+                    pattern: "^[A-Za-z_][A-Za-z0-9_]{0,127}$",
+                    title: "Parameter name",
+                    description: "The parameter's name, as the SQL writes it after a colon."
+                  },
+                  value: {
+                    type: [
+                      "string",
+                      "number",
+                      "boolean",
+                      "null"
+                    ],
+                    title: "Parameter value",
+                    description: "The parameter's value; null is SQL NULL."
+                  },
+                  type: {
+                    type: "string",
+                    maxLength: 64,
+                    title: "Parameter type",
+                    description: "The parameter's SQL type, when Databricks needs it."
+                  }
+                },
+                required: [
+                  "name",
+                  "value"
+                ]
+              },
+              title: "Statement parameters",
+              description: "The SQL statement's named parameters."
+            },
+            catalog: {
+              type: "string",
+              maxLength: 255,
+              title: "Catalogue",
+              description: "The default catalogue for unqualified names."
+            },
+            schema: {
+              type: "string",
+              maxLength: 255,
+              title: "Schema",
+              description: "The default schema for unqualified names."
+            },
+            reason: {
+              type: "string",
+              maxLength: 2e3,
+              title: "Reason",
+              description: "Why this admin change is needed; the admin option may require it."
+            }
+          },
+          additionalProperties: false
+        },
+        output: {
+          type: "object",
+          description: "The preview's plan detail or the commit's outcome, with the action's state.",
+          properties: {
+            state: {
+              title: "State",
+              type: "string"
+            },
+            trust: {
+              title: "Trust",
+              type: "string",
+              const: "untrusted"
+            },
+            statementId: {
+              title: "Statement ID",
+              type: "string"
+            },
+            runId: {
+              title: "Run ID",
+              type: "integer"
+            },
+            rowsAffected: {
+              title: "Rows affected",
+              type: "number"
+            },
+            durationMs: {
+              title: "Duration in milliseconds",
+              type: "number"
+            },
+            next: {
+              title: "Next step",
+              type: "string"
+            }
+          },
+          required: [
+            "state",
+            "trust"
+          ],
+          additionalProperties: true
+        }
+      },
+      {
+        id: "databricks.delete",
+        effect: "irreversible",
+        preview: "plan_delete",
+        commit: "delete",
+        input: {
+          type: "object",
+          properties: {
+            sql: {
+              type: "string",
+              minLength: 1,
+              maxLength: 1048576,
+              title: "SQL",
+              description: "The change's SQL text. A plan previews it and sends no statement."
+            },
+            job: {
+              type: "object",
+              properties: {
+                jobId: {
+                  type: "integer",
+                  minimum: -9007199254740991,
+                  maximum: 9007199254740991,
+                  title: "Job ID",
+                  description: "The numeric job id."
+                },
+                params: {
+                  type: "object",
+                  propertyNames: {
+                    type: "string"
+                  },
+                  additionalProperties: {
+                    type: "string"
+                  },
+                  title: "Job parameters",
+                  description: "The job's named parameters."
+                }
+              },
+              required: [
+                "jobId"
+              ],
+              additionalProperties: false,
+              title: "Job",
+              description: "Run one existing job with these parameters."
+            },
+            notebook: {
+              type: "object",
+              properties: {
+                path: {
+                  type: "string",
+                  minLength: 1,
+                  maxLength: 4096,
+                  title: "Notebook path",
+                  description: "The notebook's workspace path."
+                },
+                params: {
+                  type: "object",
+                  propertyNames: {
+                    type: "string"
+                  },
+                  additionalProperties: {
+                    type: "string"
+                  },
+                  title: "Notebook parameters",
+                  description: "The notebook's named parameters."
+                }
+              },
+              required: [
+                "path"
+              ],
+              additionalProperties: false,
+              title: "Notebook",
+              description: "Run one notebook once on serverless compute."
+            },
+            warehouse: {
+              anyOf: [
+                {
+                  type: "string",
+                  minLength: 1,
+                  maxLength: 64,
+                  pattern: "^[A-Za-z0-9-]+$"
+                },
+                {
+                  type: "object",
+                  properties: {
+                    id: {
+                      type: "string",
+                      minLength: 1,
+                      maxLength: 64,
+                      pattern: "^[A-Za-z0-9-]+$",
+                      title: "Warehouse ID",
+                      description: "The warehouse id."
+                    },
+                    edit: {
+                      type: "object",
+                      properties: {
+                        size: {
+                          type: "string",
+                          enum: [
+                            "2X-Small",
+                            "X-Small",
+                            "Small",
+                            "Medium",
+                            "Large",
+                            "X-Large",
+                            "2X-Large",
+                            "3X-Large",
+                            "4X-Large"
+                          ],
+                          title: "Size",
+                          description: "The warehouse size."
+                        },
+                        autoStopMinutes: {
+                          type: "integer",
+                          minimum: 0,
+                          maximum: 10080,
+                          title: "Auto-stop minutes",
+                          description: "Minutes of inactivity before the warehouse stops."
+                        },
+                        minClusters: {
+                          type: "integer",
+                          minimum: 1,
+                          maximum: 9007199254740991,
+                          title: "Minimum clusters",
+                          description: "The smallest number of clusters."
+                        },
+                        maxClusters: {
+                          type: "integer",
+                          minimum: 1,
+                          maximum: 9007199254740991,
+                          title: "Maximum clusters",
+                          description: "The largest number of clusters."
+                        },
+                        statementTimeoutSeconds: {
+                          type: "integer",
+                          minimum: 0,
+                          maximum: 9007199254740991,
+                          title: "Statement timeout seconds",
+                          description: "The statement timeout in seconds."
+                        }
+                      },
+                      additionalProperties: false,
+                      title: "Warehouse edit",
+                      description: "The warehouse settings the admin change writes."
+                    }
+                  },
+                  required: [
+                    "id",
+                    "edit"
+                  ],
+                  additionalProperties: false
+                }
+              ],
+              title: "Warehouse",
+              description: "A warehouse id, or a warehouse and the settings to edit."
+            },
+            params: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  name: {
+                    type: "string",
+                    pattern: "^[A-Za-z_][A-Za-z0-9_]{0,127}$",
+                    title: "Parameter name",
+                    description: "The parameter's name, as the SQL writes it after a colon."
+                  },
+                  value: {
+                    type: [
+                      "string",
+                      "number",
+                      "boolean",
+                      "null"
+                    ],
+                    title: "Parameter value",
+                    description: "The parameter's value; null is SQL NULL."
+                  },
+                  type: {
+                    type: "string",
+                    maxLength: 64,
+                    title: "Parameter type",
+                    description: "The parameter's SQL type, when Databricks needs it."
+                  }
+                },
+                required: [
+                  "name",
+                  "value"
+                ]
+              },
+              title: "Statement parameters",
+              description: "The SQL statement's named parameters."
+            },
+            catalog: {
+              type: "string",
+              maxLength: 255,
+              title: "Catalogue",
+              description: "The default catalogue for unqualified names."
+            },
+            schema: {
+              type: "string",
+              maxLength: 255,
+              title: "Schema",
+              description: "The default schema for unqualified names."
+            },
+            reason: {
+              type: "string",
+              maxLength: 2e3,
+              title: "Reason",
+              description: "Why this admin change is needed; the admin option may require it."
+            }
+          },
+          additionalProperties: false
+        },
+        output: {
+          type: "object",
+          description: "The preview's plan detail or the commit's outcome, with the action's state.",
+          properties: {
+            state: {
+              title: "State",
+              type: "string"
+            },
+            trust: {
+              title: "Trust",
+              type: "string",
+              const: "untrusted"
+            },
+            statementId: {
+              title: "Statement ID",
+              type: "string"
+            },
+            runId: {
+              title: "Run ID",
+              type: "integer"
+            },
+            rowsAffected: {
+              title: "Rows affected",
+              type: "number"
+            },
+            durationMs: {
+              title: "Duration in milliseconds",
+              type: "number"
+            },
+            next: {
+              title: "Next step",
+              type: "string"
+            }
+          },
+          required: [
+            "state",
+            "trust"
+          ],
+          additionalProperties: true
+        }
+      },
+      {
+        id: "databricks.share",
+        effect: "notify",
+        preview: "plan_share",
+        commit: "share",
+        input: {
+          type: "object",
+          properties: {
+            sql: {
+              type: "string",
+              minLength: 1,
+              maxLength: 1048576,
+              title: "SQL",
+              description: "The change's SQL text. A plan previews it and sends no statement."
+            },
+            job: {
+              type: "object",
+              properties: {
+                jobId: {
+                  type: "integer",
+                  minimum: -9007199254740991,
+                  maximum: 9007199254740991,
+                  title: "Job ID",
+                  description: "The numeric job id."
+                },
+                params: {
+                  type: "object",
+                  propertyNames: {
+                    type: "string"
+                  },
+                  additionalProperties: {
+                    type: "string"
+                  },
+                  title: "Job parameters",
+                  description: "The job's named parameters."
+                }
+              },
+              required: [
+                "jobId"
+              ],
+              additionalProperties: false,
+              title: "Job",
+              description: "Run one existing job with these parameters."
+            },
+            notebook: {
+              type: "object",
+              properties: {
+                path: {
+                  type: "string",
+                  minLength: 1,
+                  maxLength: 4096,
+                  title: "Notebook path",
+                  description: "The notebook's workspace path."
+                },
+                params: {
+                  type: "object",
+                  propertyNames: {
+                    type: "string"
+                  },
+                  additionalProperties: {
+                    type: "string"
+                  },
+                  title: "Notebook parameters",
+                  description: "The notebook's named parameters."
+                }
+              },
+              required: [
+                "path"
+              ],
+              additionalProperties: false,
+              title: "Notebook",
+              description: "Run one notebook once on serverless compute."
+            },
+            warehouse: {
+              anyOf: [
+                {
+                  type: "string",
+                  minLength: 1,
+                  maxLength: 64,
+                  pattern: "^[A-Za-z0-9-]+$"
+                },
+                {
+                  type: "object",
+                  properties: {
+                    id: {
+                      type: "string",
+                      minLength: 1,
+                      maxLength: 64,
+                      pattern: "^[A-Za-z0-9-]+$",
+                      title: "Warehouse ID",
+                      description: "The warehouse id."
+                    },
+                    edit: {
+                      type: "object",
+                      properties: {
+                        size: {
+                          type: "string",
+                          enum: [
+                            "2X-Small",
+                            "X-Small",
+                            "Small",
+                            "Medium",
+                            "Large",
+                            "X-Large",
+                            "2X-Large",
+                            "3X-Large",
+                            "4X-Large"
+                          ],
+                          title: "Size",
+                          description: "The warehouse size."
+                        },
+                        autoStopMinutes: {
+                          type: "integer",
+                          minimum: 0,
+                          maximum: 10080,
+                          title: "Auto-stop minutes",
+                          description: "Minutes of inactivity before the warehouse stops."
+                        },
+                        minClusters: {
+                          type: "integer",
+                          minimum: 1,
+                          maximum: 9007199254740991,
+                          title: "Minimum clusters",
+                          description: "The smallest number of clusters."
+                        },
+                        maxClusters: {
+                          type: "integer",
+                          minimum: 1,
+                          maximum: 9007199254740991,
+                          title: "Maximum clusters",
+                          description: "The largest number of clusters."
+                        },
+                        statementTimeoutSeconds: {
+                          type: "integer",
+                          minimum: 0,
+                          maximum: 9007199254740991,
+                          title: "Statement timeout seconds",
+                          description: "The statement timeout in seconds."
+                        }
+                      },
+                      additionalProperties: false,
+                      title: "Warehouse edit",
+                      description: "The warehouse settings the admin change writes."
+                    }
+                  },
+                  required: [
+                    "id",
+                    "edit"
+                  ],
+                  additionalProperties: false
+                }
+              ],
+              title: "Warehouse",
+              description: "A warehouse id, or a warehouse and the settings to edit."
+            },
+            params: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  name: {
+                    type: "string",
+                    pattern: "^[A-Za-z_][A-Za-z0-9_]{0,127}$",
+                    title: "Parameter name",
+                    description: "The parameter's name, as the SQL writes it after a colon."
+                  },
+                  value: {
+                    type: [
+                      "string",
+                      "number",
+                      "boolean",
+                      "null"
+                    ],
+                    title: "Parameter value",
+                    description: "The parameter's value; null is SQL NULL."
+                  },
+                  type: {
+                    type: "string",
+                    maxLength: 64,
+                    title: "Parameter type",
+                    description: "The parameter's SQL type, when Databricks needs it."
+                  }
+                },
+                required: [
+                  "name",
+                  "value"
+                ]
+              },
+              title: "Statement parameters",
+              description: "The SQL statement's named parameters."
+            },
+            catalog: {
+              type: "string",
+              maxLength: 255,
+              title: "Catalogue",
+              description: "The default catalogue for unqualified names."
+            },
+            schema: {
+              type: "string",
+              maxLength: 255,
+              title: "Schema",
+              description: "The default schema for unqualified names."
+            },
+            reason: {
+              type: "string",
+              maxLength: 2e3,
+              title: "Reason",
+              description: "Why this admin change is needed; the admin option may require it."
+            }
+          },
+          additionalProperties: false
+        },
+        output: {
+          type: "object",
+          description: "The preview's plan detail or the commit's outcome, with the action's state.",
+          properties: {
+            state: {
+              title: "State",
+              type: "string"
+            },
+            trust: {
+              title: "Trust",
+              type: "string",
+              const: "untrusted"
+            },
+            statementId: {
+              title: "Statement ID",
+              type: "string"
+            },
+            runId: {
+              title: "Run ID",
+              type: "integer"
+            },
+            rowsAffected: {
+              title: "Rows affected",
+              type: "number"
+            },
+            durationMs: {
+              title: "Duration in milliseconds",
+              type: "number"
+            },
+            next: {
+              title: "Next step",
+              type: "string"
+            }
+          },
+          required: [
+            "state",
+            "trust"
+          ],
+          additionalProperties: true
+        }
+      },
+      {
+        id: "databricks.export",
+        effect: "irreversible",
+        preview: "plan_export",
+        commit: "export",
+        input: {
+          type: "object",
+          properties: {
+            sql: {
+              type: "string",
+              minLength: 1,
+              maxLength: 1048576,
+              title: "SQL",
+              description: "The change's SQL text. A plan previews it and sends no statement."
+            },
+            job: {
+              type: "object",
+              properties: {
+                jobId: {
+                  type: "integer",
+                  minimum: -9007199254740991,
+                  maximum: 9007199254740991,
+                  title: "Job ID",
+                  description: "The numeric job id."
+                },
+                params: {
+                  type: "object",
+                  propertyNames: {
+                    type: "string"
+                  },
+                  additionalProperties: {
+                    type: "string"
+                  },
+                  title: "Job parameters",
+                  description: "The job's named parameters."
+                }
+              },
+              required: [
+                "jobId"
+              ],
+              additionalProperties: false,
+              title: "Job",
+              description: "Run one existing job with these parameters."
+            },
+            notebook: {
+              type: "object",
+              properties: {
+                path: {
+                  type: "string",
+                  minLength: 1,
+                  maxLength: 4096,
+                  title: "Notebook path",
+                  description: "The notebook's workspace path."
+                },
+                params: {
+                  type: "object",
+                  propertyNames: {
+                    type: "string"
+                  },
+                  additionalProperties: {
+                    type: "string"
+                  },
+                  title: "Notebook parameters",
+                  description: "The notebook's named parameters."
+                }
+              },
+              required: [
+                "path"
+              ],
+              additionalProperties: false,
+              title: "Notebook",
+              description: "Run one notebook once on serverless compute."
+            },
+            warehouse: {
+              anyOf: [
+                {
+                  type: "string",
+                  minLength: 1,
+                  maxLength: 64,
+                  pattern: "^[A-Za-z0-9-]+$"
+                },
+                {
+                  type: "object",
+                  properties: {
+                    id: {
+                      type: "string",
+                      minLength: 1,
+                      maxLength: 64,
+                      pattern: "^[A-Za-z0-9-]+$",
+                      title: "Warehouse ID",
+                      description: "The warehouse id."
+                    },
+                    edit: {
+                      type: "object",
+                      properties: {
+                        size: {
+                          type: "string",
+                          enum: [
+                            "2X-Small",
+                            "X-Small",
+                            "Small",
+                            "Medium",
+                            "Large",
+                            "X-Large",
+                            "2X-Large",
+                            "3X-Large",
+                            "4X-Large"
+                          ],
+                          title: "Size",
+                          description: "The warehouse size."
+                        },
+                        autoStopMinutes: {
+                          type: "integer",
+                          minimum: 0,
+                          maximum: 10080,
+                          title: "Auto-stop minutes",
+                          description: "Minutes of inactivity before the warehouse stops."
+                        },
+                        minClusters: {
+                          type: "integer",
+                          minimum: 1,
+                          maximum: 9007199254740991,
+                          title: "Minimum clusters",
+                          description: "The smallest number of clusters."
+                        },
+                        maxClusters: {
+                          type: "integer",
+                          minimum: 1,
+                          maximum: 9007199254740991,
+                          title: "Maximum clusters",
+                          description: "The largest number of clusters."
+                        },
+                        statementTimeoutSeconds: {
+                          type: "integer",
+                          minimum: 0,
+                          maximum: 9007199254740991,
+                          title: "Statement timeout seconds",
+                          description: "The statement timeout in seconds."
+                        }
+                      },
+                      additionalProperties: false,
+                      title: "Warehouse edit",
+                      description: "The warehouse settings the admin change writes."
+                    }
+                  },
+                  required: [
+                    "id",
+                    "edit"
+                  ],
+                  additionalProperties: false
+                }
+              ],
+              title: "Warehouse",
+              description: "A warehouse id, or a warehouse and the settings to edit."
+            },
+            params: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  name: {
+                    type: "string",
+                    pattern: "^[A-Za-z_][A-Za-z0-9_]{0,127}$",
+                    title: "Parameter name",
+                    description: "The parameter's name, as the SQL writes it after a colon."
+                  },
+                  value: {
+                    type: [
+                      "string",
+                      "number",
+                      "boolean",
+                      "null"
+                    ],
+                    title: "Parameter value",
+                    description: "The parameter's value; null is SQL NULL."
+                  },
+                  type: {
+                    type: "string",
+                    maxLength: 64,
+                    title: "Parameter type",
+                    description: "The parameter's SQL type, when Databricks needs it."
+                  }
+                },
+                required: [
+                  "name",
+                  "value"
+                ]
+              },
+              title: "Statement parameters",
+              description: "The SQL statement's named parameters."
+            },
+            catalog: {
+              type: "string",
+              maxLength: 255,
+              title: "Catalogue",
+              description: "The default catalogue for unqualified names."
+            },
+            schema: {
+              type: "string",
+              maxLength: 255,
+              title: "Schema",
+              description: "The default schema for unqualified names."
+            },
+            reason: {
+              type: "string",
+              maxLength: 2e3,
+              title: "Reason",
+              description: "Why this admin change is needed; the admin option may require it."
+            }
+          },
+          additionalProperties: false
+        },
+        output: {
+          type: "object",
+          description: "The preview's plan detail or the commit's outcome, with the action's state.",
+          properties: {
+            state: {
+              title: "State",
+              type: "string"
+            },
+            trust: {
+              title: "Trust",
+              type: "string",
+              const: "untrusted"
+            },
+            statementId: {
+              title: "Statement ID",
+              type: "string"
+            },
+            runId: {
+              title: "Run ID",
+              type: "integer"
+            },
+            rowsAffected: {
+              title: "Rows affected",
+              type: "number"
+            },
+            durationMs: {
+              title: "Duration in milliseconds",
+              type: "number"
+            },
+            next: {
+              title: "Next step",
+              type: "string"
+            }
+          },
+          required: [
+            "state",
+            "trust"
+          ],
+          additionalProperties: true
+        }
+      },
+      {
+        id: "databricks.run",
+        effect: "irreversible",
+        preview: "plan_run",
+        commit: "run",
+        input: {
+          type: "object",
+          properties: {
+            sql: {
+              type: "string",
+              minLength: 1,
+              maxLength: 1048576,
+              title: "SQL",
+              description: "The change's SQL text. A plan previews it and sends no statement."
+            },
+            job: {
+              type: "object",
+              properties: {
+                jobId: {
+                  type: "integer",
+                  minimum: -9007199254740991,
+                  maximum: 9007199254740991,
+                  title: "Job ID",
+                  description: "The numeric job id."
+                },
+                params: {
+                  type: "object",
+                  propertyNames: {
+                    type: "string"
+                  },
+                  additionalProperties: {
+                    type: "string"
+                  },
+                  title: "Job parameters",
+                  description: "The job's named parameters."
+                }
+              },
+              required: [
+                "jobId"
+              ],
+              additionalProperties: false,
+              title: "Job",
+              description: "Run one existing job with these parameters."
+            },
+            notebook: {
+              type: "object",
+              properties: {
+                path: {
+                  type: "string",
+                  minLength: 1,
+                  maxLength: 4096,
+                  title: "Notebook path",
+                  description: "The notebook's workspace path."
+                },
+                params: {
+                  type: "object",
+                  propertyNames: {
+                    type: "string"
+                  },
+                  additionalProperties: {
+                    type: "string"
+                  },
+                  title: "Notebook parameters",
+                  description: "The notebook's named parameters."
+                }
+              },
+              required: [
+                "path"
+              ],
+              additionalProperties: false,
+              title: "Notebook",
+              description: "Run one notebook once on serverless compute."
+            },
+            warehouse: {
+              anyOf: [
+                {
+                  type: "string",
+                  minLength: 1,
+                  maxLength: 64,
+                  pattern: "^[A-Za-z0-9-]+$"
+                },
+                {
+                  type: "object",
+                  properties: {
+                    id: {
+                      type: "string",
+                      minLength: 1,
+                      maxLength: 64,
+                      pattern: "^[A-Za-z0-9-]+$",
+                      title: "Warehouse ID",
+                      description: "The warehouse id."
+                    },
+                    edit: {
+                      type: "object",
+                      properties: {
+                        size: {
+                          type: "string",
+                          enum: [
+                            "2X-Small",
+                            "X-Small",
+                            "Small",
+                            "Medium",
+                            "Large",
+                            "X-Large",
+                            "2X-Large",
+                            "3X-Large",
+                            "4X-Large"
+                          ],
+                          title: "Size",
+                          description: "The warehouse size."
+                        },
+                        autoStopMinutes: {
+                          type: "integer",
+                          minimum: 0,
+                          maximum: 10080,
+                          title: "Auto-stop minutes",
+                          description: "Minutes of inactivity before the warehouse stops."
+                        },
+                        minClusters: {
+                          type: "integer",
+                          minimum: 1,
+                          maximum: 9007199254740991,
+                          title: "Minimum clusters",
+                          description: "The smallest number of clusters."
+                        },
+                        maxClusters: {
+                          type: "integer",
+                          minimum: 1,
+                          maximum: 9007199254740991,
+                          title: "Maximum clusters",
+                          description: "The largest number of clusters."
+                        },
+                        statementTimeoutSeconds: {
+                          type: "integer",
+                          minimum: 0,
+                          maximum: 9007199254740991,
+                          title: "Statement timeout seconds",
+                          description: "The statement timeout in seconds."
+                        }
+                      },
+                      additionalProperties: false,
+                      title: "Warehouse edit",
+                      description: "The warehouse settings the admin change writes."
+                    }
+                  },
+                  required: [
+                    "id",
+                    "edit"
+                  ],
+                  additionalProperties: false
+                }
+              ],
+              title: "Warehouse",
+              description: "A warehouse id, or a warehouse and the settings to edit."
+            },
+            params: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  name: {
+                    type: "string",
+                    pattern: "^[A-Za-z_][A-Za-z0-9_]{0,127}$",
+                    title: "Parameter name",
+                    description: "The parameter's name, as the SQL writes it after a colon."
+                  },
+                  value: {
+                    type: [
+                      "string",
+                      "number",
+                      "boolean",
+                      "null"
+                    ],
+                    title: "Parameter value",
+                    description: "The parameter's value; null is SQL NULL."
+                  },
+                  type: {
+                    type: "string",
+                    maxLength: 64,
+                    title: "Parameter type",
+                    description: "The parameter's SQL type, when Databricks needs it."
+                  }
+                },
+                required: [
+                  "name",
+                  "value"
+                ]
+              },
+              title: "Statement parameters",
+              description: "The SQL statement's named parameters."
+            },
+            catalog: {
+              type: "string",
+              maxLength: 255,
+              title: "Catalogue",
+              description: "The default catalogue for unqualified names."
+            },
+            schema: {
+              type: "string",
+              maxLength: 255,
+              title: "Schema",
+              description: "The default schema for unqualified names."
+            },
+            reason: {
+              type: "string",
+              maxLength: 2e3,
+              title: "Reason",
+              description: "Why this admin change is needed; the admin option may require it."
+            }
+          },
+          additionalProperties: false
+        },
+        output: {
+          type: "object",
+          description: "The preview's plan detail or the commit's outcome, with the action's state.",
+          properties: {
+            state: {
+              title: "State",
+              type: "string"
+            },
+            trust: {
+              title: "Trust",
+              type: "string",
+              const: "untrusted"
+            },
+            statementId: {
+              title: "Statement ID",
+              type: "string"
+            },
+            runId: {
+              title: "Run ID",
+              type: "integer"
+            },
+            rowsAffected: {
+              title: "Rows affected",
+              type: "number"
+            },
+            durationMs: {
+              title: "Duration in milliseconds",
+              type: "number"
+            },
+            next: {
+              title: "Next step",
+              type: "string"
+            }
+          },
+          required: [
+            "state",
+            "trust"
+          ],
+          additionalProperties: true
+        }
+      },
+      {
+        id: "databricks.admin",
+        effect: "irreversible",
+        preview: "plan_admin",
+        commit: "admin",
+        input: {
+          type: "object",
+          properties: {
+            sql: {
+              type: "string",
+              minLength: 1,
+              maxLength: 1048576,
+              title: "SQL",
+              description: "The change's SQL text. A plan previews it and sends no statement."
+            },
+            job: {
+              type: "object",
+              properties: {
+                jobId: {
+                  type: "integer",
+                  minimum: -9007199254740991,
+                  maximum: 9007199254740991,
+                  title: "Job ID",
+                  description: "The numeric job id."
+                },
+                params: {
+                  type: "object",
+                  propertyNames: {
+                    type: "string"
+                  },
+                  additionalProperties: {
+                    type: "string"
+                  },
+                  title: "Job parameters",
+                  description: "The job's named parameters."
+                }
+              },
+              required: [
+                "jobId"
+              ],
+              additionalProperties: false,
+              title: "Job",
+              description: "Run one existing job with these parameters."
+            },
+            notebook: {
+              type: "object",
+              properties: {
+                path: {
+                  type: "string",
+                  minLength: 1,
+                  maxLength: 4096,
+                  title: "Notebook path",
+                  description: "The notebook's workspace path."
+                },
+                params: {
+                  type: "object",
+                  propertyNames: {
+                    type: "string"
+                  },
+                  additionalProperties: {
+                    type: "string"
+                  },
+                  title: "Notebook parameters",
+                  description: "The notebook's named parameters."
+                }
+              },
+              required: [
+                "path"
+              ],
+              additionalProperties: false,
+              title: "Notebook",
+              description: "Run one notebook once on serverless compute."
+            },
+            warehouse: {
+              anyOf: [
+                {
+                  type: "string",
+                  minLength: 1,
+                  maxLength: 64,
+                  pattern: "^[A-Za-z0-9-]+$"
+                },
+                {
+                  type: "object",
+                  properties: {
+                    id: {
+                      type: "string",
+                      minLength: 1,
+                      maxLength: 64,
+                      pattern: "^[A-Za-z0-9-]+$",
+                      title: "Warehouse ID",
+                      description: "The warehouse id."
+                    },
+                    edit: {
+                      type: "object",
+                      properties: {
+                        size: {
+                          type: "string",
+                          enum: [
+                            "2X-Small",
+                            "X-Small",
+                            "Small",
+                            "Medium",
+                            "Large",
+                            "X-Large",
+                            "2X-Large",
+                            "3X-Large",
+                            "4X-Large"
+                          ],
+                          title: "Size",
+                          description: "The warehouse size."
+                        },
+                        autoStopMinutes: {
+                          type: "integer",
+                          minimum: 0,
+                          maximum: 10080,
+                          title: "Auto-stop minutes",
+                          description: "Minutes of inactivity before the warehouse stops."
+                        },
+                        minClusters: {
+                          type: "integer",
+                          minimum: 1,
+                          maximum: 9007199254740991,
+                          title: "Minimum clusters",
+                          description: "The smallest number of clusters."
+                        },
+                        maxClusters: {
+                          type: "integer",
+                          minimum: 1,
+                          maximum: 9007199254740991,
+                          title: "Maximum clusters",
+                          description: "The largest number of clusters."
+                        },
+                        statementTimeoutSeconds: {
+                          type: "integer",
+                          minimum: 0,
+                          maximum: 9007199254740991,
+                          title: "Statement timeout seconds",
+                          description: "The statement timeout in seconds."
+                        }
+                      },
+                      additionalProperties: false,
+                      title: "Warehouse edit",
+                      description: "The warehouse settings the admin change writes."
+                    }
+                  },
+                  required: [
+                    "id",
+                    "edit"
+                  ],
+                  additionalProperties: false
+                }
+              ],
+              title: "Warehouse",
+              description: "A warehouse id, or a warehouse and the settings to edit."
+            },
+            params: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  name: {
+                    type: "string",
+                    pattern: "^[A-Za-z_][A-Za-z0-9_]{0,127}$",
+                    title: "Parameter name",
+                    description: "The parameter's name, as the SQL writes it after a colon."
+                  },
+                  value: {
+                    type: [
+                      "string",
+                      "number",
+                      "boolean",
+                      "null"
+                    ],
+                    title: "Parameter value",
+                    description: "The parameter's value; null is SQL NULL."
+                  },
+                  type: {
+                    type: "string",
+                    maxLength: 64,
+                    title: "Parameter type",
+                    description: "The parameter's SQL type, when Databricks needs it."
+                  }
+                },
+                required: [
+                  "name",
+                  "value"
+                ]
+              },
+              title: "Statement parameters",
+              description: "The SQL statement's named parameters."
+            },
+            catalog: {
+              type: "string",
+              maxLength: 255,
+              title: "Catalogue",
+              description: "The default catalogue for unqualified names."
+            },
+            schema: {
+              type: "string",
+              maxLength: 255,
+              title: "Schema",
+              description: "The default schema for unqualified names."
+            },
+            reason: {
+              type: "string",
+              maxLength: 2e3,
+              title: "Reason",
+              description: "Why this admin change is needed; the admin option may require it."
+            }
+          },
+          additionalProperties: false
+        },
+        output: {
+          type: "object",
+          description: "The preview's plan detail or the commit's outcome, with the action's state.",
+          properties: {
+            state: {
+              title: "State",
+              type: "string"
+            },
+            trust: {
+              title: "Trust",
+              type: "string",
+              const: "untrusted"
+            },
+            statementId: {
+              title: "Statement ID",
+              type: "string"
+            },
+            runId: {
+              title: "Run ID",
+              type: "integer"
+            },
+            rowsAffected: {
+              title: "Rows affected",
+              type: "number"
+            },
+            durationMs: {
+              title: "Duration in milliseconds",
+              type: "number"
+            },
+            next: {
+              title: "Next step",
+              type: "string"
+            }
+          },
+          required: [
+            "state",
+            "trust"
+          ],
+          additionalProperties: true
+        }
+      }
+    ],
     events: {
       changed: {}
     }
@@ -29449,6 +30969,72 @@ var package_default = {
 var manifest = package_default.capabilities;
 var version3 = package_default.version;
 var packageName = package_default.name;
+
+// src/grant.ts
+import { createPublicKey as createPublicKey2 } from "node:crypto";
+var PREFIX = "grant:jti:";
+var KID2 = /^[A-Za-z0-9._:-]{1,64}$/u;
+var PRIVATE_PEM2 = /-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----/u;
+var record4 = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
+function publicKeyOf(value) {
+  if (typeof value === "string") {
+    if (PRIVATE_PEM2.test(value)) return void 0;
+    try {
+      const key = createPublicKey2(value);
+      return key.type === "public" && key.asymmetricKeyType === "ed25519" ? key : void 0;
+    } catch {
+      return void 0;
+    }
+  }
+  if (record4(value) && value["kty"] === "OKP" && value["crv"] === "Ed25519" && typeof value["x"] === "string" && value["d"] === void 0) {
+    try {
+      const key = createPublicKey2({ key: { kty: "OKP", crv: "Ed25519", x: value["x"] }, format: "jwk" });
+      return key.type === "public" && key.asymmetricKeyType === "ed25519" ? key : void 0;
+    } catch {
+      return void 0;
+    }
+  }
+  return void 0;
+}
+function keysOf(value) {
+  if (!record4(value) || typeof value["kid"] !== "string" || !KID2.test(value["kid"])) return void 0;
+  const key = value["jwk"] !== void 0 ? publicKeyOf(value["jwk"]) : publicKeyOf(value["publicKey"]);
+  if (key === void 0) return void 0;
+  const revoked = Array.isArray(value["revoked"]) && value["revoked"].every((item2) => typeof item2 === "string") ? [...value["revoked"]] : void 0;
+  return { keys: { [value["kid"]]: key }, ...revoked === void 0 ? {} : { revoked } };
+}
+function hostKeys() {
+  const globals = globalThis;
+  return keysOf(globals[/* @__PURE__ */ Symbol.for("metal.action-key")] ?? globals[/* @__PURE__ */ Symbol.for("opencode.action-key")]);
+}
+function createGrantStore(storage) {
+  const inFlight = /* @__PURE__ */ new Set();
+  return {
+    async consume(claims) {
+      if (storage === void 0) throw new Error("GRANT_STORE_UNAVAILABLE: host storage is not available for action grant tracking.");
+      const key = `${PREFIX}${claims.jti}`;
+      if (inFlight.has(key)) return false;
+      inFlight.add(key);
+      try {
+        if (await storage.get(key) !== void 0) return false;
+        await storage.set(key, { act: claims.act, digest: claims.digest, exp: claims.exp, cfm: claims.cfm === true });
+        return true;
+      } finally {
+        inFlight.delete(key);
+      }
+    }
+  };
+}
+function grantWiringFor(context, audience, now) {
+  const keys = hostKeys();
+  if (keys === void 0) return void 0;
+  return {
+    keys,
+    audience,
+    store: createGrantStore(context.storage),
+    ...now === void 0 ? {} : { now }
+  };
+}
 
 // src/provider/cost.ts
 var DBU_PER_HOUR = {
@@ -29518,7 +31104,7 @@ var OptionsSchema = strictObject2({
   admin: strictObject2({ enabled: boolean4().default(true), requireReason: boolean4().default(true) }).default({ enabled: true, requireReason: true }),
   allowUntestedHost: boolean4().default(false)
 });
-var EXAMPLE = `"plugins": [{ "package": "github:we-the-rebel-alliance/databricks-plugin#v0.0.2", "options": { "access": "ask-changes" } }]`;
+var EXAMPLE = `"plugins": [{ "package": "github:we-the-rebel-alliance/databricks-plugin#v0.0.0", "options": { "access": "ask-changes" } }]`;
 function bytesOf(value) {
   if (typeof value === "number") return value;
   const match = /^(\d+)(KiB|MiB|GiB)?$/u.exec(value);
@@ -29971,28 +31557,28 @@ function toChunkAnswer(body) {
 }
 var isTerminal = (state) => TERMINAL_STATES.includes(state);
 function toHistoryQuery(item2) {
-  const record6 = item2 ?? {};
-  const metrics = record6.metrics ?? {};
-  const tags = Array.isArray(record6.query_tags) ? Object.fromEntries(
-    record6.query_tags.filter((tag) => typeof tag.key === "string" && tag.key !== "").map((tag) => [tag.key, typeof tag.value === "string" ? tag.value : ""])
+  const record7 = item2 ?? {};
+  const metrics = record7.metrics ?? {};
+  const tags = Array.isArray(record7.query_tags) ? Object.fromEntries(
+    record7.query_tags.filter((tag) => typeof tag.key === "string" && tag.key !== "").map((tag) => [tag.key, typeof tag.value === "string" ? tag.value : ""])
   ) : void 0;
   return {
-    queryId: text5(record6.query_id),
-    status: historyStatus(record6.status, record6.is_final),
-    ...text5(record6.statement_type) ? { statementType: text5(record6.statement_type) } : {},
-    ...text5(record6.warehouse_id) ? { warehouseId: text5(record6.warehouse_id) } : {},
-    ...count(record6.user_id) !== void 0 ? { userId: count(record6.user_id) } : {},
-    ...count(record6.executed_as_user_id) !== void 0 ? { executedAsUserId: count(record6.executed_as_user_id) } : {},
-    queryStartTimeMs: count(record6.query_start_time_ms) ?? 0,
-    ...count(record6.query_end_time_ms) !== void 0 ? { queryEndTimeMs: count(record6.query_end_time_ms) } : {},
-    ...count(record6.duration) !== void 0 ? { durationMs: count(record6.duration) } : {},
-    ...count(record6.rows_produced) !== void 0 ? { rowsProduced: count(record6.rows_produced) } : {},
+    queryId: text5(record7.query_id),
+    status: historyStatus(record7.status, record7.is_final),
+    ...text5(record7.statement_type) ? { statementType: text5(record7.statement_type) } : {},
+    ...text5(record7.warehouse_id) ? { warehouseId: text5(record7.warehouse_id) } : {},
+    ...count(record7.user_id) !== void 0 ? { userId: count(record7.user_id) } : {},
+    ...count(record7.executed_as_user_id) !== void 0 ? { executedAsUserId: count(record7.executed_as_user_id) } : {},
+    queryStartTimeMs: count(record7.query_start_time_ms) ?? 0,
+    ...count(record7.query_end_time_ms) !== void 0 ? { queryEndTimeMs: count(record7.query_end_time_ms) } : {},
+    ...count(record7.duration) !== void 0 ? { durationMs: count(record7.duration) } : {},
+    ...count(record7.rows_produced) !== void 0 ? { rowsProduced: count(record7.rows_produced) } : {},
     ...count(metrics.read_bytes) !== void 0 ? { readBytes: count(metrics.read_bytes) } : {},
     ...tags && Object.keys(tags).length > 0 ? { queryTags: tags } : {},
-    ...text5(record6.query_text) ? { queryText: text5(record6.query_text) } : {},
-    ...record6.is_final === true || record6.is_final === false ? { isFinal: record6.is_final } : {},
+    ...text5(record7.query_text) ? { queryText: text5(record7.query_text) } : {},
+    ...record7.is_final === true || record7.is_final === false ? { isFinal: record7.is_final } : {},
     ...metrics.result_from_cache === true || metrics.result_from_cache === false ? { resultFromCache: metrics.result_from_cache } : {},
-    ...text5(record6.cache_query_id) ? { cacheQueryId: text5(record6.cache_query_id) } : {}
+    ...text5(record7.cache_query_id) ? { cacheQueryId: text5(record7.cache_query_id) } : {}
   };
 }
 function historyStatus(raw, isFinal) {
@@ -30088,11 +31674,11 @@ var Cancelled = class extends DatabricksError {
 var cancelled = (sent) => new Cancelled(sent);
 function providerErrorOf(body, token) {
   if (!body || typeof body !== "object") return void 0;
-  const record6 = body;
-  const nested = typeof record6.error === "object" && record6.error ? record6.error : void 0;
-  const code = [record6.error_code, record6.errorCode, nested?.error_code].find((value) => typeof value === "string");
-  const message2 = [record6.message, nested?.message, record6.error_description].find((value) => typeof value === "string");
-  const sqlState = [record6.sql_state, record6.sqlState].find((value) => typeof value === "string");
+  const record7 = body;
+  const nested = typeof record7.error === "object" && record7.error ? record7.error : void 0;
+  const code = [record7.error_code, record7.errorCode, nested?.error_code].find((value) => typeof value === "string");
+  const message2 = [record7.message, nested?.message, record7.error_description].find((value) => typeof value === "string");
+  const sqlState = [record7.sql_state, record7.sqlState].find((value) => typeof value === "string");
   if (!code && !message2 && !sqlState) return void 0;
   const clean2 = (text9) => redact(withoutSecret(text9, token?.accessToken)).slice(0, 500);
   return {
@@ -30342,12 +31928,12 @@ var Statements = class _Statements {
       idempotent: true,
       signal
     });
-    const record6 = page.body;
+    const record7 = page.body;
     const callTag = request.queryTags.oc_call;
     const cutoff = checkpoint.startedAt - RECOVERY_SKEW_MS;
     const identity = await this.currentUserId(request.account, signal);
     const mine = (item2) => identity === void 0 || item2.userId === identity || item2.executedAsUserId === identity || item2.userId === void 0 && item2.executedAsUserId === void 0;
-    const matches2 = (record6?.res ?? []).map((item2) => toHistoryQuery(item2)).filter((item2) => item2.warehouseId === void 0 || item2.warehouseId === request.warehouseId).filter((item2) => item2.queryStartTimeMs >= cutoff).filter((item2) => callTag !== void 0 && item2.queryTags?.oc_call === callTag || item2.queryTags?.oc_call === void 0 && item2.queryText === request.statement && mine(item2));
+    const matches2 = (record7?.res ?? []).map((item2) => toHistoryQuery(item2)).filter((item2) => item2.warehouseId === void 0 || item2.warehouseId === request.warehouseId).filter((item2) => item2.queryStartTimeMs >= cutoff).filter((item2) => callTag !== void 0 && item2.queryTags?.oc_call === callTag || item2.queryTags?.oc_call === void 0 && item2.queryText === request.statement && mine(item2));
     const found = matches2.sort((a, b) => b.queryStartTimeMs - a.queryStartTimeMs)[0];
     return found ? { statementId: found.queryId } : void 0;
   }
@@ -30538,10 +32124,10 @@ var WAREHOUSE_STATES = ["STARTING", "RUNNING", "STOPPING", "STOPPED", "DELETING"
 var text6 = (value) => typeof value === "string" ? value : typeof value === "number" ? String(value) : "";
 var maybeText = (value) => typeof value === "string" && value !== "" ? value : void 0;
 var count2 = (value) => typeof value === "number" && Number.isFinite(value) ? value : void 0;
-var record4 = (value) => value && typeof value === "object" ? value : {};
+var record5 = (value) => value && typeof value === "object" ? value : {};
 var list2 = (value) => Array.isArray(value) ? value : [];
 function toWarehouse(value) {
-  const item2 = record4(value);
+  const item2 = record5(value);
   const state = text6(item2.state).toUpperCase();
   const type = text6(item2.warehouse_type).toUpperCase();
   const numClusters = count2(item2.num_clusters);
@@ -30561,11 +32147,11 @@ function toWarehouse(value) {
   };
 }
 function toDependency(value) {
-  const item2 = record4(value);
-  const table3 = record4(item2.table);
-  const fn = record4(item2.function);
-  const connection = record4(item2.connection);
-  const credential = record4(item2.credential);
+  const item2 = record5(value);
+  const table3 = record5(item2.table);
+  const fn = record5(item2.function);
+  const connection = record5(item2.connection);
+  const credential = record5(item2.credential);
   if (text6(table3.table_full_name)) return { kind: "table", name: text6(table3.table_full_name) };
   if (text6(fn.function_full_name)) return { kind: "function", name: text6(fn.function_full_name) };
   if (text6(connection.connection_name)) return { kind: "connection", name: text6(connection.connection_name) };
@@ -30573,10 +32159,10 @@ function toDependency(value) {
   return void 0;
 }
 function toTable(value) {
-  const item2 = record4(value);
-  const partitionColumns = list2(item2.columns).map((entry) => record4(entry)).filter((column) => count2(column.partition_index) !== void 0).sort((a, b) => (count2(a.partition_index) ?? 0) - (count2(b.partition_index) ?? 0)).map((column) => text6(column.name));
-  const dependencies = item2.view_dependencies === void 0 ? void 0 : list2(record4(item2.view_dependencies).dependencies).map(toDependency).filter((entry) => entry !== void 0);
-  const rowFilter = maybeText(record4(item2.row_filter).function_name);
+  const item2 = record5(value);
+  const partitionColumns = list2(item2.columns).map((entry) => record5(entry)).filter((column) => count2(column.partition_index) !== void 0).sort((a, b) => (count2(a.partition_index) ?? 0) - (count2(b.partition_index) ?? 0)).map((column) => text6(column.name));
+  const dependencies = item2.view_dependencies === void 0 ? void 0 : list2(record5(item2.view_dependencies).dependencies).map(toDependency).filter((entry) => entry !== void 0);
+  const rowFilter = maybeText(record5(item2.row_filter).function_name);
   const updatedAt = count2(item2.updated_at);
   return {
     fullName: text6(item2.full_name),
@@ -30585,8 +32171,8 @@ function toTable(value) {
     ...maybeText(item2.comment) ? { comment: maybeText(item2.comment) } : {},
     ...maybeText(item2.owner) ? { owner: maybeText(item2.owner) } : {},
     columns: list2(item2.columns).map((value2) => {
-      const column = record4(value2);
-      const mask = maybeText(record4(column.mask).function_name);
+      const column = record5(value2);
+      const mask = maybeText(record5(column.mask).function_name);
       return {
         name: text6(column.name),
         typeText: text6(column.type_text),
@@ -30603,8 +32189,8 @@ function toTable(value) {
   };
 }
 function toFunction(value) {
-  const item2 = record4(value);
-  const dependencies = item2.routine_dependencies === void 0 ? void 0 : list2(record4(item2.routine_dependencies).dependencies).map(toDependency).filter((entry) => entry !== void 0);
+  const item2 = record5(value);
+  const dependencies = item2.routine_dependencies === void 0 ? void 0 : list2(record5(item2.routine_dependencies).dependencies).map(toDependency).filter((entry) => entry !== void 0);
   return {
     fullName: text6(item2.full_name),
     routineBody: text6(item2.routine_body).toUpperCase() === "EXTERNAL" ? "EXTERNAL" : "SQL",
@@ -30616,8 +32202,8 @@ function toFunction(value) {
   };
 }
 function toRun(value) {
-  const item2 = record4(value);
-  const state = record4(item2.state);
+  const item2 = record5(value);
+  const state = record5(item2.state);
   const start2 = count2(item2.start_time);
   const end = count2(item2.end_time);
   return {
@@ -30638,7 +32224,7 @@ function toRun(value) {
 function clusterCompute(cluster) {
   const nodeTypeId = maybeText(cluster.node_type_id);
   const numWorkers = count2(cluster.num_workers);
-  const autoscale = record4(cluster.autoscale);
+  const autoscale = record5(cluster.autoscale);
   const min = count2(autoscale.min_workers);
   const max = count2(autoscale.max_workers);
   if (nodeTypeId === void 0 && numWorkers === void 0 && !(min !== void 0 && max !== void 0)) return void 0;
@@ -30646,7 +32232,7 @@ function clusterCompute(cluster) {
 }
 function taskWarehouse(task) {
   for (const key of ["sql_task", "dbt_task", "notebook_task"]) {
-    const warehouse = maybeText(record4(task[key]).warehouse_id);
+    const warehouse = maybeText(record5(task[key]).warehouse_id);
     if (warehouse) return warehouse;
   }
   return void 0;
@@ -30672,7 +32258,7 @@ var TASK_TYPES = /* @__PURE__ */ new Set([
 ]);
 var SERVERLESS_TASK_TYPES = /* @__PURE__ */ new Set(["notebook_task", "spark_python_task", "python_wheel_task", "spark_jar_task", "spark_submit_task", "dbt_task"]);
 function toJobCompute(value, jobSettings = {}) {
-  const task = record4(value);
+  const task = record5(value);
   const typeFields = Object.keys(task).filter((key2) => key2.endsWith("_task"));
   const unknownType = typeFields.find((key2) => !TASK_TYPES.has(key2));
   if (unknownType !== void 0) return { kind: "unknown", reason: `its task type ${unknownType} is not one this version knows` };
@@ -30681,26 +32267,26 @@ function toJobCompute(value, jobSettings = {}) {
   const type = typeFields[0];
   if (type === "condition_task") return { kind: "none", what: "a condition task needs no compute" };
   if (type === "run_job_task") {
-    const jobId = count2(record4(task.run_job_task).job_id);
+    const jobId = count2(record5(task.run_job_task).job_id);
     return jobId === void 0 ? { kind: "unknown", reason: "its run_job_task names no job" } : { kind: "job", jobId };
   }
   if (type === "pipeline_task") {
-    const pipelineId = maybeText(record4(task.pipeline_task).pipeline_id);
+    const pipelineId = maybeText(record5(task.pipeline_task).pipeline_id);
     return { kind: "pipeline", ...pipelineId ? { pipelineId } : {} };
   }
   if (type === "for_each_task") {
-    const inner = record4(task.for_each_task).task;
+    const inner = record5(task.for_each_task).task;
     if (inner === void 0) return { kind: "unknown", reason: "its for_each_task names no inner task" };
     return { kind: "for-each", compute: toJobCompute(inner, jobSettings) };
   }
   const existing = maybeText(task.existing_cluster_id);
   if (existing) return { kind: "existing", clusterId: existing };
-  const inline = clusterCompute(record4(task.new_cluster));
+  const inline = clusterCompute(record5(task.new_cluster));
   if (inline) return { kind: "job-cluster", ...inline };
   const key = maybeText(task.job_cluster_key);
   if (key) {
-    const shared = list2(record4(jobSettings).job_clusters).map(record4).find((cluster) => maybeText(cluster.job_cluster_key) === key);
-    const sharedCompute = shared === void 0 ? void 0 : clusterCompute(record4(shared.new_cluster));
+    const shared = list2(record5(jobSettings).job_clusters).map(record5).find((cluster) => maybeText(cluster.job_cluster_key) === key);
+    const sharedCompute = shared === void 0 ? void 0 : clusterCompute(record5(shared.new_cluster));
     if (sharedCompute) return { kind: "job-cluster", jobClusterKey: key, ...sharedCompute };
     return { kind: "unknown", reason: `its job cluster ${key} is not in the job's settings` };
   }
@@ -30712,8 +32298,8 @@ function toJobCompute(value, jobSettings = {}) {
   return { kind: "unknown", reason: `its ${type.replace(/_task$/u, "")} task does not document the compute it uses` };
 }
 function toJobInfo(value) {
-  const job = record4(value);
-  const settings = record4(job.settings);
+  const job = record5(value);
+  const settings = record5(job.settings);
   const timeout = count2(settings.timeout_seconds);
   return {
     jobId: count2(job.job_id) ?? 0,
@@ -30721,7 +32307,7 @@ function toJobInfo(value) {
     ...maybeText(job.creator_user_name) ? { creatorUserName: maybeText(job.creator_user_name) } : {},
     ...maybeText(job.run_as_user_name) ? { runAsUserName: maybeText(job.run_as_user_name) } : {},
     ...timeout !== void 0 ? { timeoutSeconds: timeout } : {},
-    tasks: list2(settings.tasks).map(record4).map((task) => {
+    tasks: list2(settings.tasks).map(record5).map((task) => {
       const taskTimeout = count2(task.timeout_seconds);
       return { taskKey: text6(task.task_key), compute: toJobCompute(task, settings), ...taskTimeout !== void 0 ? { timeoutSeconds: taskTimeout } : {} };
     })
@@ -30755,7 +32341,7 @@ function createDatabricksClient(options) {
   });
   const call = async (account, operation, method, path, input) => (await http.request({ account, operation, method, path, ...input })).body;
   const page = (body, key, map2) => {
-    const answer = record4(body);
+    const answer = record5(body);
     const next = maybeText(answer.next_page_token);
     return { items: list2(answer[key]).map(map2), ...next ? { nextPageToken: next } : {} };
   };
@@ -30781,7 +32367,7 @@ function createDatabricksClient(options) {
   };
   const port = {
     async me(account, signal) {
-      const answer = record4(await call(account, "scim.me.get", "GET", "/api/2.0/preview/scim/v2/Me", { idempotent: true, signal }));
+      const answer = record5(await call(account, "scim.me.get", "GET", "/api/2.0/preview/scim/v2/Me", { idempotent: true, signal }));
       return {
         id: text6(answer.id),
         userName: text6(answer.userName),
@@ -30789,7 +32375,7 @@ function createDatabricksClient(options) {
       };
     },
     async listWarehouses(account, signal) {
-      const answer = record4(await call(account, "sql.warehouses.list", "GET", "/api/2.0/sql/warehouses", { idempotent: true, signal }));
+      const answer = record5(await call(account, "sql.warehouses.list", "GET", "/api/2.0/sql/warehouses", { idempotent: true, signal }));
       return list2(answer.warehouses).map(toWarehouse);
     },
     async getWarehouse(account, id, signal) {
@@ -30809,7 +32395,7 @@ function createDatabricksClient(options) {
      * `NOT_FOUND` and a 403 `PERMISSION_DENIED`, as everywhere else in this client.
      */
     async editWarehouse(account, id, edit, signal) {
-      const current = record4(await call(account, "sql.warehouses.get", "GET", `/api/2.0/sql/warehouses/${encodeURIComponent(id)}`, { idempotent: true, signal }));
+      const current = record5(await call(account, "sql.warehouses.get", "GET", `/api/2.0/sql/warehouses/${encodeURIComponent(id)}`, { idempotent: true, signal }));
       const body = {};
       for (const field2 of WAREHOUSE_EDIT_FIELDS) if (current[field2] !== void 0) body[field2] = current[field2];
       if (edit.clusterSize !== void 0) body.cluster_size = edit.clusterSize;
@@ -30828,7 +32414,7 @@ function createDatabricksClient(options) {
       const pages = [];
       let pageToken;
       for (let page2 = 0; page2 < JOB_PAGES_MAX; page2++) {
-        const answer = record4(
+        const answer = record5(
           await call(account, "jobs.jobs.get", "GET", "/api/2.2/jobs/get", { query: { job_id: jobId, ...pageToken === void 0 ? {} : { pageToken } }, idempotent: true, signal })
         );
         pages.push(answer);
@@ -30839,7 +32425,7 @@ function createDatabricksClient(options) {
       }
       const first = pages[0] ?? {};
       const settings = pages.reduce((merged, page2) => {
-        const current = record4(page2.settings);
+        const current = record5(page2.settings);
         return {
           ...merged,
           ...current,
@@ -30891,7 +32477,7 @@ function createDatabricksClient(options) {
       if (filter.pageToken) query2.pageToken = filter.pageToken;
       query2.max_results = Math.min(filter.maxResults ?? 100, 1e3);
       if (filter.includeMetrics === true) query2.include_metrics = true;
-      const answer = record4(await call(account, "sql.history.queries.list", "GET", "/api/2.0/sql/history/queries", { query: query2, idempotent: true, signal }));
+      const answer = record5(await call(account, "sql.history.queries.list", "GET", "/api/2.0/sql/history/queries", { query: query2, idempotent: true, signal }));
       const next = maybeText(answer.next_page_token);
       return { items: list2(answer.res).map(toHistoryQuery), ...next ? { nextPageToken: next } : {} };
     },
@@ -30900,7 +32486,7 @@ function createDatabricksClient(options) {
       if (pageInput.pageToken) query2.pageToken = pageInput.pageToken;
       if (pageInput.maxResults !== void 0) query2.max_results = pageInput.maxResults;
       return page(await call(account, "unity-catalog.catalogs.list", "GET", "/api/2.1/unity-catalog/catalogs", { query: query2, idempotent: true, signal }), "catalogs", (value) => {
-        const item2 = record4(value);
+        const item2 = record5(value);
         return { name: text6(item2.name), ...maybeText(item2.comment) ? { comment: maybeText(item2.comment) } : {}, ...maybeText(item2.owner) ? { owner: maybeText(item2.owner) } : {} };
       });
     },
@@ -30909,7 +32495,7 @@ function createDatabricksClient(options) {
       if (pageInput.pageToken) query2.pageToken = pageInput.pageToken;
       if (pageInput.maxResults !== void 0) query2.max_results = pageInput.maxResults;
       return page(await call(account, "unity-catalog.schemas.list", "GET", "/api/2.1/unity-catalog/schemas", { query: query2, idempotent: true, signal }), "schemas", (value) => {
-        const item2 = record4(value);
+        const item2 = record5(value);
         return { name: text6(item2.name), ...maybeText(item2.comment) ? { comment: maybeText(item2.comment) } : {}, ...maybeText(item2.owner) ? { owner: maybeText(item2.owner) } : {} };
       });
     },
@@ -30918,7 +32504,7 @@ function createDatabricksClient(options) {
       if (pageInput.pageToken) query2.pageToken = pageInput.pageToken;
       if (pageInput.maxResults !== void 0) query2.max_results = pageInput.maxResults;
       return page(await call(account, "unity-catalog.tables.list", "GET", "/api/2.1/unity-catalog/tables", { query: query2, idempotent: true, signal }), "tables", (value) => {
-        const item2 = record4(value);
+        const item2 = record5(value);
         const updatedAt = count2(item2.updated_at);
         return {
           name: text6(item2.name),
@@ -30936,7 +32522,7 @@ function createDatabricksClient(options) {
       const query2 = { catalog_name: catalog2, schema_name: schema };
       if (pageInput.pageToken) query2.pageToken = pageInput.pageToken;
       return page(await call(account, "unity-catalog.functions.list", "GET", "/api/2.1/unity-catalog/functions", { query: query2, idempotent: true, signal }), "functions", (value) => {
-        const item2 = record4(value);
+        const item2 = record5(value);
         return { name: text6(item2.name), routineBody: text6(item2.routine_body).toUpperCase() === "EXTERNAL" ? "EXTERNAL" : "SQL" };
       });
     },
@@ -30954,7 +32540,7 @@ function createDatabricksClient(options) {
       const models = [];
       let pageToken;
       for (let page2 = 0; page2 < MODEL_PAGES_MAX; page2++) {
-        const answer = record4(
+        const answer = record5(
           await call(account, "unity-catalog.registered-models.list", "GET", "/api/2.1/unity-catalog/models", {
             query: { catalog_name: catalog2, schema_name: schema, max_results: MODEL_PAGE, ...pageToken === void 0 ? {} : { pageToken } },
             idempotent: true,
@@ -30962,7 +32548,7 @@ function createDatabricksClient(options) {
           })
         );
         for (const entry of list2(answer.registered_models)) {
-          const model = record4(entry);
+          const model = record5(entry);
           const name = text6(model.name);
           if (name === "") continue;
           models.push({ name, ...maybeText(model.full_name) ? { fullName: maybeText(model.full_name) } : {} });
@@ -30977,7 +32563,7 @@ function createDatabricksClient(options) {
       const query2 = { catalog_name: catalog2, schema_name: schema };
       if (pageInput.pageToken) query2.pageToken = pageInput.pageToken;
       return page(await call(account, "unity-catalog.volumes.list", "GET", "/api/2.1/unity-catalog/volumes", { query: query2, idempotent: true, signal }), "volumes", (value) => {
-        const item2 = record4(value);
+        const item2 = record5(value);
         return { name: text6(item2.name), volumeType: text6(item2.volume_type) };
       });
     },
@@ -30988,7 +32574,7 @@ function createDatabricksClient(options) {
         const query2 = {};
         if (principal) query2.principal = principal;
         if (cursor) query2.pageToken = cursor;
-        const body = record4(
+        const body = record5(
           await call(account, "unity-catalog.effective-permissions.get", "GET", `/api/2.1/unity-catalog/effective-permissions/${encodeURIComponent(securable.type.toUpperCase())}/${encodeURIComponent(securable.fullName)}`, {
             query: query2,
             idempotent: true,
@@ -30996,10 +32582,10 @@ function createDatabricksClient(options) {
           })
         );
         for (const value of list2(body.privilege_assignments)) {
-          const assignment = record4(value);
+          const assignment = record5(value);
           assignments.push({
             principal: text6(assignment.principal),
-            privileges: list2(assignment.privileges).map((entry) => text6(record4(entry).privilege)).filter((privilege) => privilege !== "")
+            privileges: list2(assignment.privileges).map((entry) => text6(record5(entry).privilege)).filter((privilege) => privilege !== "")
           });
         }
         cursor = maybeText(body.next_page_token);
@@ -31010,16 +32596,16 @@ function createDatabricksClient(options) {
       const query2 = { max_results: 1e3 };
       if (pageInput.pageToken) query2.pageToken = pageInput.pageToken;
       return page(await call(account, "unity-catalog.connections.list", "GET", "/api/2.1/unity-catalog/connections", { query: query2, idempotent: true, signal }), "connections", (value) => {
-        const item2 = record4(value);
+        const item2 = record5(value);
         return { name: text6(item2.name), ...maybeText(item2.connection_type) ? { connectionType: maybeText(item2.connection_type) } : {} };
       });
     },
     async currentMetastoreAssignment(account, signal) {
-      const item2 = record4(await call(account, "unity-catalog.current-metastore-assignment.get", "GET", "/api/2.1/unity-catalog/current-metastore-assignment", { idempotent: true, signal }));
+      const item2 = record5(await call(account, "unity-catalog.current-metastore-assignment.get", "GET", "/api/2.1/unity-catalog/current-metastore-assignment", { idempotent: true, signal }));
       return { ...maybeText(item2.default_catalog_name) ? { defaultCatalogName: maybeText(item2.default_catalog_name) } : {} };
     },
     async listTagAssignments(account, entity, signal) {
-      const body = record4(
+      const body = record5(
         await call(account, "unity-catalog.tag-assignments.list", "GET", "/api/2.1/unity-catalog/tag-assignments", {
           query: { entity_type: entity.type, entity_name: entity.fullName },
           idempotent: true,
@@ -31028,7 +32614,7 @@ function createDatabricksClient(options) {
       );
       const column = entity.type === "columns" ? entity.fullName.split(".").at(-1) : void 0;
       return list2(body.tag_assignments).map((value) => {
-        const item2 = record4(value);
+        const item2 = record5(value);
         const key = text6(item2.tag_key);
         if (key === "") return void 0;
         return { key, ...maybeText(item2.tag_value) ? { value: maybeText(item2.tag_value) } : {}, ...column ? { column } : {} };
@@ -31038,7 +32624,7 @@ function createDatabricksClient(options) {
       const query2 = { page_size: 100 };
       if (pageInput.pageToken) query2.pageToken = pageInput.pageToken;
       return oneAtATime(account, async () => page(await call(account, "sql.queries.list", "GET", "/api/2.0/sql/queries", { query: query2, idempotent: true, signal }), "results", (value) => {
-        const item2 = record4(value);
+        const item2 = record5(value);
         return {
           id: text6(item2.id),
           name: text6(item2.display_name),
@@ -31050,7 +32636,7 @@ function createDatabricksClient(options) {
     },
     getQuery(account, id, signal) {
       return oneAtATime(account, async () => {
-        const item2 = record4(await call(account, "sql.queries.get", "GET", `/api/2.0/sql/queries/${encodeURIComponent(id)}`, { idempotent: true, signal }));
+        const item2 = record5(await call(account, "sql.queries.get", "GET", `/api/2.0/sql/queries/${encodeURIComponent(id)}`, { idempotent: true, signal }));
         return {
           id: text6(item2.id),
           name: text6(item2.display_name),
@@ -31064,8 +32650,8 @@ function createDatabricksClient(options) {
       if (pageInput.pageToken) query2.pageToken = pageInput.pageToken;
       if (pageInput.limit !== void 0) query2.limit = pageInput.limit;
       return page(await call(account, "jobs.jobs.list", "GET", "/api/2.2/jobs/list", { query: query2, idempotent: true, signal }), "jobs", (value) => {
-        const item2 = record4(value);
-        const settings = record4(item2.settings);
+        const item2 = record5(value);
+        const settings = record5(item2.settings);
         return {
           jobId: count2(item2.job_id) ?? 0,
           name: maybeText(settings.name) ?? maybeText(item2.name) ?? `job-${text6(item2.job_id)}`,
@@ -31084,15 +32670,15 @@ function createDatabricksClient(options) {
       return page(await call(account, "jobs.runs.list", "GET", "/api/2.2/jobs/runs/list", { query: query2, idempotent: true, signal }), "runs", toRun);
     },
     async getRun(account, runId, signal) {
-      const answer = record4(await call(account, "jobs.runs.get", "GET", "/api/2.2/jobs/runs/get", { query: { run_id: runId }, idempotent: true, signal }));
+      const answer = record5(await call(account, "jobs.runs.get", "GET", "/api/2.2/jobs/runs/get", { query: { run_id: runId }, idempotent: true, signal }));
       const run = toRun(answer);
       return {
         ...run,
         tasks: list2(answer.tasks).map((value) => {
-          const task = record4(value);
-          const state = record4(task.state);
+          const task = record5(value);
+          const state = record5(task.state);
           const duration4 = count2(task.execution_duration);
-          const error3 = maybeText(record4(task.state).state_message);
+          const error3 = maybeText(record5(task.state).state_message);
           return {
             taskKey: text6(task.task_key),
             state: maybeText(state.result_state) ?? text6(state.life_cycle_state),
@@ -31103,12 +32689,12 @@ function createDatabricksClient(options) {
       };
     },
     async getRunOutput(account, runId, signal) {
-      const answer = record4(await call(account, "jobs.runs.output.get", "GET", "/api/2.2/jobs/runs/get-output", { query: { run_id: runId }, idempotent: true, signal }));
-      const output = maybeText(record4(answer.notebook_output).result) ?? maybeText(answer.error) ?? maybeText(answer.logs);
+      const answer = record5(await call(account, "jobs.runs.output.get", "GET", "/api/2.2/jobs/runs/get-output", { query: { run_id: runId }, idempotent: true, signal }));
+      const output = maybeText(record5(answer.notebook_output).result) ?? maybeText(answer.error) ?? maybeText(answer.logs);
       return { ...output !== void 0 ? { output } : {}, ...answer.truncated === true ? { truncated: true } : {} };
     },
     async runNow(account, input, signal) {
-      const answer = record4(await call(account, "jobs.jobs.runNow", "POST", "/api/2.2/jobs/run-now", {
+      const answer = record5(await call(account, "jobs.jobs.runNow", "POST", "/api/2.2/jobs/run-now", {
         body: {
           job_id: input.jobId,
           // Jobs API 2.2 run-now documents `job_parameters` ("Job-level parameters used in the run"), and no
@@ -31122,7 +32708,7 @@ function createDatabricksClient(options) {
       return { runId: count2(answer.run_id) ?? 0 };
     },
     async submitRun(account, input, signal) {
-      const answer = record4(await call(account, "jobs.runs.submit", "POST", "/api/2.2/jobs/runs/submit", {
+      const answer = record5(await call(account, "jobs.runs.submit", "POST", "/api/2.2/jobs/runs/submit", {
         body: {
           run_name: `opencode-${input.idempotencyToken.slice(0, 8)}`,
           tasks: [
@@ -31143,9 +32729,9 @@ function createDatabricksClient(options) {
       await call(account, "jobs.runs.cancel", "POST", "/api/2.2/jobs/runs/cancel", { body: { run_id: runId }, idempotent: true, signal });
     },
     async listWorkspace(account, path, signal) {
-      const body = record4(await call(account, "workspace.objects.list", "GET", "/api/2.0/workspace/list", { query: { path }, idempotent: true, signal }));
+      const body = record5(await call(account, "workspace.objects.list", "GET", "/api/2.0/workspace/list", { query: { path }, idempotent: true, signal }));
       return list2(body.objects).map((value) => {
-        const item2 = record4(value);
+        const item2 = record5(value);
         const size = count2(item2.object_size);
         const modified = count2(item2.modified_at);
         return {
@@ -31157,13 +32743,13 @@ function createDatabricksClient(options) {
       });
     },
     async exportNotebook(account, path, signal) {
-      const body = record4(await call(account, "workspace.objects.get", "GET", "/api/2.0/workspace/export", { query: { path, format: "SOURCE" }, idempotent: true, signal }));
+      const body = record5(await call(account, "workspace.objects.get", "GET", "/api/2.0/workspace/export", { query: { path, format: "SOURCE" }, idempotent: true, signal }));
       return { source: decodeBase64(text6(body.content)) };
     },
     async listDirectory(account, path, signal) {
-      const body = record4(await call(account, "files.directories.list", "GET", `/api/2.0/fs/directories/${encodedPath(path)}`, { idempotent: true, signal }));
+      const body = record5(await call(account, "files.directories.list", "GET", `/api/2.0/fs/directories/${encodedPath(path)}`, { idempotent: true, signal }));
       return list2(body.contents).map((value) => {
-        const item2 = record4(value);
+        const item2 = record5(value);
         const size = count2(item2.file_size);
         const modified = count2(item2.last_modified);
         return {
@@ -185708,9 +187294,9 @@ function topValuesOf(raw) {
   const mapped = [];
   for (const entry of parsed) {
     if (typeof entry !== "object" || entry === null) return void 0;
-    const record6 = entry;
-    const value = record6.item ?? record6.value;
-    const count3 = record6.count;
+    const record7 = entry;
+    const value = record7.item ?? record7.value;
+    const count3 = record7.count;
     if (value === void 0 || typeof count3 !== "number") return void 0;
     mapped.push({ value, count: count3 });
   }
@@ -186184,8 +187770,8 @@ var cancel = async (input, call, deps) => {
     let owner;
     try {
       const page = await deps.databricks.history(account, { statementIds: [statementId], maxResults: 1 }, call.signal);
-      const record6 = page.items.find((item2) => item2.queryId === statementId) ?? page.items[0];
-      owner = record6?.executedAsUserId ?? record6?.userId;
+      const record7 = page.items.find((item2) => item2.queryId === statementId) ?? page.items[0];
+      owner = record7?.executedAsUserId ?? record7?.userId;
     } catch (error3) {
       if (error3 instanceof DatabricksError && (error3.code === "PERMISSION_DENIED" || error3.code === "AUTH_SCOPE_MISSING" || error3.code === "UNAVAILABLE" || error3.code === "RATE_LIMITED")) throw notYours(`The statement ${statementId.slice(0, 120)}`);
       throw error3;
@@ -186428,14 +188014,14 @@ function typeAllowed(category, statementType) {
 }
 var records = [];
 var MAX_RECORDS = 100;
-function record5(entry) {
+function record6(entry) {
   records.push(entry);
   while (records.length > MAX_RECORDS) records.shift();
 }
 async function checkDrift(deps, input) {
   const base = { at: deps.now(), account: input.account, statementId: input.statementId, category: input.category, ...input.planId ? { planId: input.planId } : {} };
   if (input.category === "run") {
-    record5({ ...base, checked: false, drifted: false, note: "a run's effects are not known until it runs" });
+    record6({ ...base, checked: false, drifted: false, note: "a run's effects are not known until it runs" });
     return [];
   }
   let statementType;
@@ -186443,18 +188029,18 @@ async function checkDrift(deps, input) {
     const page = await deps.databricks.history(input.account, { statementIds: [input.statementId], maxResults: 1 }, input.signal);
     statementType = page.items.find((item2) => item2.queryId === input.statementId)?.statementType ?? page.items[0]?.statementType;
   } catch {
-    record5({ ...base, checked: false, drifted: false, note: "Query History could not be read" });
+    record6({ ...base, checked: false, drifted: false, note: "Query History could not be read" });
     return [];
   }
   if (!statementType) {
-    record5({ ...base, checked: false, drifted: false, note: "Query History had no record of the statement yet" });
+    record6({ ...base, checked: false, drifted: false, note: "Query History had no record of the statement yet" });
     return [];
   }
   if (typeAllowed(input.category, statementType)) {
-    record5({ ...base, observed: statementType, checked: true, drifted: false });
+    record6({ ...base, observed: statementType, checked: true, drifted: false });
     return [];
   }
-  record5({ ...base, observed: statementType, checked: true, drifted: true });
+  record6({ ...base, observed: statementType, checked: true, drifted: true });
   return [{ code: "CLASSIFICATION_DRIFT", message: `${WARNINGS.CLASSIFICATION_DRIFT} The plan was a ${input.category} plan, and Databricks recorded ${statementType}.` }];
 }
 
@@ -186769,7 +188355,7 @@ function stored(input) {
   };
   return {
     method: COMMIT_TOOL[input.category],
-    output: input.preview,
+    output: { state: "planned", trust: "untrusted", ...input.preview },
     changes: [...input.preview.notes],
     cost: input.preview.warehouse,
     trust: "untrusted",
@@ -187069,12 +188655,15 @@ function commitTool(tool) {
       createdAt: now,
       expiresAt: now + 15 * 6e4
     };
-    if (plan.payload.kind === "warehouse") return commitWarehouse(plan, call, deps);
-    if (plan.payload.kind === "job") return commitJob(plan, call, deps);
-    if (plan.payload.kind === "notebook") return commitNotebook(plan, call, deps);
-    return commitSql(tool, plan, call, deps);
+    if (plan.payload.kind === "warehouse") return withOutput(await commitWarehouse(plan, call, deps));
+    if (plan.payload.kind === "job") return withOutput(await commitJob(plan, call, deps));
+    if (plan.payload.kind === "notebook") return withOutput(await commitNotebook(plan, call, deps));
+    return withOutput(await commitSql(tool, plan, call, deps));
   };
   return handler2;
+}
+function withOutput(outcome) {
+  return { ...outcome, output: outcome };
 }
 
 // src/handlers/changes/jobs.ts
@@ -188785,7 +190374,7 @@ import { dirname as dirname5, join as join4 } from "node:path";
 var keyOf = (account, host2) => `${account}\0${host2}`;
 function memoryRecords(seed = []) {
   const map2 = new Map(seed.map((entry) => [keyOf(entry.account, entry.host), entry.record]));
-  return { get: (account, host2) => map2.get(keyOf(account, host2)), put: (account, host2, record6) => void map2.set(keyOf(account, host2), record6) };
+  return { get: (account, host2) => map2.get(keyOf(account, host2)), put: (account, host2, record7) => void map2.set(keyOf(account, host2), record7) };
 }
 function defaultRecordsPath(env = process.env) {
   const base = env.XDG_STATE_HOME && env.XDG_STATE_HOME.startsWith("/") ? env.XDG_STATE_HOME : join4(homedir3(), ".local", "state");
@@ -188809,10 +190398,10 @@ function fileRecords(path = defaultRecordsPath()) {
   const memory = memoryRecords();
   return {
     get: (account, host2) => plainRecord(read2()[keyOf(account, host2)]) ?? memory.get(account, host2),
-    put: (account, host2, record6) => {
-      memory.put(account, host2, record6);
+    put: (account, host2, record7) => {
+      memory.put(account, host2, record7);
       try {
-        const all = { ...read2(), [keyOf(account, host2)]: record6 };
+        const all = { ...read2(), [keyOf(account, host2)]: record7 };
         mkdirSync4(dirname5(path), { recursive: true, mode: 448 });
         const temporary2 = `${path}.${process.pid}.tmp`;
         writeFileSync(temporary2, `${JSON.stringify(all)}
@@ -188866,9 +190455,9 @@ async function identityFor(deps, account, request) {
   }
   try {
     const me = await deps.databricks.me(account, request.call.signal);
-    const record6 = { userId: me.id, userName: me.userName, ...me.displayName ? { displayName: me.displayName } : {}, at: deps.clock.now() };
-    records2.put(account, host2, record6);
-    return record6;
+    const record7 = { userId: me.id, userName: me.userName, ...me.displayName ? { displayName: me.displayName } : {}, at: deps.clock.now() };
+    records2.put(account, host2, record7);
+    return record7;
   } catch (error3) {
     throw sourceErrorOf(error3);
   }
@@ -189955,7 +191544,8 @@ var src_default = Plugin.define({
         hostVersion: ctx.app.version,
         accountProblems: auth.problems
       });
-      const registration = await register(ctx, manifest, handlers);
+      const grant = grantWiringFor(ctx, packageName);
+      const registration = await register(ctx, manifest, handlers, grant === void 0 ? void 0 : { grant });
       return async () => {
         await skillRegistration.dispose();
         await registration.dispose();

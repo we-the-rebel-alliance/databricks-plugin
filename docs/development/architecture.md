@@ -8,7 +8,7 @@ The plugin has three layers:
    resolved its account. It calls the provider and maps the plugin's failure to a contract refusal.
 3. `src/provider/` is the Databricks client and the read path. The client names the endpoint once, sends every request
    with the account's token, retries the documented failures, and never prints a token. The read path analyses the SQL,
-   resolves its tables and functions with free Unity Catalog reads, applies the fence and inline rules, checks the
+   resolves its tables and functions with free catalogue reads, applies the fence and inline rules, checks the
    warehouse, and only then submits.
 
 ```mermaid
@@ -31,7 +31,7 @@ flowchart TB
 
 ## Caches and state
 
-The dependency cache is in memory, with a short TTL; it holds Unity Catalog metadata, never rows. The identity record a
+The dependency cache is in memory, with a short TTL; it holds catalogue metadata, never rows. The identity record a
 `probe` writes is a user id and host in the state directory, mode 0600, with no token. Plans live in the contract's
 register for 15 minutes. Nothing else is stored.
 
@@ -42,7 +42,7 @@ Databricks provides managed MCP servers for [SQL](https://docs.databricks.com/aw
 [Unity Catalog functions](https://docs.databricks.com/aws/en/agents/mcp-tools/uc-functions), and its other
 [built-in services](https://docs.databricks.com/aws/en/agents/mcp-tools/built-in-mcp-services); checked on 28 November
 2026. None covers this plugin's job: the SQL server runs a raw statement, Genie answers a natural-language question, and
-the functions server calls one Unity Catalog function, while this plugin browses Unity Catalog, reads warehouse state,
+the functions server calls one catalogue function, while this plugin browses the catalogue, reads warehouse state,
 jobs, saved queries and Query History, and plans every change before it commits it. The SQL server's `execute_sql` is
 not a copy of the plugin's `query`: `query` goes through the read path, which resolves and fences tables, applies the
 inline rules and caps, and refuses a stopped warehouse. Passing the server's tools through would bypass those

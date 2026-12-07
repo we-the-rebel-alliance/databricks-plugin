@@ -7,7 +7,7 @@ this file is silent, they decide.
 
 ## What this plugin is
 
-The Databricks connector for OpenCode. It reads Unity Catalog, SQL warehouses, statements, Query History, jobs and saved
+The Databricks connector for OpenCode. It reads Databricks catalogues, SQL warehouses, statements, Query History, jobs and saved
 queries with the person's Databricks identity, and it changes them through plan-and-commit methods. The plugin holds the
 credentials: one OpenCode integration per account alias. The provider client lives in `src/provider/`.
 

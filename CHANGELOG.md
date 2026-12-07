@@ -1,29 +1,18 @@
 # Changelog
 
-## 0.0.2 (2026-12-01)
+## 0.0.0 (2026-12-06)
 
-The methods, the manifest and the access rules are unchanged.
-
-- The sign-in answer renders through the contract's shared page, so it carries the plugin's brand and never another
-  product's name (plugin-contract v0.1.1).
-- The Release's `SHA256SUMS` names each file beside it, so `sha256sum -c SHA256SUMS` passes in the folder a person
-  downloads.
-
-`cross-spawn` is held at 7.1.2, past GHSA-ghv9-86vm-4v8m; it is a development dependency and does not ship.
-
-## 0.0.1 (2026-12-01)
-
-The plugin's code is unchanged.
-
-- `README.md`: states what the plugin does, its contract, its highlights and a 30-second start, and pins `v0.0.1` in
-  the install line.
-
-## 0.0.0 (2026-11-25)
+The first release on the v0.0.0 line.
 
 ### Added
 
-- First release on plugin-contract v0: one `register` call, with 31 methods reachable as agent tools, in Code Mode and
-  over RPC — 21 reads, 4 writes, 2 deletes, 1 share, 2 exports and 1 admin.
+- One `register` call, with 31 methods reachable as agent tools, in Code Mode and over RPC: 21 reads, 4 writes, 2
+  deletes, 1 share, 2 exports and 1 admin.
+- Six declared actions, one for each plan and commit pair: `databricks.write`, `databricks.delete`,
+  `databricks.share`, `databricks.export`, `databricks.run` and `databricks.admin`. Each action's input is the
+  preview method's input without the account selector, and every property carries a title. A preview and a commit
+  each answer the action's declared output, and a host-signed commit grant is verified through the host's published
+  Ed25519 key and a durable single-use ledger.
 - Several named accounts through the contract's `accounts` module: one Databricks integration per alias (`databricks`
   for the default account, `databricks-<alias>` otherwise), `account` on every method that takes one, `statusAnswer`
   status, and `changed` bus nudges after provider writes.
@@ -32,11 +21,13 @@ The plugin's code is unchanged.
   never skipped across a page boundary.
 - A plan and a commit per class (`plan_write`, `plan_delete`, `plan_share`, `plan_export`, `plan_run`, `plan_admin`),
   and a separate `start` write with effect `ask` for a billed SQL warehouse start.
-- Fresh docs, skills and `AGENTS.md`; a conformance fixture with two synthetic accounts; unit tests for the method table,
-  access rules, schemas, the read path, both events sources' cursor tie, and the warehouse start.
-- Skills are registered at setup through `ctx.skill.transform`, with each `SKILL.md` frontmatter parsed as YAML; the
-  real OpenCode 2.4.1 host test proves both `databricks` and `databricks-sql` are listed after load, alongside all 31
-  tools.
+- Fresh docs, skills and `AGENTS.md`; a conformance fixture with two synthetic accounts; unit tests for the method
+  table, the declared actions, access rules, schemas, the read path, both events sources' cursor tie, and the warehouse
+  start.
+- The documentation site sets code in self-hosted OpenMono 1.001 and text in self-hosted Inter 4.1, with each face
+  pinned by SHA-256 and no request to a font host.
+- The release workflow calls the organisation's reusable plugin release, which publishes a non-draft GitHub Release
+  with bare-filename `SHA256SUMS`; nothing publishes to npm.
 
 ### Removed since the 4a build
 

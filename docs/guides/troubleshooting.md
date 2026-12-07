@@ -34,7 +34,7 @@ saw a changed target is refused. Plan the change again and commit the new id.
 
 ## `PERMISSION_DENIED`
 
-A permission rule, the account's fence, its inline rules, the admin switch or Unity Catalog refused the call. The
+A permission rule, the account's fence, its inline rules, the admin switch or Databricks refused the call. The
 message names which one. Change the rule or the `access` level, or ask for the privilege the message names; the plugin
 never routes around it.
 

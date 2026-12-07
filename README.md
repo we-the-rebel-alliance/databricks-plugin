@@ -5,14 +5,14 @@
 [![docs](https://img.shields.io/badge/docs-MkDocs%20Material-blue)](https://we-the-rebel-alliance.github.io/databricks-plugin/)
 [![licence: MIT](https://img.shields.io/badge/licence-MIT-yellow.svg)](LICENSE)
 
-Databricks for OpenCode, for data engineers, analysts and platform teams: browse Unity Catalog, run one read-only
+Databricks for OpenCode, for data engineers, analysts and platform teams: browse the Databricks catalogue, run one read-only
 statement at a time, read SQL warehouses, Query History, jobs and saved queries, and change any of them only through a
 plan and a commit. Each account alias is one workspace and one OpenCode integration, so two workspaces never share a
 credential, a permission rule or a cursor.
 
 ## What it does
 
-- Browse Unity Catalog catalogs, schemas, tables, functions and volumes, and read one table's columns, comment, owner
+- Browse catalogues, schemas, tables, functions and volumes, and read one table's columns, comment, owner
   and lineage.
 - Run one read-only SQL statement or explain it first, with every table and function resolved before the statement
   reaches a warehouse.
@@ -24,7 +24,7 @@ credential, a permission rule or a cursor.
 
 ## Contract
 
-- **For:** data engineers, analysts and platform teams who work in Databricks through OpenCode: browse Unity Catalog, run one read-only statement at a time, read SQL warehouses, Query History, jobs and saved queries, and plan then commit writes, deletes, shares, exports, job and notebook runs and admin changes, with one integration per account alias.
+- **For:** data engineers, analysts and platform teams who work in Databricks through OpenCode: browse the Databricks catalogue, run one read-only statement at a time, read SQL warehouses, Query History, jobs and saved queries, and plan then commit writes, deletes, shares, exports, job and notebook runs and admin changes, with one integration per account alias.
 - **Not for:** hosting the agent, storing credentials, deploying the service or defining the shared contract or conformance kit. OpenCode holds the host and its credential store, `deploy` runs our managed service, `plugin-contract` holds the shared contract and conformance kit, and another vendor's plugin holds its data. It is not for provisioning Databricks workspaces or account administration; the Databricks account console holds those.
 - **Publishes:** each GitHub Release at tag `v<version>`: the npm tarball `we-the-rebel-alliance-databricks-plugin-<version>.tgz` with the committed `dist/index.js` bundle (plugin-contract v0, manifest version 1, OpenCode plugin API 2.4.1), `conformance.json` from `plugin-kit check --json`, and `SHA256SUMS` over both. There is no npm publish; the docs site is published from `master`.
 - **Consumes:** `@we-the-rebel-alliance/plugin-contract` v0.1.1, pinned in `package.json` to tag `v0.1.1` and in `package-lock.json` to commit `a6d5e94509995a05c24724564a5beebfc176fad0`; `@opencode/plugin` 2.4.1, pinned in `package.json` and `package-lock.json` and tested on the host range `>=2.4.1 <2.5.0`; the Databricks REST API 2.0, 2.1 and 2.2 at each account's workspace, the vendor's versioned API, with no Databricks MCP server; and the Apache Spark v4.3.0 grammar, pinned in `grammar/spark/PIN.json` to commit `98bc0212c94705434471627068f41e374ccab143` and two file SHA-256 digests.
@@ -32,7 +32,7 @@ credential, a permission rule or a cursor.
 
 ## Highlights
 
-- **A fenced read path.** Exactly one statement; every table and function is resolved with free Unity Catalog reads,
+- **A fenced read path.** Exactly one statement; every table and function is resolved with free catalogue reads,
   and session statements, `IDENTIFIER(...)` and unverifiable functions are refused.
 - **Plan then commit.** The plan previews the targets, the warehouse and the estimated cost; the commit takes only the
   plan id and runs once.
@@ -49,7 +49,7 @@ credential, a permission rule or a cursor.
 ## 30-second start
 
 ```sh
-opencode plugin add github:we-the-rebel-alliance/databricks-plugin#v0.0.2
+opencode plugin add github:we-the-rebel-alliance/databricks-plugin#v0.0.0
 opencode auth login databricks
 ```
 
@@ -114,7 +114,14 @@ The declaration below is generated from the manifest.
 
 ### Actions
 
-None.
+| Action | Effect | Preview | Commit |
+|---|---|---|---|
+| `databricks.write` | irreversible | `plan_write` | `write` |
+| `databricks.delete` | irreversible | `plan_delete` | `delete` |
+| `databricks.share` | notify | `plan_share` | `share` |
+| `databricks.export` | irreversible | `plan_export` | `export` |
+| `databricks.run` | irreversible | `plan_run` | `run` |
+| `databricks.admin` | irreversible | `plan_admin` | `admin` |
 
 ### Bus events
 
@@ -158,11 +165,11 @@ python3 -m venv .venv && .venv/bin/pip install -r docs/requirements.txt
 .venv/bin/mkdocs build --strict
 ```
 
-`npm run check` runs biome, the type check, the bundle check, vitest, `plugin-kit check` and the packed entry. CI calls
-the organisation's reusable plugin CI in a job named `plugin`, which runs the code gate, builds this site, lints the
-workflows and installs the pushed commit in OpenCode; a job named `pack` runs the packed tarball test. The required `ci`
-check needs both and fails unless both pass. See [CONTRIBUTING.md](CONTRIBUTING.md) for the tests and the manifest-first
-rule.
+`npm run check` runs biome, the type check, the bundle check, vitest, the brand guard, `plugin-kit check` and the
+packed entry. CI calls the organisation's reusable plugin CI in a job named `plugin`, which runs the code gate, builds
+this site, lints the workflows and installs the pushed commit in OpenCode; jobs named `pack`, `brand` and `docs` add the
+packed tarball test, the brand guard and the site build. The required `ci` check needs all four and fails unless all four
+pass. See [CONTRIBUTING.md](CONTRIBUTING.md) for the tests and the manifest-first rule.
 
 ## Release
 

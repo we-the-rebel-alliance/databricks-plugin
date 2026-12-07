@@ -6,7 +6,7 @@ This path starts from nothing and ends with the agent reading a table and planni
 ## 1. Install and sign in
 
 ```sh
-opencode plugin add github:we-the-rebel-alliance/databricks-plugin#v0.0.2
+opencode plugin add github:we-the-rebel-alliance/databricks-plugin#v0.0.0
 opencode auth login databricks
 ```
 
@@ -30,13 +30,13 @@ List my Databricks SQL warehouses.
 `warehouses` answers each warehouse's id, name, size and state. A read needs a warehouse that is already running.
 `start` is the only method that starts one, and it asks first.
 
-## 4. Browse the catalog
+## 4. Browse the catalogue
 
 ```text
 List the tables in main.default.
 ```
 
-`catalog` reads Unity Catalog with free control-plane calls. `table` then reads one table's columns, comment, owner and
+`catalog` reads the Databricks catalogue with free control-plane calls. `table` then reads one table's columns, comment, owner and
 optional lineage:
 
 ```json
@@ -98,7 +98,7 @@ Add an alias, then sign in to its own integration:
 {
   "plugins": [
     {
-      "package": "github:we-the-rebel-alliance/databricks-plugin#v0.0.2",
+      "package": "github:we-the-rebel-alliance/databricks-plugin#v0.0.0",
       "options": { "accounts": { "work": {}, "personal": {} } }
     }
   ]

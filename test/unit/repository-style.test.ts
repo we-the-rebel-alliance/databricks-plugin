@@ -3,6 +3,7 @@
  * reusable workflows the required `ci` check needs, and the org defaults that live once in `.github`. The rules live in
  * principles/how-we-work/repository-style.md.
  */
+import { createHash } from "node:crypto"
 import { existsSync, readFileSync, readdirSync } from "node:fs"
 import { dirname, join, relative, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -62,6 +63,13 @@ function markdown(dir: string): string[] {
     .map((entry) => relative(ROOT, join(entry.parentPath, entry.name)))
 }
 
+/** Every docs page, stylesheet, stylesheet config and script a font host could be named in. */
+function docsAssets(): string[] {
+  return readdirSync(join(ROOT, "docs"), { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile() && /\.(?:md|css|ya?ml|html|js)$/u.test(entry.name))
+    .map((entry) => relative(ROOT, join(entry.parentPath, entry.name)))
+}
+
 describe("the repository style", () => {
   test("the README carries the standard's sections, in order", () => {
     const found = headings(read("README.md"))
@@ -105,7 +113,46 @@ describe("the repository style", () => {
     }
   })
 
-  test("the required ci check needs the reusable plugin CI and the pack test", () => {
+  test("the docs site sets code in self-hosted OpenMono and text in self-hosted Inter", () => {
+    const families = [
+      {
+        directory: "docs/fonts/openmono",
+        archive: "anomalyco/openmono",
+        faces: ["OpenMono-Regular.woff2", "OpenMono-Italic.woff2", "OpenMono-SemiBold.woff2", "OpenMono-Bold.woff2"],
+      },
+      {
+        directory: "docs/fonts/inter",
+        archive: "rsms/inter",
+        faces: ["InterVariable.woff2", "InterVariable-Italic.woff2"],
+      },
+    ]
+    for (const family of families) {
+      expect({ file: `${family.directory}/OFL.txt`, present: existsSync(join(ROOT, family.directory, "OFL.txt")) }).toEqual({
+        file: `${family.directory}/OFL.txt`,
+        present: true,
+      })
+      const attribution = read(`${family.directory}/ATTRIBUTION.md`)
+      expect(attribution).toContain(family.archive)
+      for (const face of family.faces) {
+        const file = `${family.directory}/${face}`
+        expect({ file, present: existsSync(join(ROOT, file)) }).toEqual({ file, present: true })
+        const digest = createHash("sha256").update(readFileSync(join(ROOT, file))).digest("hex")
+        expect({ file, pinned: attribution.includes(`\`${digest}\``) }).toEqual({ file, pinned: true })
+      }
+    }
+    expect(read("docs/stylesheets/extra.css")).toContain('--md-code-font: "OpenMono"')
+    expect(read("docs/stylesheets/extra.css")).toContain('--md-text-font: "Inter"')
+    expect(read("mkdocs.yml")).toContain("  font: false")
+  })
+
+  test("no page, stylesheet or site config names a font host", () => {
+    const hosts = /fonts\.googleapis\.com|fonts\.gstatic\.com|use\.typekit\.net|fonts\.bunny\.net|fontsource/u
+    for (const file of ["mkdocs.yml", ...docsAssets()]) {
+      expect({ file, host: hosts.test(read(file)) }).toEqual({ file, host: false })
+    }
+  })
+
+  test("the required ci check needs the reusable plugin CI, the pack test, the brand guard and the docs build", () => {
     const workflow = read(".github/workflows/ci.yml")
 
     expect(workflow).toContain("  merge_group:")
@@ -123,25 +170,39 @@ describe("the repository style", () => {
     expect(pack).toContain("runs-on: boxd-public")
     expect(pack).toContain("npm run test:pack")
 
+    const brand = job(workflow, "brand")
+    expect(brand).toContain("runs-on: boxd-public")
+    expect(brand).toContain("node scripts/brand-guard.mjs --self-test")
+    expect(brand).toContain("node scripts/brand-guard.mjs")
+
+    const docs = job(workflow, "docs")
+    expect(docs).toContain("runs-on: boxd-public")
+    expect(docs).toContain(".venv/bin/mkdocs build --strict")
+    expect(docs).toContain("for face in OpenMono-Regular OpenMono-Italic OpenMono-SemiBold OpenMono-Bold")
+    expect(docs).toContain('test -f "site/fonts/openmono/$face.woff2"')
+    expect(docs).toContain("test -f site/fonts/openmono/OFL.txt")
+    expect(docs).toContain('--md-code-font: "OpenMono"')
+
     const required = job(workflow, "ci")
     expect(required).toContain("if: always()")
-    expect(required).toContain("needs: [plugin, pack]")
+    expect(required).toContain("needs: [plugin, pack, brand, docs]")
     expect(required).toContain("needs.*.result")
   })
 
-  test("the Pages workflow calls the reusable publish workflow from a push to master", () => {
+  test("the Pages workflow builds the site and deploys it only from a push to master", () => {
     const workflow = read(".github/workflows/docs.yml")
     expect(workflow).toContain("  push:\n    branches:\n      - master")
-    // The called workflow owns the `pages` concurrency group; a second block in the caller would cancel the run.
-    expect(workflow).not.toContain("concurrency:")
+    expect(workflow).toContain("permissions:\n  contents: read\n  pages: write\n  id-token: write")
 
-    const pages = job(workflow, "pages")
-    expect(pages).toContain(
-      "uses: we-the-rebel-alliance/.github/.github/workflows/reusable-docs-publish.yml@494b0603415be54b4028b4c33e4f64b1a3d98266",
-    )
-    expect(pages).toContain("runner: boxd-public")
-    // Assert the block, not just the words: the comment above the grant also reads "contents: read".
-    expect(pages).toContain("permissions:\n      contents: read\n      pages: write\n      id-token: write")
+    const build = job(workflow, "build")
+    expect(build).toContain("runs-on: boxd-public")
+    expect(build).toContain(".venv/bin/mkdocs build --strict")
+    expect(build).toContain("actions/upload-pages-artifact@")
+
+    const deploy = job(workflow, "deploy")
+    expect(deploy).toContain("needs: build")
+    expect(deploy).toContain("if: github.event_name == 'push' && github.ref == 'refs/heads/master'")
+    expect(deploy).toContain("actions/deploy-pages@")
   })
 
   test("the release calls the reusable plugin release with the write token", () => {
