@@ -54,7 +54,7 @@
     "@opencode/sdk": "2.4.1",
     "@types/bun": "1.4.4",
     "@types/node": "24.19.2",
-    "@we-the-rebel-alliance/plugin-contract": "git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.1.1",
+    "@we-the-rebel-alliance/plugin-contract": "git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.4.0",
     "antlr-ng": "1.0.10",
     "antlr4ng": "3.0.16",
     "apache-arrow": "21.1.0",
