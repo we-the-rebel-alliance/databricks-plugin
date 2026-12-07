@@ -61,8 +61,9 @@ Rebuild it with:
 node test/fixtures/make-conformance.mjs
 ```
 
-Then redact it with `npx plugin-kit record`. For a real-account recording, use
-`npx plugin-kit record --account <alias>`; it redacts secrets and personal data before writing.
+Then redact it with `npx plugin-kit record`, and confirm `npx plugin-kit record --check` exits 0 before committing.
+For a real-account recording, use `npx plugin-kit record --account <alias>`; it redacts secrets and personal data
+before writing.
 
 ## More
 

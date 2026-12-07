@@ -29631,8 +29631,8 @@ var package_default = {
             catalog: {
               type: "string",
               maxLength: 255,
-              title: "Catalog",
-              description: "The default catalog for unqualified names."
+              title: "Catalogue",
+              description: "The default catalogue for unqualified names."
             },
             schema: {
               type: "string",
@@ -29884,8 +29884,8 @@ var package_default = {
             catalog: {
               type: "string",
               maxLength: 255,
-              title: "Catalog",
-              description: "The default catalog for unqualified names."
+              title: "Catalogue",
+              description: "The default catalogue for unqualified names."
             },
             schema: {
               type: "string",
@@ -30137,8 +30137,8 @@ var package_default = {
             catalog: {
               type: "string",
               maxLength: 255,
-              title: "Catalog",
-              description: "The default catalog for unqualified names."
+              title: "Catalogue",
+              description: "The default catalogue for unqualified names."
             },
             schema: {
               type: "string",
@@ -30390,8 +30390,8 @@ var package_default = {
             catalog: {
               type: "string",
               maxLength: 255,
-              title: "Catalog",
-              description: "The default catalog for unqualified names."
+              title: "Catalogue",
+              description: "The default catalogue for unqualified names."
             },
             schema: {
               type: "string",
@@ -30643,8 +30643,8 @@ var package_default = {
             catalog: {
               type: "string",
               maxLength: 255,
-              title: "Catalog",
-              description: "The default catalog for unqualified names."
+              title: "Catalogue",
+              description: "The default catalogue for unqualified names."
             },
             schema: {
               type: "string",
@@ -30896,8 +30896,8 @@ var package_default = {
             catalog: {
               type: "string",
               maxLength: 255,
-              title: "Catalog",
-              description: "The default catalog for unqualified names."
+              title: "Catalogue",
+              description: "The default catalogue for unqualified names."
             },
             schema: {
               type: "string",

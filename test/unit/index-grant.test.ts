@@ -5,6 +5,7 @@
  */
 import { generateKeyPairSync } from "node:crypto"
 import { afterEach, describe, expect, it, vi } from "vitest"
+import type { GrantClaims } from "@we-the-rebel-alliance/plugin-contract/grant"
 
 const captured = vi.hoisted(() => ({ wiring: undefined as unknown }))
 const HOST_KEY = Symbol.for("metal.action-key")
@@ -43,11 +44,34 @@ afterEach(() => {
   delete globals[FALLBACK_KEY]
 })
 
+const values = new Map<string, unknown>()
+const storage = {
+  get: vi.fn(async (key: string) => values.get(key)),
+  set: vi.fn(async (key: string, value: unknown) => {
+    values.set(key, value)
+  }),
+}
+
 const context = {
   app: { version: "2.4.1" },
   options: { access: "all", accounts: { work: {} } },
   skill: { transform: async () => ({ dispose: async () => undefined }) },
+  storage,
 }
+
+const claims = {
+  act: "databricks.write",
+  consumer: "consumer:test",
+  capability: "databricks.write",
+  account: "work",
+  scope: {},
+  digest: `sha256:${"a".repeat(64)}`,
+  manifest: `sha256:${"b".repeat(64)}`,
+  iat: 1_799_999_995,
+  exp: 1_800_000_055,
+  jti: "index-fixture-1",
+  cfm: true,
+} as GrantClaims
 
 describe("the entry's grant wiring", () => {
   it("passes the host's key to register, and leaves it out when no key is published", async () => {
@@ -56,6 +80,11 @@ describe("the entry's grant wiring", () => {
     const plugin = (await import("../../src/index.js")).default
     const cleanup = await plugin.setup(context as never)
     expect(captured.wiring).toMatchObject({ grant: { audience: "@we-the-rebel-alliance/databricks-plugin" } })
+    const wiring = captured.wiring as { readonly grant: { readonly store: { consume(claims: GrantClaims): Promise<boolean> } } }
+    expect(await wiring.grant.store.consume(claims)).toBe(true)
+    expect(await wiring.grant.store.consume(claims)).toBe(false)
+    expect(storage.get).toHaveBeenCalledWith("grant:jti:index-fixture-1")
+    expect(storage.set).toHaveBeenCalledTimes(1)
     await cleanup?.()
 
     delete globals[HOST_KEY]

@@ -57,8 +57,9 @@ tests, then `npx plugin-kit docs`, then `npx plugin-kit check`. Every capability
 ## Fixtures
 
 `fixtures/conformance.json` is the plugin's evidence to the conformance kit. It records two synthetic accounts; rebuild
-it with `node test/fixtures/make-conformance.mjs`, then run `npx plugin-kit record` to redact it. Once a real workspace
-is available, record from two real accounts:
+it with `node test/fixtures/make-conformance.mjs`, then run `npx plugin-kit record` to redact it, and confirm
+`npx plugin-kit record --check` exits 0 before committing. Once a real workspace is available, record from two real
+accounts:
 
 ```sh
 npx plugin-kit record --account work

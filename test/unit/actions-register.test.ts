@@ -66,8 +66,11 @@ function deps(): Deps {
     editWarehouse: async () => undefined,
     startWarehouse: async () => undefined,
     stopWarehouse: async () => undefined,
-    listWorkspace: async () => [],
+    listWorkspace: async (_account: string, path: string) =>
+      path === "/Users/ana" ? [{ path: "/Users/ana/notebook", objectType: "NOTEBOOK" }] : [],
     getJob: async () => ({ jobId: 42, name: "job", tasks: [] }),
+    runNow: async () => ({ runId: 7 }),
+    submitRun: async () => ({ runId: 8 }),
     currentMetastoreAssignment: async () => ({ defaultCatalogName: "main" }),
     me: async () => ({ id: "1", userName: "ana" }),
   }
@@ -175,7 +178,10 @@ const cases = [
   { action: "databricks.share", input: { sql: "GRANT SELECT ON TABLE main.default.orders TO analysts", warehouse: "wh-small" } },
   { action: "databricks.export", input: { sql: "CREATE TABLE main.default.exported LOCATION '/tmp/orders' AS SELECT 1", warehouse: "wh-small" } },
   { action: "databricks.run", input: { sql: "CALL main.default.refresh()", warehouse: "wh-small" } },
+  { action: "databricks.run", input: { job: { jobId: 42 } } },
+  { action: "databricks.run", input: { notebook: { path: "/Users/ana/notebook" } } },
   { action: "databricks.admin", input: { sql: "ALTER TABLE main.default.orders SET LOCATION '/tmp/orders'", warehouse: "wh-small", reason: "Move the orders table to its new location." } },
+  { action: "databricks.admin", input: { warehouse: { id: "wh-small", edit: { size: "Medium" } }, reason: "Resize for the nightly load." } },
 ]
 
 async function setup(wired: boolean): Promise<{ captured: Captured; close: () => Promise<void> }> {
