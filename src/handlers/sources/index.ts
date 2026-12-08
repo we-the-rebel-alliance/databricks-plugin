@@ -33,4 +33,4 @@ const savedReadHandler: Handler<"saved_read"> = async (input, call, deps) => {
 }
 
 export const SOURCE_HANDLERS = { events_list: eventsList, saved_read: savedReadHandler } as const
-export { eventsList, savedReadHandler as savedRead }
+export { eventsList }

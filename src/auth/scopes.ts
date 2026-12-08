@@ -30,15 +30,6 @@ export function requestedScopes(features: readonly Feature[], choice: ScopeChoic
   return [...BASE_SCOPES, ...selected.map((feature) => FEATURE_SCOPES[feature])]
 }
 
-/**
- * The scopes a token does not carry, or none. `any` is satisfied by any scoped token (SCIM `Me` [30]); `all-apis`
- * satisfies everything. A scope the sign-in never recorded cannot be proven, so it is missing.
- */
-export function missingScopes(granted: readonly string[], needed: readonly string[]): string[] {
-  if (granted.includes("all-apis")) return []
-  return needed.filter((scope) => scope !== "any" && !granted.includes(scope))
-}
-
 /** The feature a missing scope belongs to, when it is one; the next step names it. */
 export function featureOfScope(scope: string): Feature | undefined {
   return (Object.keys(FEATURE_SCOPES) as Feature[]).find((feature) => FEATURE_SCOPES[feature] === scope)

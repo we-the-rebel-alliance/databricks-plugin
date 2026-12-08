@@ -10,7 +10,6 @@
 import type { Feature } from "../methods.js"
 import { DatabricksError } from "../domain/errors.js"
 import type { Options } from "../options.js"
-import type { EnforcementKind } from "../handlers/schemas.js"
 import type { AccountInfo, Mode } from "../ports.js"
 import { parseWorkspaceHost } from "./host.js"
 import type { ScopeChoice } from "./scopes.js"
@@ -145,10 +144,3 @@ export function accountInfo(account: AccountSettings, snapshotHost: string | und
   }
 }
 
-/**
- * The enforcement a token carries: a service principal, a configured role requested at sign-in, or the person's identity.
- */
-export function enforcementOf(account: Pick<AccountInfo, "mode" | "role">): EnforcementKind {
-  if (account.mode === "m2m") return "service-principal"
-  return account.role !== undefined ? "role-requested" : "identity"
-}

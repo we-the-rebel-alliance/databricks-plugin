@@ -16,9 +16,8 @@
  * (for the read path, §5.1 step 7) and a warning code (for a commit, §5.5), and this module raises the warning.
  *
  * **When it cannot be checked.** Query History can lag behind a submit, and it is filtered by *start* time [24]. A
- * record that is not there yet, or a call that fails, is recorded as an unchecked attempt — never as a pass — and adds
- * no warning: a change that ran is not failed for a bookkeeping read the plugin could not make. The record says
- * `checked: false`, so status can show that nothing was proven.
+ * record that is not there yet, or a call that fails, adds no warning and no drift: a change that ran is never failed
+ * for a bookkeeping read the plugin could not make.
  *
  * **`run` is never in drift.** A `run` category's effects are unknown until it runs (§5.5), so every recorded type is
  * within what it promised; the check is skipped rather than passed.
@@ -32,18 +31,6 @@ import type { Category } from "../methods.js"
 import { WARNINGS, type WarningCode } from "../domain/errors.js"
 import type { DatabricksPort } from "../ports.js"
 import type { Warning } from "./guards/dependencies.js"
-
-/**
- * Every `statement_type` Query History documents (the reference's enum, above). A recorded type outside this set is
- * still compared: it is not in any category's set, so it is a drift, which is the fail-closed answer for a value this
- * version does not know.
- */
-export const STATEMENT_TYPES = ["ALTER", "ANALYZE", "COPY", "CREATE", "DELETE", "DESCRIBE", "DROP", "EXPLAIN", "GRANT", "INSERT", "MERGE", "OPTIMIZE", "OTHER", "REFRESH", "REPLACE", "REVOKE", "SELECT", "SET", "SHOW", "TRUNCATE", "UPDATE", "USE"] as const
-export type StatementType = (typeof STATEMENT_TYPES)[number]
-
-/** What the read path expects to be recorded for a plain read, and for `databricks_explain` (§5.1 step 7). */
-export const READ_STATEMENT_TYPE: StatementType = "SELECT"
-export const EXPLAIN_STATEMENT_TYPE: StatementType = "EXPLAIN"
 
 /**
  * The types each plan category may be recorded as, from §5.5's table and the reference's enum. `OTHER` is in every set:

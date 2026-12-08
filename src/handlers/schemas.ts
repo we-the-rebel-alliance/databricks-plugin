@@ -304,7 +304,6 @@ export const Outputs = {
 } as const satisfies Record<MethodName, z.ZodType>
 
 export type Input<T extends MethodName> = z.output<(typeof Inputs)[T]>
-export type Output<T extends MethodName> = z.output<(typeof Outputs)[T]>
 
 /** The §5.6 write disclosure and the masks-and-filters disclosure (review round 3, LOW 1), from src/disclosures.ts. */
 export { POLICY_DISCLOSURE, WRITE_DISCLOSURE } from "../disclosures.js"

@@ -28,6 +28,13 @@ function versionsNamed(text: string): string[] {
   return [...new Set([...bare.matchAll(/\b(\d+\.\d+\.\d+)\b/gu)].map((match) => match[1]!))]
 }
 
+/** The versions a page names that the manifest's own host and tested list do not account for. */
+function staleHosts(text: string): string[] {
+  const accounted = new Set([TESTED, ...HOST.opencode.split(/[\s<>=]+/u).filter((part) => part !== "")])
+  return versionsNamed(text)
+    .filter((version) => /^2\.\d+\.\d+$/u.test(version) && !accounted.has(version))
+}
+
 /** A version's numeric parts, for comparing two of them. */
 function parts(version: string): number[] {
   return version.split(".").map(Number)
@@ -54,20 +61,19 @@ describe("the host version the pages state", () => {
     expect({ high, tested: !atLeast(TESTED, high) }).toEqual({ high, tested: true })
   })
 
-  test("every page names the tested release where it names one, and no stale host", () => {
+  test("every page names only the tested release and the range it starts on", () => {
     const found = pages()
     expect(found.length, "no page was read, so this test proves nothing").toBeGreaterThan(10)
-    const stale = found.flatMap((file) =>
-      versionsNamed(read(file))
-        .filter((version) => /^2\.4\.\d+$/u.test(version) && version !== TESTED)
-        .map((version) => ({ file, version })),
-    )
-    expect(stale, "a page names a host release the manifest does not test").toEqual([])
+    const stale = found.flatMap((file) => staleHosts(read(file)).map((version) => ({ file, version })))
+    expect(stale, "a page names a host release the manifest does not account for").toEqual([])
   })
 
   test("the pages that name a host name the tested one", () => {
-    const named = pages().filter((file) => /tested on 2\.\d+\.\d+/u.test(read(file)))
+    const named = pages().filter((file) => /tested on \d+\.\d+\.\d+/u.test(read(file)))
     expect(named.length, "no page says which host is tested").toBeGreaterThan(0)
-    for (const file of named) expect({ file, text: read(file) }).toMatchObject({ file })
+    for (const file of named) {
+      const versions = [...read(file).matchAll(/tested on (\d+\.\d+\.\d+)/gu)].map((match) => match[1]!)
+      for (const version of versions) expect({ file, version, tested: version === TESTED }).toEqual({ file, version, tested: true })
+    }
   })
 })

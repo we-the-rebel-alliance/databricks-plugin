@@ -59,10 +59,6 @@ export function shortReason(text: string): string | undefined {
   return cut(reason, REASON_LIMIT)
 }
 
-/** An error's message, or the value itself, as a short redacted reason; `fallback` when nothing is left. */
-export const reasonOf = (error: unknown, fallback = "no reason given") =>
-  shortReason(error instanceof Error ? error.message : String(error)) ?? fallback
-
 /** `text` with every occurrence of `secret` replaced, so a key echoed back by a server or a library cannot survive. */
 export function withoutSecret(text: string, secret: string | undefined): string {
   if (!secret || secret.length < 4) return text
