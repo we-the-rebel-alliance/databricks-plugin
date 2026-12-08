@@ -110,6 +110,18 @@ describe("the repository style", () => {
     expect(page).toContain(commit)
   })
 
+  test("the contract page names the @opencode/plugin digest the lock records", () => {
+    const pkg = JSON.parse(read("package.json")) as { devDependencies: Record<string, string> }
+    const version = pkg.devDependencies["@opencode/plugin"]!
+    const lock = JSON.parse(read("package-lock.json")) as { packages: Record<string, { version?: string; integrity?: string }> }
+    const entry = lock.packages["node_modules/@opencode/plugin"]!
+    expect(entry.version).toBe(version)
+    expect(entry.integrity).toMatch(/^sha512-/u)
+    const page = read(CONTRACT_PAGE)
+    expect({ page, version: page.includes(`\`@opencode/plugin\` ${version}`) }).toEqual({ page, version: true })
+    expect({ page, digest: page.includes(entry.integrity!) }).toEqual({ page, digest: true })
+  })
+
   test("the docs site is present, on Material, and pinned", () => {
     for (const file of SITE) expect({ file, present: existsSync(join(ROOT, file)) }).toEqual({ file, present: true })
     expect(read("mkdocs.yml")).toContain("name: material")
@@ -198,6 +210,8 @@ describe("the repository style", () => {
     const workflow = read(".github/workflows/docs.yml")
     expect(workflow).toContain("  push:\n    branches:\n      - master")
     expect(workflow).toContain("permissions:\n  contents: read\n  pages: write\n  id-token: write")
+    // The `boxd-public` runner intercepts TLS, so the Pages actions need the system CA bundle (issue 53).
+    expect(workflow).toContain("NODE_EXTRA_CA_CERTS: /etc/ssl/certs/ca-certificates.crt")
 
     const build = job(workflow, "build")
     expect(build).toContain("runs-on: boxd-public")
@@ -208,6 +222,11 @@ describe("the repository style", () => {
     expect(deploy).toContain("needs: build")
     expect(deploy).toContain("if: github.event_name == 'push' && github.ref == 'refs/heads/master'")
     expect(deploy).toContain("actions/deploy-pages@")
+  })
+
+  test("every dev dependency is used by a source, a test or a script", async () => {
+    const { unusedDevDependencies } = await import("./dependencies.js")
+    expect(unusedDevDependencies(ROOT), "a dev dependency no file imports is bloat").toEqual([])
   })
 
   test("the release calls the reusable plugin release with the write token", () => {

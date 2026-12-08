@@ -3,7 +3,7 @@
 // `tokenEnv` and `clientSecretEnv` name environment variables, and `profile` names a CLI profile.
 import * as z from "zod"
 import { ACCESS_VALUES } from "./constants.js"
-import { SIZES } from "./provider/cost.js"
+import { SIZES, USD_PER_DBU } from "./provider/cost.js"
 import { DatabricksError } from "./domain/errors.js"
 
 const Pattern = z.string().min(1).max(767)
@@ -40,7 +40,7 @@ export const OptionsSchema = z.strictObject({
   maxRunSeconds: z.number().int().min(51).max(172800).default(600),
   wait: z.number().int().min(0).max(600).default(50),
   budget: z.strictObject({ daily: BudgetLimit.optional(), session: BudgetLimit.optional(), action: z.enum(["warn", "refuse"]) }).optional(),
-  usdPerDbu: z.strictObject({ serverless: z.number().min(0), pro: z.number().min(0), classic: z.number().min(0) }).default({ serverless: 0.7, pro: 0.55, classic: 0.22 }),
+  usdPerDbu: z.strictObject({ serverless: z.number().min(0), pro: z.number().min(0), classic: z.number().min(0) }).default({ ...USD_PER_DBU }),
   maxRows: z.number().int().min(1).max(500).default(50),
   maxInlineBytes: ByteSize.default("32KiB"),
   maxSaveRows: z.number().int().min(1).max(10_000_000).default(1_000_000),
@@ -54,7 +54,6 @@ export const OptionsSchema = z.strictObject({
 })
 
 export type Options = z.output<typeof OptionsSchema>
-export type AccountOptions = z.output<typeof AccountSchema>
 
 const EXAMPLE = `"plugins": [{ "package": "github:we-the-rebel-alliance/databricks-plugin#v0.0.3", "options": { "access": "ask-changes" } }]`
 

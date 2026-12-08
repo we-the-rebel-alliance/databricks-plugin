@@ -19,7 +19,7 @@ generated table in the repository README and in [Capabilities](../capabilities.m
 | Code | What to do |
 |---|---|
 | `INPUT_INVALID` | Fix the input against the method's schema. The message names the reason: a name that cannot be qualified, a second statement, a stopped warehouse, an expired plan, or a save path outside `resultsDir`. |
-| `HOST_UNTESTED` | Install OpenCode 2.4.1. Leave `allowUntestedHost` at `false` outside one migration. |
+| `HOST_UNTESTED` | Install OpenCode 2.4.5. Leave `allowUntestedHost` at `false` outside one migration. |
 | `OPTIONS_INVALID` | The options do not match their schema. See [Configuration](../configuration.md). |
 | `SCHEMA_VIOLATION` | An answer did not keep the contract's shape, or a bundled skill file is malformed. The error names the file. |
 

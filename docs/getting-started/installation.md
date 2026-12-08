@@ -2,7 +2,7 @@
 
 ## Before you start
 
-- OpenCode `>=2.4.1 <2.5.0`. The plugin is tested on 2.4.1; another release is refused with `HOST_UNTESTED`.
+- OpenCode `>=2.4.1 <2.5.0`. The plugin is tested on 2.4.5; another release is refused with `HOST_UNTESTED`.
 - A Databricks workspace, and the URL from its browser address bar.
 - An account admin who can create an OAuth app connection for the workspace. The plugin uses a public client, with no
   secret.

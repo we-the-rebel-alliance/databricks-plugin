@@ -18349,48 +18349,48 @@ function requestInvalid(reason) {
 }
 function normalizeRequest(request) {
   if (!isPlainObject2(request)) return requestInvalid("the request is not an object");
-  const record7 = request;
-  const actProblem = textProblem(record7["act"], "the requested action");
+  const record6 = request;
+  const actProblem = textProblem(record6["act"], "the requested action");
   if (actProblem !== void 0) return requestInvalid(actProblem);
-  const act = record7["act"];
-  const actions = record7["actions"];
+  const act = record6["act"];
+  const actions = record6["actions"];
   if (!isPlainObject2(actions)) return requestInvalid("the request has no actions map");
   if (!Object.hasOwn(actions, act)) return { ok: false, code: "GRANT_ACTION_DISALLOWED", reason: "the requested action is not one this verifier accepts" };
   const rule = actions[act];
   if (rule !== "required" && rule !== "optional") return requestInvalid("an action's confirmation rule is neither required nor optional");
-  const keysValue = record7["keys"];
+  const keysValue = record6["keys"];
   if (!isPlainObject2(keysValue)) return requestInvalid("the request has no trusted keys");
   if (!isPlainObject2(keysValue["keys"])) return requestInvalid("the trusted keys are not a map of key id to key");
   const revoked = keysValue["revoked"];
   if (revoked !== void 0 && (!Array.isArray(revoked) || revoked.some((kid) => typeof kid !== "string"))) {
     return requestInvalid("the revoked key ids are not a list of strings");
   }
-  const audience = textProblem(record7["audience"], "the expected audience");
+  const audience = textProblem(record6["audience"], "the expected audience");
   if (audience !== void 0) return requestInvalid(audience);
-  const consumer = textProblem(record7["consumer"], "the expected consumer");
+  const consumer = textProblem(record6["consumer"], "the expected consumer");
   if (consumer !== void 0) return requestInvalid(consumer);
-  const capability = textProblem(record7["capability"], "the expected capability");
+  const capability = textProblem(record6["capability"], "the expected capability");
   if (capability !== void 0) return requestInvalid(capability);
-  const account = accountProblem(record7["account"]);
+  const account = accountProblem(record6["account"]);
   if (account !== void 0) return requestInvalid(account);
-  const manifest2 = hashProblem(record7["manifest"], "the expected manifest hash");
+  const manifest2 = hashProblem(record6["manifest"], "the expected manifest hash");
   if (manifest2 !== void 0) return requestInvalid(manifest2);
   let scope2;
   try {
-    scope2 = canonicalScope(record7["scope"]);
+    scope2 = canonicalScope(record6["scope"]);
   } catch (error3) {
     return requestInvalid(error3 instanceof Error ? error3.message : "the expected scope cannot be read");
   }
-  const now = record7["now"];
+  const now = record6["now"];
   if (typeof now !== "number" || !Number.isFinite(now) || now < 0) return requestInvalid("the current time is not a number of seconds");
-  const store = record7["store"];
+  const store = record6["store"];
   if (typeof store !== "object" || store === null || typeof store.consume !== "function") return requestInvalid("the request has no store");
-  const skew = record7["clockSkewSec"];
+  const skew = record6["clockSkewSec"];
   const clockSkewSec = skew === void 0 ? DEFAULT_CLOCK_SKEW_SEC : skew;
   if (typeof clockSkewSec !== "number" || !Number.isFinite(clockSkewSec) || clockSkewSec < 0 || clockSkewSec > MAX_CLOCK_SKEW_SEC) {
     return requestInvalid(`the clock skew is not between 0 and ${MAX_CLOCK_SKEW_SEC} seconds`);
   }
-  const lifetime = record7["maxLifetimeSec"];
+  const lifetime = record6["maxLifetimeSec"];
   const maxLifetimeSec = lifetime === void 0 ? DEFAULT_MAX_LIFETIME_SEC : lifetime;
   if (typeof maxLifetimeSec !== "number" || !Number.isFinite(maxLifetimeSec) || maxLifetimeSec < 1 || maxLifetimeSec > MAX_LIFETIME_SEC) {
     return requestInvalid(`the maximum lifetime is not between 1 and ${MAX_LIFETIME_SEC} seconds`);
@@ -18398,17 +18398,17 @@ function normalizeRequest(request) {
   return {
     ok: true,
     value: {
-      grant: record7["grant"],
-      input: record7["input"],
+      grant: record6["grant"],
+      input: record6["input"],
       act,
       rule,
       keys: keysValue,
-      audience: record7["audience"],
-      consumer: record7["consumer"],
-      capability: record7["capability"],
-      account: record7["account"],
+      audience: record6["audience"],
+      consumer: record6["consumer"],
+      capability: record6["capability"],
+      account: record6["account"],
       scope: scope2,
-      manifest: record7["manifest"],
+      manifest: record6["manifest"],
       now,
       store,
       clockSkewSec,
@@ -19823,20 +19823,20 @@ var plain3 = (value) => typeof value === "object" && value !== null && !Array.is
 function refusalOf(error3) {
   if (error3 instanceof RegisterError) return error3.refusal;
   if (!plain3(error3) && !(error3 instanceof Error)) return void 0;
-  const record7 = error3;
-  const data = plain3(record7["data"]) ? record7["data"] : {};
-  const message2 = typeof record7["message"] === "string" ? record7["message"] : String(error3);
-  const raw = [record7["code"], data["code"], /^([A-Z][A-Z0-9_]*):/.exec(message2)?.[1]].find((code2) => typeof code2 === "string");
+  const record6 = error3;
+  const data = plain3(record6["data"]) ? record6["data"] : {};
+  const message2 = typeof record6["message"] === "string" ? record6["message"] : String(error3);
+  const raw = [record6["code"], data["code"], /^([A-Z][A-Z0-9_]*):/.exec(message2)?.[1]].find((code2) => typeof code2 === "string");
   if (raw === void 0) return void 0;
   const code = errorCodeOf(raw);
   if (code === void 0) return void 0;
-  const next = typeof record7["next"] === "string" ? record7["next"] : typeof data["next"] === "string" ? data["next"] : void 0;
+  const next = typeof record6["next"] === "string" ? record6["next"] : typeof data["next"] === "string" ? data["next"] : void 0;
   const fromMessage = /^[A-Z][A-Z0-9_]*:\s*([^]*?)(?:\.\s*Next step:\s*([^]*))?$/.exec(message2.split(/\r?\n/, 1)[0] ?? "");
-  const what = typeof record7["what"] === "string" ? record7["what"] : fromMessage?.[1] ?? message2.replace(/^[A-Z][A-Z0-9_]*:\s*/, "");
+  const what = typeof record6["what"] === "string" ? record6["what"] : fromMessage?.[1] ?? message2.replace(/^[A-Z][A-Z0-9_]*:\s*/, "");
   const step = next ?? fromMessage?.[2];
   if (step === void 0 || step.trim() === "") return void 0;
-  const account = typeof data["account"] === "string" ? data["account"] : typeof record7["account"] === "string" ? record7["account"] : void 0;
-  const shortfall = shortfallOf(data["shortfall"] ?? record7["shortfall"]);
+  const account = typeof data["account"] === "string" ? data["account"] : typeof record6["account"] === "string" ? record6["account"] : void 0;
+  const shortfall = shortfallOf(data["shortfall"] ?? record6["shortfall"]);
   return refusal(code, redactReason(what), redactReason(step), { ...account === void 0 ? {} : { account }, ...shortfall === void 0 ? {} : { shortfall } });
 }
 function permissionRefusal(error3, what) {
@@ -26148,8 +26148,8 @@ function rewriteKeyNames2(ctx) {
       bySchema.set(entry.schema, entry);
   }
   const rewrites = /* @__PURE__ */ new Map();
-  for (const record7 of pendingRecords2.get(ctx) ?? []) {
-    const seen = ctx.seen.get(record7);
+  for (const record6 of pendingRecords2.get(ctx) ?? []) {
+    const seen = ctx.seen.get(record6);
     const names = (seen?.def ?? seen?.schema)?.propertyNames;
     if (!names || names === true || rewrites.has(names))
       continue;
@@ -27378,7 +27378,7 @@ function isHostHeld(credential) {
   return credential.refresh === HOST_HELD_REFRESH;
 }
 function signInMetadata(input) {
-  const record7 = {
+  const record6 = {
     version: 1,
     host: input.host,
     clientId: input.clientId,
@@ -27388,7 +27388,7 @@ function signInMetadata(input) {
     ...input.roleGroupId !== void 0 ? { roleGroupId: input.roleGroupId } : {},
     ...input.generation !== void 0 ? { generation: input.generation } : {}
   };
-  return record7;
+  return record6;
 }
 function readSignIn(metadata) {
   const parsed = SignIn.safeParse(metadata);
@@ -27444,7 +27444,6 @@ var Base = {
   retryAfterSec: number4().min(0).optional()
 };
 var Untrusted = { trust: literal2("untrusted") };
-var Billing = _enum2(["free", "warehouse", "separate"]);
 var Enforcement = _enum2(["role-requested", "identity", "service-principal"]);
 var WarehouseState = _enum2(["STARTING", "RUNNING", "STOPPING", "STOPPED", "DELETING", "DELETED"]);
 var WarehouseType = _enum2(["serverless", "pro", "classic"]);
@@ -28832,14 +28831,10 @@ var package_default = {
     "@opencode/client": "2.4.5",
     "@opencode/plugin": "2.4.5",
     "@opencode/sdk": "2.4.5",
-    "@types/bun": "1.4.4",
     "@types/node": "24.19.2",
     "@we-the-rebel-alliance/plugin-contract": "git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.4.3",
-    "antlr-ng": "1.0.10",
     antlr4ng: "3.0.16",
-    "apache-arrow": "21.1.0",
     esbuild: "0.28.2",
-    hyparquet: "1.32.0",
     typescript: "5.9.3",
     vitest: "5.0.5",
     yaml: "2.9.1",
@@ -29277,7 +29272,7 @@ var package_default = {
         allowUntestedHost: {
           default: false,
           type: "boolean",
-          description: "Start outside the tested OpenCode range (2.4.1)."
+          description: "Start outside the tested OpenCode range (2.4.5)."
         }
       },
       additionalProperties: false
@@ -31407,6 +31402,7 @@ var DBU_PER_HOUR = {
   "4X-Large": 528
 };
 var SIZES = Object.keys(DBU_PER_HOUR);
+var USD_PER_DBU = { serverless: 0.7, pro: 0.55, classic: 0.22 };
 var sizeRank = (size) => SIZES.indexOf(size);
 function startDbuHours(input) {
   return DBU_PER_HOUR[input.size] * Math.max(1, input.clusters ?? 1) * input.autoStopMinutes / 60;
@@ -31450,7 +31446,7 @@ var OptionsSchema = strictObject2({
   maxRunSeconds: number4().int().min(51).max(172800).default(600),
   wait: number4().int().min(0).max(600).default(50),
   budget: strictObject2({ daily: BudgetLimit.optional(), session: BudgetLimit.optional(), action: _enum2(["warn", "refuse"]) }).optional(),
-  usdPerDbu: strictObject2({ serverless: number4().min(0), pro: number4().min(0), classic: number4().min(0) }).default({ serverless: 0.7, pro: 0.55, classic: 0.22 }),
+  usdPerDbu: strictObject2({ serverless: number4().min(0), pro: number4().min(0), classic: number4().min(0) }).default({ ...USD_PER_DBU }),
   maxRows: number4().int().min(1).max(500).default(50),
   maxInlineBytes: ByteSize.default("32KiB"),
   maxSaveRows: number4().int().min(1).max(1e7).default(1e6),
@@ -31915,28 +31911,28 @@ function toChunkAnswer(body) {
 }
 var isTerminal = (state) => TERMINAL_STATES.includes(state);
 function toHistoryQuery(item2) {
-  const record7 = item2 ?? {};
-  const metrics = record7.metrics ?? {};
-  const tags = Array.isArray(record7.query_tags) ? Object.fromEntries(
-    record7.query_tags.filter((tag) => typeof tag.key === "string" && tag.key !== "").map((tag) => [tag.key, typeof tag.value === "string" ? tag.value : ""])
+  const record6 = item2 ?? {};
+  const metrics = record6.metrics ?? {};
+  const tags = Array.isArray(record6.query_tags) ? Object.fromEntries(
+    record6.query_tags.filter((tag) => typeof tag.key === "string" && tag.key !== "").map((tag) => [tag.key, typeof tag.value === "string" ? tag.value : ""])
   ) : void 0;
   return {
-    queryId: text5(record7.query_id),
-    status: historyStatus(record7.status, record7.is_final),
-    ...text5(record7.statement_type) ? { statementType: text5(record7.statement_type) } : {},
-    ...text5(record7.warehouse_id) ? { warehouseId: text5(record7.warehouse_id) } : {},
-    ...count(record7.user_id) !== void 0 ? { userId: count(record7.user_id) } : {},
-    ...count(record7.executed_as_user_id) !== void 0 ? { executedAsUserId: count(record7.executed_as_user_id) } : {},
-    queryStartTimeMs: count(record7.query_start_time_ms) ?? 0,
-    ...count(record7.query_end_time_ms) !== void 0 ? { queryEndTimeMs: count(record7.query_end_time_ms) } : {},
-    ...count(record7.duration) !== void 0 ? { durationMs: count(record7.duration) } : {},
-    ...count(record7.rows_produced) !== void 0 ? { rowsProduced: count(record7.rows_produced) } : {},
+    queryId: text5(record6.query_id),
+    status: historyStatus(record6.status, record6.is_final),
+    ...text5(record6.statement_type) ? { statementType: text5(record6.statement_type) } : {},
+    ...text5(record6.warehouse_id) ? { warehouseId: text5(record6.warehouse_id) } : {},
+    ...count(record6.user_id) !== void 0 ? { userId: count(record6.user_id) } : {},
+    ...count(record6.executed_as_user_id) !== void 0 ? { executedAsUserId: count(record6.executed_as_user_id) } : {},
+    queryStartTimeMs: count(record6.query_start_time_ms) ?? 0,
+    ...count(record6.query_end_time_ms) !== void 0 ? { queryEndTimeMs: count(record6.query_end_time_ms) } : {},
+    ...count(record6.duration) !== void 0 ? { durationMs: count(record6.duration) } : {},
+    ...count(record6.rows_produced) !== void 0 ? { rowsProduced: count(record6.rows_produced) } : {},
     ...count(metrics.read_bytes) !== void 0 ? { readBytes: count(metrics.read_bytes) } : {},
     ...tags && Object.keys(tags).length > 0 ? { queryTags: tags } : {},
-    ...text5(record7.query_text) ? { queryText: text5(record7.query_text) } : {},
-    ...record7.is_final === true || record7.is_final === false ? { isFinal: record7.is_final } : {},
+    ...text5(record6.query_text) ? { queryText: text5(record6.query_text) } : {},
+    ...record6.is_final === true || record6.is_final === false ? { isFinal: record6.is_final } : {},
     ...metrics.result_from_cache === true || metrics.result_from_cache === false ? { resultFromCache: metrics.result_from_cache } : {},
-    ...text5(record7.cache_query_id) ? { cacheQueryId: text5(record7.cache_query_id) } : {}
+    ...text5(record6.cache_query_id) ? { cacheQueryId: text5(record6.cache_query_id) } : {}
   };
 }
 function historyStatus(raw, isFinal) {
@@ -32032,11 +32028,11 @@ var Cancelled = class extends DatabricksError {
 var cancelled = (sent) => new Cancelled(sent);
 function providerErrorOf(body, token) {
   if (!body || typeof body !== "object") return void 0;
-  const record7 = body;
-  const nested = typeof record7.error === "object" && record7.error ? record7.error : void 0;
-  const code = [record7.error_code, record7.errorCode, nested?.error_code].find((value) => typeof value === "string");
-  const message2 = [record7.message, nested?.message, record7.error_description].find((value) => typeof value === "string");
-  const sqlState = [record7.sql_state, record7.sqlState].find((value) => typeof value === "string");
+  const record6 = body;
+  const nested = typeof record6.error === "object" && record6.error ? record6.error : void 0;
+  const code = [record6.error_code, record6.errorCode, nested?.error_code].find((value) => typeof value === "string");
+  const message2 = [record6.message, nested?.message, record6.error_description].find((value) => typeof value === "string");
+  const sqlState = [record6.sql_state, record6.sqlState].find((value) => typeof value === "string");
   if (!code && !message2 && !sqlState) return void 0;
   const clean2 = (text9) => redact(withoutSecret(text9, token?.accessToken)).slice(0, 500);
   return {
@@ -32286,12 +32282,12 @@ var Statements = class _Statements {
       idempotent: true,
       signal
     });
-    const record7 = page.body;
+    const record6 = page.body;
     const callTag = request.queryTags.oc_call;
     const cutoff = checkpoint.startedAt - RECOVERY_SKEW_MS;
     const identity = await this.currentUserId(request.account, signal);
     const mine = (item2) => identity === void 0 || item2.userId === identity || item2.executedAsUserId === identity || item2.userId === void 0 && item2.executedAsUserId === void 0;
-    const matches2 = (record7?.res ?? []).map((item2) => toHistoryQuery(item2)).filter((item2) => item2.warehouseId === void 0 || item2.warehouseId === request.warehouseId).filter((item2) => item2.queryStartTimeMs >= cutoff).filter((item2) => callTag !== void 0 && item2.queryTags?.oc_call === callTag || item2.queryTags?.oc_call === void 0 && item2.queryText === request.statement && mine(item2));
+    const matches2 = (record6?.res ?? []).map((item2) => toHistoryQuery(item2)).filter((item2) => item2.warehouseId === void 0 || item2.warehouseId === request.warehouseId).filter((item2) => item2.queryStartTimeMs >= cutoff).filter((item2) => callTag !== void 0 && item2.queryTags?.oc_call === callTag || item2.queryTags?.oc_call === void 0 && item2.queryText === request.statement && mine(item2));
     const found = matches2.sort((a, b) => b.queryStartTimeMs - a.queryStartTimeMs)[0];
     return found ? { statementId: found.queryId } : void 0;
   }
@@ -187652,9 +187648,9 @@ function topValuesOf(raw) {
   const mapped = [];
   for (const entry of parsed) {
     if (typeof entry !== "object" || entry === null) return void 0;
-    const record7 = entry;
-    const value = record7.item ?? record7.value;
-    const count3 = record7.count;
+    const record6 = entry;
+    const value = record6.item ?? record6.value;
+    const count3 = record6.count;
     if (value === void 0 || typeof count3 !== "number") return void 0;
     mapped.push({ value, count: count3 });
   }
@@ -188128,8 +188124,8 @@ var cancel = async (input, call, deps) => {
     let owner;
     try {
       const page = await deps.databricks.history(account, { statementIds: [statementId], maxResults: 1 }, call.signal);
-      const record7 = page.items.find((item2) => item2.queryId === statementId) ?? page.items[0];
-      owner = record7?.executedAsUserId ?? record7?.userId;
+      const record6 = page.items.find((item2) => item2.queryId === statementId) ?? page.items[0];
+      owner = record6?.executedAsUserId ?? record6?.userId;
     } catch (error3) {
       if (error3 instanceof DatabricksError && (error3.code === "PERMISSION_DENIED" || error3.code === "AUTH_SCOPE_MISSING" || error3.code === "UNAVAILABLE" || error3.code === "RATE_LIMITED")) throw notYours(`The statement ${statementId.slice(0, 120)}`);
       throw error3;
@@ -188370,35 +188366,17 @@ function typeAllowed(category, statementType) {
   if (category === "run") return true;
   return ALLOWED_TYPES[category].has(statementType.toUpperCase());
 }
-var records = [];
-var MAX_RECORDS = 100;
-function record6(entry) {
-  records.push(entry);
-  while (records.length > MAX_RECORDS) records.shift();
-}
 async function checkDrift(deps, input) {
-  const base = { at: deps.now(), account: input.account, statementId: input.statementId, category: input.category, ...input.planId ? { planId: input.planId } : {} };
-  if (input.category === "run") {
-    record6({ ...base, checked: false, drifted: false, note: "a run's effects are not known until it runs" });
-    return [];
-  }
+  if (input.category === "run") return [];
   let statementType;
   try {
     const page = await deps.databricks.history(input.account, { statementIds: [input.statementId], maxResults: 1 }, input.signal);
     statementType = page.items.find((item2) => item2.queryId === input.statementId)?.statementType ?? page.items[0]?.statementType;
   } catch {
-    record6({ ...base, checked: false, drifted: false, note: "Query History could not be read" });
     return [];
   }
-  if (!statementType) {
-    record6({ ...base, checked: false, drifted: false, note: "Query History had no record of the statement yet" });
-    return [];
-  }
-  if (typeAllowed(input.category, statementType)) {
-    record6({ ...base, observed: statementType, checked: true, drifted: false });
-    return [];
-  }
-  record6({ ...base, observed: statementType, checked: true, drifted: true });
+  if (!statementType) return [];
+  if (typeAllowed(input.category, statementType)) return [];
   return [{ code: "CLASSIFICATION_DRIFT", message: `${WARNINGS.CLASSIFICATION_DRIFT} The plan was a ${input.category} plan, and Databricks recorded ${statementType}.` }];
 }
 
@@ -188921,7 +188899,7 @@ async function commitSql(tool, plan, call, deps) {
   const failure5 = changeFailure(answer);
   if (failure5) throw failure5;
   if (!answer.statementId) throw new DatabricksError("UNAVAILABLE", "Databricks accepted the statement and answered no statement id.", "Check databricks_history({}) for the change before calling again.");
-  const drift = await checkDrift({ databricks: deps.databricks, now: deps.clock.now }, { account: plan.account, statementId: answer.statementId, category: plan.category, planId: plan.id, signal: call.signal });
+  const drift = await checkDrift({ databricks: deps.databricks }, { account: plan.account, statementId: answer.statementId, category: plan.category, signal: call.signal });
   const warnings = [...ensured.warnings, ...drift];
   const rowsAffected = answer.manifest?.totalRowCount;
   const recovered = answer.ambiguous === true;
@@ -189482,7 +189460,7 @@ function readBatch(bytes, position, frame, schema) {
   const columns = schema.map((field2) => readVector(field2, rows, state, cursor));
   return { rows, columns };
 }
-function validity(state, cursor, length) {
+function validity(state, cursor) {
   const node3 = state.nodes[cursor.node++];
   cursor.buffer++;
   if (node3 === void 0) throw new ArrowProblem("an Arrow batch is missing a field node");
@@ -189493,7 +189471,7 @@ function validity(state, cursor, length) {
 }
 var bit = (bytes, index) => bytes === void 0 || (bytes[index >> 3] & 1 << (index & 7)) !== 0;
 function readVector(field2, length, state, cursor) {
-  const validityBuffer = validity(state, cursor, length);
+  const validityBuffer = validity(state, cursor);
   const values = new Array(length);
   const type = field2.type;
   const next = () => state.buffers[cursor.buffer++];
@@ -189615,7 +189593,7 @@ function readVector(field2, length, state, cursor) {
       const valueField = entries?.children[1];
       if (entries === void 0 || keyField === void 0 || valueField === void 0) throw new ArrowProblem("an Arrow map has no entries");
       const count3 = length === 0 ? 0 : view.getInt32(length * 4, true);
-      validity(state, cursor, count3);
+      validity(state, cursor);
       const keys = readVector(keyField, count3, state, cursor);
       const mapValues = readVector(valueField, count3, state, cursor);
       for (let index = 0; index < length; index++) {
@@ -190732,7 +190710,7 @@ import { dirname as dirname5, join as join4 } from "node:path";
 var keyOf = (account, host2) => `${account}\0${host2}`;
 function memoryRecords(seed = []) {
   const map2 = new Map(seed.map((entry) => [keyOf(entry.account, entry.host), entry.record]));
-  return { get: (account, host2) => map2.get(keyOf(account, host2)), put: (account, host2, record7) => void map2.set(keyOf(account, host2), record7) };
+  return { get: (account, host2) => map2.get(keyOf(account, host2)), put: (account, host2, record6) => void map2.set(keyOf(account, host2), record6) };
 }
 function defaultRecordsPath(env = process.env) {
   const base = env.XDG_STATE_HOME && env.XDG_STATE_HOME.startsWith("/") ? env.XDG_STATE_HOME : join4(homedir3(), ".local", "state");
@@ -190756,10 +190734,10 @@ function fileRecords(path = defaultRecordsPath()) {
   const memory = memoryRecords();
   return {
     get: (account, host2) => plainRecord(read2()[keyOf(account, host2)]) ?? memory.get(account, host2),
-    put: (account, host2, record7) => {
-      memory.put(account, host2, record7);
+    put: (account, host2, record6) => {
+      memory.put(account, host2, record6);
       try {
-        const all = { ...read2(), [keyOf(account, host2)]: record7 };
+        const all = { ...read2(), [keyOf(account, host2)]: record6 };
         mkdirSync4(dirname5(path), { recursive: true, mode: 448 });
         const temporary2 = `${path}.${process.pid}.tmp`;
         writeFileSync(temporary2, `${JSON.stringify(all)}
@@ -190793,7 +190771,7 @@ var QUERY_RETENTION_MS = 30 * DAY;
 var RUN_RETENTION_MS = 60 * DAY;
 var NARROW_ATTEMPTS = 3;
 var REF_PAGES = 20;
-function accountOf3(deps, requested) {
+function accountOf2(deps, requested) {
   const names = Object.keys(deps.options.accounts ?? {});
   if (requested === void 0) return names[0] ?? "default";
   try {
@@ -190805,17 +190783,17 @@ function accountOf3(deps, requested) {
 }
 async function identityFor(deps, account, request) {
   const host2 = deps.auth.account(account).host;
-  const records2 = recordsOf(deps);
-  const known = records2.get(account, host2);
+  const records = recordsOf(deps);
+  const known = records.get(account, host2);
   if (known) return known;
   if (request.mode !== "tool") {
     throw sourceError("UNAVAILABLE", "This source lists only your own statements, and no probe has named you on this account yet.", "Probe this source first (a consumer does at bind), then read it again.");
   }
   try {
     const me = await deps.databricks.me(account, request.call.signal);
-    const record7 = { userId: me.id, userName: me.userName, ...me.displayName ? { displayName: me.displayName } : {}, at: deps.clock.now() };
-    records2.put(account, host2, record7);
-    return record7;
+    const record6 = { userId: me.id, userName: me.userName, ...me.displayName ? { displayName: me.displayName } : {}, at: deps.clock.now() };
+    records.put(account, host2, record6);
+    return record6;
   } catch (error3) {
     throw sourceErrorOf(error3);
   }
@@ -190836,7 +190814,7 @@ async function eventsPage(deps, request) {
   );
   if (!parsed.ok) throw sourceError("INPUT_INVALID", `The events_list input is invalid: ${parsed.problems.join("; ")}`, "Pass source, account, since, cursor, limit or the source's scope as its schema describes them.");
   const value = parsed.value;
-  const account = accountOf3(deps, value.account);
+  const account = accountOf2(deps, value.account);
   const scope2 = value.scope;
   const binding = bindingOf2(request.source, account, scope2);
   const limit = Math.max(1, Math.min(value.limit ?? 100, adapter.limitMax));

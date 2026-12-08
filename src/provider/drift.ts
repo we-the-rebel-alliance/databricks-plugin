@@ -16,9 +16,8 @@
  * (for the read path, §5.1 step 7) and a warning code (for a commit, §5.5), and this module raises the warning.
  *
  * **When it cannot be checked.** Query History can lag behind a submit, and it is filtered by *start* time [24]. A
- * record that is not there yet, or a call that fails, is recorded as an unchecked attempt — never as a pass — and adds
- * no warning: a change that ran is not failed for a bookkeeping read the plugin could not make. The record says
- * `checked: false`, so status can show that nothing was proven.
+ * record that is not there yet, or a call that fails, adds no warning and no drift: a change that ran is never failed
+ * for a bookkeeping read the plugin could not make.
  *
  * **`run` is never in drift.** A `run` category's effects are unknown until it runs (§5.5), so every recorded type is
  * within what it promised; the check is skipped rather than passed.
@@ -32,18 +31,6 @@ import type { Category } from "../methods.js"
 import { WARNINGS, type WarningCode } from "../domain/errors.js"
 import type { DatabricksPort } from "../ports.js"
 import type { Warning } from "./guards/dependencies.js"
-
-/**
- * Every `statement_type` Query History documents (the reference's enum, above). A recorded type outside this set is
- * still compared: it is not in any category's set, so it is a drift, which is the fail-closed answer for a value this
- * version does not know.
- */
-export const STATEMENT_TYPES = ["ALTER", "ANALYZE", "COPY", "CREATE", "DELETE", "DESCRIBE", "DROP", "EXPLAIN", "GRANT", "INSERT", "MERGE", "OPTIMIZE", "OTHER", "REFRESH", "REPLACE", "REVOKE", "SELECT", "SET", "SHOW", "TRUNCATE", "UPDATE", "USE"] as const
-export type StatementType = (typeof STATEMENT_TYPES)[number]
-
-/** What the read path expects to be recorded for a plain read, and for `databricks_explain` (§5.1 step 7). */
-export const READ_STATEMENT_TYPE: StatementType = "SELECT"
-export const EXPLAIN_STATEMENT_TYPE: StatementType = "EXPLAIN"
 
 /**
  * The types each plan category may be recorded as, from §5.5's table and the reference's enum. `OTHER` is in every set:
@@ -71,54 +58,15 @@ export function typeAllowed(category: Category, statementType: string): boolean 
   return ALLOWED_TYPES[category].has(statementType.toUpperCase())
 }
 
-/** What the plugin saw, for status and for the tests: one entry per comparison. */
-export interface DriftRecord {
-  /** `deps.clock.now()`, epoch milliseconds. */
-  readonly at: number
-  readonly account: string
-  /** The plan committed, when the comparison follows a commit. */
-  readonly planId?: string
-  readonly statementId: string
-  readonly category: Category
-  /** Query History's `statement_type`, when there was a record for the statement. */
-  readonly observed?: string
-  /** `true` when there was a record and it was within the category's set; `false` when it drifted. */
-  readonly checked: boolean
-  readonly drifted: boolean
-  /** Why it could not be checked, when it could not (Query History had no record, or the call failed). */
-  readonly note?: string
-}
-
-const records: DriftRecord[] = []
-/** How many records this process keeps: enough for status's "last errors" and a test's assertions. */
-const MAX_RECORDS = 100
-
-/** The comparisons this process has made, newest last. */
-export function driftRecords(): readonly DriftRecord[] {
-  return records
-}
-
-/** Test seam: forget what this process saw. */
-export function forgetDrift(): void {
-  records.length = 0
-}
-
-function record(entry: DriftRecord): void {
-  records.push(entry)
-  while (records.length > MAX_RECORDS) records.shift()
-}
-
-/** What the check needs: the client, a clock and the call's signal. */
+/** What the check needs: the client and the call's signal. */
 export interface DriftDeps {
   readonly databricks: Pick<DatabricksPort, "history">
-  readonly now: () => number
 }
 
 export interface DriftInput {
   readonly account: string
   readonly statementId: string
   readonly category: Category
-  readonly planId?: string
   readonly signal: AbortSignal
 }
 
@@ -128,28 +76,17 @@ export interface DriftInput {
  * to compare yet. Never throws: a change that ran must still report what it did.
  */
 export async function checkDrift(deps: DriftDeps, input: DriftInput): Promise<readonly Warning[]> {
-  const base = { at: deps.now(), account: input.account, statementId: input.statementId, category: input.category, ...(input.planId ? { planId: input.planId } : {}) }
-  if (input.category === "run") {
-    // §5.5: a run's statements are not known until it runs, so there is nothing to compare it with.
-    record({ ...base, checked: false, drifted: false, note: "a run's effects are not known until it runs" })
-    return []
-  }
+  // §5.5: a run's statements are not known until it runs, so there is nothing to compare it with.
+  if (input.category === "run") return []
   let statementType: string | undefined
   try {
     const page = await deps.databricks.history(input.account, { statementIds: [input.statementId], maxResults: 1 }, input.signal)
     statementType = page.items.find((item) => item.queryId === input.statementId)?.statementType ?? page.items[0]?.statementType
   } catch {
-    record({ ...base, checked: false, drifted: false, note: "Query History could not be read" })
+    // A bookkeeping read the plugin could not make never fails a change that ran.
     return []
   }
-  if (!statementType) {
-    record({ ...base, checked: false, drifted: false, note: "Query History had no record of the statement yet" })
-    return []
-  }
-  if (typeAllowed(input.category, statementType)) {
-    record({ ...base, observed: statementType, checked: true, drifted: false })
-    return []
-  }
-  record({ ...base, observed: statementType, checked: true, drifted: true })
+  if (!statementType) return []
+  if (typeAllowed(input.category, statementType)) return []
   return [{ code: "CLASSIFICATION_DRIFT" as WarningCode, message: `${WARNINGS.CLASSIFICATION_DRIFT} The plan was a ${input.category} plan, and Databricks recorded ${statementType}.` }]
 }

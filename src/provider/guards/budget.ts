@@ -17,7 +17,6 @@
  *   is visible only through status's totals: see the PR's contract requests.
  */
 import { statementDbuHours, type Size } from "../cost.js"
-import { WARNINGS } from "../../domain/errors.js"
 import { DatabricksError } from "../../domain/errors.js"
 import type { Options } from "../../options.js"
 import type { Budget, Clock, LedgerPort, SpendTotals } from "../../ports.js"
@@ -98,11 +97,6 @@ export async function chargeStart(ledger: LedgerPort, options: Options, charge: 
  * because the estimate is about the account's warehouses, not one call; `deps.clock` keeps it testable.
  */
 const lastStatementAt = new Map<string, number>()
-
-/** Test seam: forget what this process ran. */
-export function forgetStatementTimes(): void {
-  lastStatementAt.clear()
-}
 
 export interface StatementCharge {
   readonly account: string

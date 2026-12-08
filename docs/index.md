@@ -27,8 +27,9 @@ rule or a cursor.
 
 The plugin has 31 methods: 21 reads, four writes (`write`, `cancel`, `stop`, `start`), two deletes (`delete`, `run`),
 one share, two exports (`save`, `export`) and one admin method. It declares three sources, `databricks.queries` and
-`databricks.runs` as event feeds and `databricks.saved` as a snapshot, no actions and one bus event,
-`rpc.databricks.changed`. The complete declaration is in [Capabilities](capabilities.md); the error codes are in
+`databricks.runs` as event feeds and `databricks.saved` as a snapshot; six actions, `databricks.write`,
+`databricks.delete`, `databricks.share`, `databricks.export`, `databricks.run` and `databricks.admin`; and one bus
+event, `rpc.databricks.changed`. The complete declaration is in [Capabilities](capabilities.md); the error codes are in
 [Errors](reference/errors.md).
 
 ## How a read works

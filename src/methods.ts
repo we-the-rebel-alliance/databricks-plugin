@@ -3,8 +3,6 @@
  * capabilities manifest in package.json is the source of truth for consumers; this module is the code's view of the
  * same table, and a unit test compares the two so they cannot drift.
  */
-import { NAMESPACE } from "./constants.js"
-
 export type MethodClass = "read" | "write" | "send" | "share" | "delete" | "export" | "admin"
 export type Category = "write" | "delete" | "share" | "export" | "run" | "admin"
 export type Feature = "jobs" | "workspace" | "files"
@@ -286,7 +284,6 @@ export type MethodName = (typeof METHODS)[number]["name"]
 export const METHOD_NAMES: readonly MethodName[] = METHODS.map((method) => method.name)
 
 export const methodOf = (name: MethodName): MethodEntry => METHODS.find((method) => method.name === name)! as unknown as MethodEntry
-export const actionOf = (method: string): string => `${NAMESPACE}.${method}`
 
 /** The commit method for each plan category. */
 export const COMMIT_TOOL: Readonly<Record<Category, MethodName>> = {
@@ -297,15 +294,6 @@ export const COMMIT_TOOL: Readonly<Record<Category, MethodName>> = {
   run: "run",
   admin: "admin",
 }
-export const categoryOf = (method: MethodName): Category | undefined => methodOf(method).commits
-
-/** The resource a table assert names. */
-export const tableResource = (account: string, catalog: string, schema: string, table: string) => `${account}:table:${catalog}.${schema}.${table}`
-/** The resource a warehouse names. */
-export const warehouseResource = (account: string, id: string) => `${account}:warehouse:${id}`
-/** The resource an operation names: `<account>:<operation>` (contract §6). */
-export const operationResource = (account: string, operation: string) => `${account}:${operation}`
-
 /** The operations the provider client may name, for the scope table and the tests. */
 export const OPERATIONS = [
   "sql.statements.query",

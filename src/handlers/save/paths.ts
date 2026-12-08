@@ -16,7 +16,6 @@ import { constants, existsSync, lstatSync, openSync, realpathSync } from "node:f
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path"
 import { DatabricksError } from "../../domain/errors.js"
 import type { Deps } from "../deps.js"
-import type { Call } from "../types.js"
 
 export type SaveFormat = "csv" | "jsonl" | "parquet" | "arrow"
 

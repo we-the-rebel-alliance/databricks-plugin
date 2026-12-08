@@ -71,7 +71,7 @@ function deps(source: "queries" | "runs", includeBefore = false, queries: readon
 }
 
 const call = { sessionID: "s", agent: "a", messageID: "m", id: "c", signal: new AbortController().signal, account: "work" }
-const external = (source: "queries" | "runs", id: string | number) => `${HOST.replace(/^https:\/\//u, "")}:${id}`
+const external = (_source: "queries" | "runs", id: string | number) => `${HOST.replace(/^https:\/\//u, "")}:${id}`
 
 /** Reads page 1 with `limit: 1`, then follows every cursor until `more: false`. */
 async function pages(source: "queries" | "runs", options: { since?: string; includeBefore?: boolean } = {}) {

@@ -422,10 +422,3 @@ export function categoryFor(classified: PlanClassification, checked: CheckedTarg
   if (classified.category === "write" && checked.replaces && CREATE_KINDS.has(classified.kind)) return "delete"
   return classified.category
 }
-
-/** The resource a target is asserted as (design §10.1's table resource, and this plugin's for the other two kinds). */
-export function targetResource(account: string, target: { readonly name: string; readonly kind: TargetKind }): string {
-  const prefix = target.kind === "function" ? "function" : target.kind === "volume" ? "volume" : target.kind === "model" ? "model" : "table"
-  const suffix = target.kind === "schema" ? ".*" : target.kind === "catalog" ? ".*.*" : ""
-  return `${account}:${prefix}:${target.name}${suffix}`
-}

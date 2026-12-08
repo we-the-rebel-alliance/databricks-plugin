@@ -1,7 +1,7 @@
 // The pack/start check: build the tarball, load the packed files through the real OpenCode 2.4.5 host, and — when the
 // `opencode` CLI is available — install the committed bundle from this repository's git spec in an isolated HOME.
 //
-// OpenCode 2.4.1 rejects a local tarball path as a plugin target ("Plugin target must be an npm registry package or Git
+// OpenCode rejects a local tarball path as a plugin target ("Plugin target must be an npm registry package or Git
 // package specifier"), so the install proof uses `git+file://<repo>#<head sha>`; the packed tarball is always host-loaded.
 import { execFileSync, spawnSync } from "node:child_process"
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs"

@@ -1,7 +1,7 @@
 // Text from OpenCode, Databricks or the network, made safe to show in status, a tool result, an error or the session.
 // The rule this file exists for: a token never reaches an error, a status line, a log line or a result, not
 // whole, not in part. Everything that leaves the plugin's own code, and every `catch`, goes through `redact` or
-// `reasonOf` first. No imports: the terminal UI entry may inline it too. Ported from the earlier skeleton.
+// `shortReason` first. No imports: the terminal UI entry may inline it too. Ported from the earlier skeleton.
 
 /**
  * Token shapes: bearer and basic values, `key=value` pairs including an `X-API-Key` header, JWTs, vendor-prefixed
@@ -58,10 +58,6 @@ export function shortReason(text: string): string | undefined {
   if (reason === "") return undefined
   return cut(reason, REASON_LIMIT)
 }
-
-/** An error's message, or the value itself, as a short redacted reason; `fallback` when nothing is left. */
-export const reasonOf = (error: unknown, fallback = "no reason given") =>
-  shortReason(error instanceof Error ? error.message : String(error)) ?? fallback
 
 /** `text` with every occurrence of `secret` replaced, so a key echoed back by a server or a library cannot survive. */
 export function withoutSecret(text: string, secret: string | undefined): string {

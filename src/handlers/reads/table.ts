@@ -13,7 +13,6 @@
  *   (`MASKED_COLUMNS`, `ROW_FILTERED`): the plugin never widens access, and it cannot see the functions behind a mask
  *   (design §5.7 and its disclosure).
  */
-import { actionOf, tableResource } from "../../methods.js"
 import { DatabricksError } from "../../domain/errors.js"
 import { WARNINGS } from "../../domain/errors.js"
 import type { Warning } from "../../provider/guards/dependencies.js"

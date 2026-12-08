@@ -4,7 +4,7 @@
  * shape of the work between the register and the provider.
  */
 import type * as z from "zod"
-import type { Inputs, Outputs } from "./schemas.js"
+import type { Inputs } from "./schemas.js"
 import type { MethodName } from "../methods.js"
 import type { Deps } from "./deps.js"
 

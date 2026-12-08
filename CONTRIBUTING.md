@@ -23,8 +23,8 @@ npm run check
 | `npm run lint` | `biome check .` finds no lint error |
 | `npm run typecheck` | the sources and tests typecheck under strict settings |
 | `npm run bundle` | `dist/index.js` is built from `src/index.ts` with esbuild |
-| `npm run test:unit` | the method table, the declared actions, access rules, schemas, the read path, both events sources and the warehouse start |
-| `npm run test:host` | every packaged skill is registered on the real OpenCode 2.4.1 host |
+| `npm run test:unit` | the method table, the declared actions, access rules, schemas, the read path, both events sources, the warehouse start, the host version every page states and the dev dependency set |
+| `npm run test:host` | every packaged skill is registered on the real OpenCode 2.4.5 host |
 | `npm run test:pack` | the tarball holds `package.json`, `dist/index.js`, the skills, the assets, `README.md` and `LICENSE`, and it host-loads |
 | `npm run check:brand` | no file or path names a product brand |
 | `plugin-kit check` | conformance T0 and T1, the doc file set, the forbidden patterns and no bundled kit |

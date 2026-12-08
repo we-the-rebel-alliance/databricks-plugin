@@ -51,33 +51,3 @@ export function sourceErrorOf(error: unknown): SourceError {
   return sourceError("UNAVAILABLE", "The provider call failed.", "Call the source again later.")
 }
 
-/**
- * The plugin's own code for a tool result (design §12), when a source method is called as the model's tool: the tool's
- * contract has this plugin's codes, while a source method answers the source contract's. The source method keeps the
- * contract's code; only the model's view is translated.
- */
-export function toolCodeOf(code: string): string {
-  switch (code) {
-    case "NEEDS_SIGN_IN":
-      return "AUTH_REQUIRED"
-    case "SCOPE_MISSING":
-      return "AUTH_SCOPE_MISSING"
-    case "PERMISSION_DENIED":
-      return "PERMISSION_DENIED"
-    case "RATE_LIMITED":
-      return "RATE_LIMITED"
-    case "BUDGET_EXCEEDED":
-      return "BUDGET_REACHED"
-    case "TOO_LARGE":
-      return "SAVE_LIMIT"
-    case "CURSOR_INVALID":
-    case "CURSOR_EXPIRED":
-    case "ACCOUNT_MISMATCH":
-    case "INPUT_INVALID":
-    case "SOURCE_UNKNOWN":
-    case "SOURCE_DISABLED":
-      return "INPUT_INVALID"
-    default:
-      return "UNAVAILABLE"
-  }
-}

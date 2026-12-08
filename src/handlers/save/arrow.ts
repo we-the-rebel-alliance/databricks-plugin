@@ -14,8 +14,8 @@
  * string, doubles as numbers with `NaN`/`±Infinity` as strings, dates and timestamps as ISO 8601, binary as base64,
  * nested values as arrays and objects. The reader never runs a statement and reads no file: it turns bytes into rows.
  *
- * It is deliberately a reader only: `save` writes the Arrow format by splicing the stream messages Databricks sent
- * (`arrowStreamOf`), not by re-encoding them.
+ * It is deliberately a reader only: `save` writes the Arrow format by splicing the stream messages Databricks sent,
+ * in `src/handlers/save/index.ts`, not by re-encoding them.
  */
 
 /** The schema types the reader understands; `unsupported` keeps a column readable as nulls with a warning. */
@@ -348,7 +348,7 @@ interface Cursor {
 }
 
 /** The validity bitmap's bytes for a field: the first buffer, empty when every value is present. */
-function validity(state: BatchBuffers, cursor: Cursor, length: number): Uint8Array | undefined {
+function validity(state: BatchBuffers, cursor: Cursor): Uint8Array | undefined {
   const node = state.nodes[cursor.node++]
   cursor.buffer++ // the validity buffer is always present, even when its length is 0
   if (node === undefined) throw new ArrowProblem("an Arrow batch is missing a field node")
@@ -361,7 +361,7 @@ function validity(state: BatchBuffers, cursor: Cursor, length: number): Uint8Arr
 const bit = (bytes: Uint8Array | undefined, index: number) => bytes === undefined || (bytes[index >> 3]! & (1 << (index & 7))) !== 0
 
 function readVector(field: ArrowField, length: number, state: BatchBuffers, cursor: Cursor): unknown[] {
-  const validityBuffer = validity(state, cursor, length)
+  const validityBuffer = validity(state, cursor)
   const values: unknown[] = new Array(length)
   const type = field.type
   const next = () => state.buffers[cursor.buffer++]
@@ -484,7 +484,7 @@ function readVector(field: ArrowField, length: number, state: BatchBuffers, curs
       const valueField = entries?.children[1]
       if (entries === undefined || keyField === undefined || valueField === undefined) throw new ArrowProblem("an Arrow map has no entries")
       const count = length === 0 ? 0 : view.getInt32(length * 4, true)
-      validity(state, cursor, count) // the entries struct's own node
+      validity(state, cursor) // the entries struct's own node
       const keys = readVector(keyField, count, state, cursor)
       const mapValues = readVector(valueField, count, state, cursor)
       for (let index = 0; index < length; index++) {
@@ -570,32 +570,6 @@ function durationText(value: bigint, unit: string): string {
   const seconds = (value / divisor).toString()
   const fraction = value % divisor
   return fraction === 0n ? `${seconds}s` : `${seconds}.${fraction.toString().padStart(unit.length === 2 ? 3 : 6, "0")}s`
-}
-
-/** One stream whose schema and record-batch messages are the ones Databricks sent, spliced for the `arrow` format. */
-export function arrowStreamOf(chunks: readonly Uint8Array[]): Uint8Array {
-  const parts: Uint8Array[] = []
-  let schemaTaken = false
-  for (const chunk of chunks) {
-    const frames = messageFrames(chunk)
-    for (const frame of frames) {
-      if (frame.headerType === 0) continue
-      if (frame.headerType === 1) {
-        if (schemaTaken) continue
-        schemaTaken = true
-      }
-      parts.push(chunk.subarray(frame.start, frame.end))
-    }
-  }
-  parts.push(new Uint8Array([0xff, 0xff, 0xff, 0xff, 0x00, 0x00, 0x00, 0x00]))
-  const total = parts.reduce((size, part) => size + part.length, 0)
-  const answer = new Uint8Array(total)
-  let offset = 0
-  for (const part of parts) {
-    answer.set(part, offset)
-    offset += part.length
-  }
-  return answer
 }
 
 /** How many rows a stream holds, from its record-batch headers, without decoding any value. */

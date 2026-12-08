@@ -115,12 +115,6 @@ export function parseStatement(text: string): Parsed {
   return { ok, ...(ok && tree ? { tree } : {}), tokens: stream.getTokens(), unclosedComment: lexer.has_unclosed_bracketed_comment, problems }
 }
 
-export const Lexer = SqlBaseLexer
-export const Parser = SqlBaseParser
-
-/** The lexer's name for a token type, such as `IDENTIFIER_KW`. */
-export const tokenName = (type: number) => SqlBaseLexer.symbolicNames[type] ?? (type === -1 ? "EOF" : `#${type}`)
-
 /** Whether `word`, upper-cased, is one of the lexer's keywords (so it needs backquotes as a name part). */
 export function isKeyword(word: string): boolean {
   return SqlBaseLexer.symbolicNames.includes(word.toUpperCase()) && /^[A-Z_]+$/i.test(word)

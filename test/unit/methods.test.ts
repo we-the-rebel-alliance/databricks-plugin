@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import packageJson from "../../package.json" with { type: "json" }
-import { METHODS, METHOD_NAMES, methodOf } from "../../src/methods.js"
+import { METHOD_NAMES, methodOf } from "../../src/methods.js"
 
 describe("the method table", () => {
   it("names every manifest method once, and no other", () => {

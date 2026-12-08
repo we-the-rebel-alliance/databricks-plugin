@@ -27,7 +27,7 @@ rules enforce; `accounts` maps an alias to its workspace profile.
 | `dependencyDepth` | integer | `4` | How deep a view's dependencies are resolved. |
 | `runTimeoutSeconds` | integer | `3600` | The timeout for a one-time notebook run. |
 | `admin` | object | `{"enabled":true,"requireReason":true}` | Whether admin plans are enabled, and whether they need a reason. |
-| `allowUntestedHost` | boolean | `false` | Start outside the tested OpenCode range (2.4.1). |
+| `allowUntestedHost` | boolean | `false` | Start outside the tested OpenCode range (2.4.5). |
 <!-- /generated:configuration -->
 
 An example with two accounts:

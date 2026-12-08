@@ -51,5 +51,5 @@ Databricks MCP server to build this plugin on, and it declares no `mcp:` rows.
 
 ## OpenCode APIs
 
-The plugin uses only `@opencode/plugin` 2.4.1: the plugin context, `ctx.integration`, `ctx.storage`, `ctx.agent`,
+The plugin uses only `@opencode/plugin` 2.4.5: the plugin context, `ctx.integration`, `ctx.storage`, `ctx.agent`,
 `ctx.tool`, `ctx.rpc` and `ctx.permission`, through the contract's modules. It does not import a private host module.
