@@ -1,4 +1,4 @@
-// The pack/start check: build the tarball, load the packed files through the real OpenCode 2.4.1 host, and — when the
+// The pack/start check: build the tarball, load the packed files through the real OpenCode 2.4.5 host, and — when the
 // `opencode` CLI is available — install the committed bundle from this repository's git spec in an isolated HOME.
 //
 // OpenCode 2.4.1 rejects a local tarball path as a plugin target ("Plugin target must be an npm registry package or Git
@@ -31,7 +31,7 @@ try {
 
   // The packed files, loaded by the same embedded host T1 uses. The package sits under this repository's node_modules,
   // so the host modules resolve exactly as they do for a checkout.
-  const run = await createHost({ directory: packedDir, version: "2.4.1", pluginId: "databricks" })
+  const run = await createHost({ directory: packedDir, version: "2.4.5", pluginId: "databricks" })
   try {
     if (run.failure !== undefined || run.refusal !== undefined || run.definition?.id !== "databricks") {
       throw new Error(`the packed plugin did not load: ${run.failure ?? run.refusal ?? "wrong id"}`)

@@ -1,6 +1,6 @@
 {
   "name": "@we-the-rebel-alliance/databricks-plugin",
-  "version": "0.0.0",
+  "version": "0.0.3",
   "private": true,
   "description": "Gives an agent Databricks data, SQL, jobs and saved-result reads, with plan-then-commit changes",
   "keywords": [
@@ -49,12 +49,12 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.9",
-    "@opencode/client": "2.4.1",
-    "@opencode/plugin": "2.4.1",
-    "@opencode/sdk": "2.4.1",
+    "@opencode/client": "2.4.5",
+    "@opencode/plugin": "2.4.5",
+    "@opencode/sdk": "2.4.5",
     "@types/bun": "1.4.4",
     "@types/node": "24.19.2",
-    "@we-the-rebel-alliance/plugin-contract": "git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.4.0",
+    "@we-the-rebel-alliance/plugin-contract": "git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.4.3",
     "antlr-ng": "1.0.10",
     "antlr4ng": "3.0.16",
     "apache-arrow": "21.1.0",
@@ -96,7 +96,7 @@
       "host": {
         "opencode": ">=2.4.1 <2.5.0",
         "tested": [
-          "2.4.1"
+          "2.4.5"
         ]
       }
     },

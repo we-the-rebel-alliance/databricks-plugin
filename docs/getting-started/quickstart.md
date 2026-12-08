@@ -6,7 +6,7 @@ This path starts from nothing and ends with the agent reading a table and planni
 ## 1. Install and sign in
 
 ```sh
-opencode plugin add github:we-the-rebel-alliance/databricks-plugin#v0.0.0
+opencode plugin add github:we-the-rebel-alliance/databricks-plugin#v0.0.3
 opencode auth login databricks
 ```
 
@@ -98,7 +98,7 @@ Add an alias, then sign in to its own integration:
 {
   "plugins": [
     {
-      "package": "github:we-the-rebel-alliance/databricks-plugin#v0.0.0",
+      "package": "github:we-the-rebel-alliance/databricks-plugin#v0.0.3",
       "options": { "accounts": { "work": {}, "personal": {} } }
     }
   ]

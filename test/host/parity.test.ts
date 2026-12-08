@@ -1,4 +1,4 @@
-// The real OpenCode 2.4.1 host, after load: the new method table, both skills, and no removed command or agent.
+// The real OpenCode 2.4.5 host, after load: the new method table, both skills, and no removed command or agent.
 import { afterAll, describe, expect, it } from "vitest"
 import { existsSync, mkdtempSync, realpathSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
@@ -27,8 +27,8 @@ const EXPECTED_TOOLS = [...OLD_TOOLS.filter((name) => name !== "plan"), ...PLAN_
 afterAll(() => rmSync(work, { recursive: true, force: true }))
 
 describe("parity after load", () => {
-  it("registers every method as a tool and as an RPC method on 2.4.1", async () => {
-    const run = await createHost({ directory: repo, version: "2.4.1", pluginId: "databricks" })
+  it("registers every method as a tool and as an RPC method on 2.4.5", async () => {
+    const run = await createHost({ directory: repo, version: "2.4.5", pluginId: "databricks" })
     try {
       expect(run.failure).toBeUndefined()
       expect(run.refusal).toBeUndefined()
@@ -48,7 +48,7 @@ describe("parity after load", () => {
     const probe = Plugin.define({ id: "databricks-parity-probe", setup: () => { ready = true } })
     const client = (await OpenCode.create({
       plugins: [probe],
-      app: { version: "2.4.1" },
+      app: { version: "2.4.5" },
       config: {
         content: JSON.stringify({
           plugins: [{ package: repo, options: {} }],

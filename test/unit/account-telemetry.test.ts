@@ -67,7 +67,7 @@ describe("the account event envelope", () => {
   })
 
   it("records each account's state once, through the one recorder the handler table builds", async () => {
-    const status = createHandlers({ deps: deps(), manifest, version, hostVersion: "2.4.1", accountProblems: [] }).status!
+    const status = createHandlers({ deps: deps(), manifest, version, hostVersion: "2.4.5", accountProblems: [] }).status!
     const answer = (await status.run({}, call)) as { accounts: { alias: string; state: string }[] }
     expect(answer.accounts.map(({ alias, state }) => ({ alias, state }))).toEqual([
       { alias: "personal", state: "ready" },

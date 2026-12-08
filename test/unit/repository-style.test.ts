@@ -166,7 +166,7 @@ describe("the repository style", () => {
 
     const plugin = job(workflow, "plugin")
     expect(plugin).toContain(
-      "uses: we-the-rebel-alliance/.github/.github/workflows/reusable-plugin-ci.yml@494b0603415be54b4028b4c33e4f64b1a3d98266",
+      "uses: we-the-rebel-alliance/.github/.github/workflows/reusable-plugin-ci.yml@9845d9676dc7424f09171cec82ebefa97e77b88a",
     )
     expect(plugin).toContain("runner: boxd-public")
     expect(plugin).toContain("install: true")
@@ -216,7 +216,7 @@ describe("the repository style", () => {
 
     const release = job(workflow, "release")
     expect(release).toContain(
-      "uses: we-the-rebel-alliance/.github/.github/workflows/reusable-plugin-release.yml@494b0603415be54b4028b4c33e4f64b1a3d98266",
+      "uses: we-the-rebel-alliance/.github/.github/workflows/reusable-plugin-release.yml@9845d9676dc7424f09171cec82ebefa97e77b88a",
     )
     expect(release).toContain("contents: write")
     expect(release).toContain("runner: boxd-public")

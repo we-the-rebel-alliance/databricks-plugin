@@ -16,6 +16,6 @@ A missed bus event costs a re-read, never data.
 <!-- generated:automations -->
 | Source | Method | Provider floor | Suggested | Signals |
 |---|---|---|---|---|
-| `databricks.queries` | `tools.databricks.events_list` | — | 2 min | `bus` |
-| `databricks.runs` | `tools.databricks.events_list` | — | 5 min | `bus` |
+| `databricks.queries` | `tools.databricks.events_list` | none | 2 min | `bus` |
+| `databricks.runs` | `tools.databricks.events_list` | none | 5 min | `bus` |
 <!-- /generated:automations -->

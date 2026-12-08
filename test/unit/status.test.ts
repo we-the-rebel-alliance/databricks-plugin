@@ -33,7 +33,7 @@ describe("status", () => {
     const handler = createStatusHandler({
       manifest,
       version,
-      hostVersion: "2.4.1",
+      hostVersion: "2.4.5",
       deps,
       accountProblems: [],
       accountEvents: { record: (statuses) => recorded.push(...statuses) },
@@ -49,7 +49,7 @@ describe("status", () => {
     }
     expect(answer.name).toBe("databricks")
     expect(answer.version).toBe(version)
-    expect(answer.host).toEqual({ version: "2.4.1", range: ">=2.4.1 <2.5.0", tested: ["2.4.1"] })
+    expect(answer.host).toEqual({ version: "2.4.5", range: ">=2.4.1 <2.5.0", tested: ["2.4.5"] })
     expect(answer.state).toBe("ready")
     expect(answer.accounts[0]).toMatchObject({ alias: "default", state: "ready", owner: { id: "mailto:ana@example.com" } })
     expect(answer.unguardedAgents).toEqual([])

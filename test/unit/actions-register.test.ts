@@ -186,7 +186,7 @@ const cases = [
 
 async function setup(wired: boolean): Promise<{ captured: Captured; close: () => Promise<void> }> {
   const captured: Captured = { handlers: new Map() }
-  const handlers = createHandlers({ deps: deps(), manifest: MANIFEST, version: packageJson.version, hostVersion: "2.4.1", accountProblems: [] })
+  const handlers = createHandlers({ deps: deps(), manifest: MANIFEST, version: packageJson.version, hostVersion: "2.4.5", accountProblems: [] })
   const grant = wired ? grantWiringFor({ storage: storage() }, packageJson.name, () => NOW) : undefined
   const registration = await register(context(captured), MANIFEST, handlers, grant === undefined ? undefined : { grant })
   return { captured, close: () => registration.dispose() }
