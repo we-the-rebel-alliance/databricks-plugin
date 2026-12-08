@@ -5,7 +5,6 @@
  * `providerError`. Every success answer has `trust: "untrusted"`; an error or refusal is not a success answer.
  */
 import * as z from "zod"
-import { ACCESS_VALUES } from "../constants.js"
 import { CODES, WARNINGS } from "../domain/errors.js"
 import type { MethodName } from "../methods.js"
 
@@ -49,7 +48,7 @@ export const Base = {
 export const Untrusted = { trust: z.literal("untrusted") }
 
 /** How a call is billed (design §4): control-plane REST, a running warehouse, or outside the warehouse. */
-export const Billing = z.enum(["free", "warehouse", "separate"])
+
 
 /**
  * Which guarantee holds for reads (design §3.4, §5.6): the person's identity, a service principal, or a role requested

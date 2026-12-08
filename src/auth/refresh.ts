@@ -42,9 +42,6 @@ export interface RefreshState {
 
 export const refreshState = (): RefreshState => ({ latest: new Map(), chains: new Map() })
 
-/** The sign-in generation of a credential; 0 for a record made before generations existed. */
-export const generationOf = (credential: HostCredential): number => readSignIn(credential.metadata)?.generation ?? 0
-
 /** What makes two credentials the same sign-in: the workspace, the client and the bound role. */
 function bindingOf(credential: HostCredential): string | undefined {
   const stored = readSignIn(credential.metadata)

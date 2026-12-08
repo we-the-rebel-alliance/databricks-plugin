@@ -4,7 +4,6 @@
  */
 import { refusal, RegisterError } from "@we-the-rebel-alliance/plugin-contract/register"
 import { probeResult } from "@we-the-rebel-alliance/plugin-contract/events"
-import type { Deps } from "../deps.js"
 import type { Handler } from "../types.js"
 import { ownerOf } from "./owner.js"
 import { recordsOf } from "./records.js"

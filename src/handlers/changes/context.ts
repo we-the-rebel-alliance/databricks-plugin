@@ -20,8 +20,8 @@
  * `RUNNING`. A warehouse that moved out from under the plan in any other way answers `PLAN_CHANGED`: the person
  * previewed one thing and would get another.
  */
-import { DatabricksError, WARNINGS } from "../../domain/errors.js"
-import { chargeStart, chargeStatement } from "../../provider/guards/budget.js"
+import { DatabricksError } from "../../domain/errors.js"
+import { chargeStatement } from "../../provider/guards/budget.js"
 import type { Warning } from "../../provider/guards/dependencies.js"
 import { describe, sizeOf, stateClass, usdPerHour } from "../../provider/guards/warehouse.js"
 import type { StatementAnswer, StatementRequest, Warehouse } from "../../ports.js"

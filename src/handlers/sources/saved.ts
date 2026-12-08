@@ -204,12 +204,6 @@ export async function savedRead(deps: Deps, input: SavedInput, call: Call): Prom
   return { data, asOf: new Date(deps.clock.now()).toISOString(), cost, trust: "untrusted" }
 }
 
-/** The model's view of the same read: the plugin's `table` shape (column names and row arrays). */
-export function tableOf(snapshot: SnapshotAnswer): { columns: string[]; rows: unknown[][] } {
-  const names = snapshot.data.columns.map((column) => column.key)
-  return { columns: names, rows: snapshot.data.rows.map((row) => names.map((name) => row[name] ?? null)) }
-}
-
 export interface SavedOption {
   /** `queryId#sha256`: the id a consumer confirms, with the exact SQL it was chosen as. */
   readonly id: string

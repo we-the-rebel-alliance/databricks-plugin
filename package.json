@@ -52,14 +52,10 @@
     "@opencode/client": "2.4.5",
     "@opencode/plugin": "2.4.5",
     "@opencode/sdk": "2.4.5",
-    "@types/bun": "1.4.4",
     "@types/node": "24.19.2",
     "@we-the-rebel-alliance/plugin-contract": "git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.4.3",
-    "antlr-ng": "1.0.10",
     "antlr4ng": "3.0.16",
-    "apache-arrow": "21.1.0",
     "esbuild": "0.28.2",
-    "hyparquet": "1.32.0",
     "typescript": "5.9.3",
     "vitest": "5.0.5",
     "yaml": "2.9.1",
@@ -497,7 +493,7 @@
         "allowUntestedHost": {
           "default": false,
           "type": "boolean",
-          "description": "Start outside the tested OpenCode range (2.4.1)."
+          "description": "Start outside the tested OpenCode range (2.4.5)."
         }
       },
       "additionalProperties": false

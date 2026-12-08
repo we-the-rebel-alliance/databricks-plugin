@@ -297,15 +297,8 @@ export const COMMIT_TOOL: Readonly<Record<Category, MethodName>> = {
   run: "run",
   admin: "admin",
 }
-export const categoryOf = (method: MethodName): Category | undefined => methodOf(method).commits
-
 /** The resource a table assert names. */
 export const tableResource = (account: string, catalog: string, schema: string, table: string) => `${account}:table:${catalog}.${schema}.${table}`
-/** The resource a warehouse names. */
-export const warehouseResource = (account: string, id: string) => `${account}:warehouse:${id}`
-/** The resource an operation names: `<account>:<operation>` (contract §6). */
-export const operationResource = (account: string, operation: string) => `${account}:${operation}`
-
 /** The operations the provider client may name, for the scope table and the tests. */
 export const OPERATIONS = [
   "sql.statements.query",

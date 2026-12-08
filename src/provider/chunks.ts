@@ -77,10 +77,3 @@ export async function* resultChunks(source: ChunkSource, account: string, statem
     index = next
   }
 }
-
-/** The whole result's chunks, in order (for a caller that writes a file rather than streaming it). */
-export async function collectChunks(source: ChunkSource, account: string, statementId: string, first: StatementAnswer, signal: AbortSignal): Promise<ResultChunk[]> {
-  const chunks: ResultChunk[] = []
-  for await (const chunk of resultChunks(source, account, statementId, first, signal)) chunks.push(chunk)
-  return chunks
-}

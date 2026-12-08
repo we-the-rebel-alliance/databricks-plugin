@@ -23,11 +23,6 @@ import { shapeRows } from "./values.js"
  */
 const firstSeen = new Map<string, number>()
 
-/** Test seam: forget the statements this process has seen. */
-export function forgetStatementAges(): void {
-  firstSeen.clear()
-}
-
 const expired = (statementId: string): DatabricksError =>
   new DatabricksError("RESULTS_EXPIRED", `The statement ${statementId.slice(0, 120)} is gone: Databricks keeps results 12 hours after it finishes.`, "Run it again; an identical query may be served from the result cache.")
 

@@ -18,7 +18,7 @@
  */
 import { DatabricksError } from "../../domain/errors.js"
 import { pathIsSafe } from "../functions.js"
-import type { Clock, DatabricksPort } from "../../ports.js"
+import type { DatabricksPort } from "../../ports.js"
 import { analyzeRead } from "../sql/analyze.js"
 import { safeText } from "./pattern.js"
 

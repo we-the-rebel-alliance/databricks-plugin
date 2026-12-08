@@ -21,7 +21,6 @@ import { DatabricksError } from "../domain/errors.js"
 import type { AccountInfo, ExternalLink } from "../ports.js"
 import { redact } from "./redact.js"
 import type { Fetch } from "./http.js"
-import type { ChunkSource } from "./chunks.js"
 
 export type Cloud = AccountInfo["cloud"]
 
@@ -122,32 +121,3 @@ export class LinkGone extends DatabricksError {
   }
 }
 
-/**
- * One chunk's bytes, re-reading the chunk index when the link has expired or the storage refused it (design §8.2
- * step 3). The fresh link passes the same host check before it is fetched.
- */
-export async function linkStream(
-  source: ChunkSource,
-  fetchImpl: Fetch,
-  input: { readonly account: string; readonly statementId: string; readonly link: ExternalLink; readonly cloud: Cloud; readonly signal: AbortSignal; readonly now?: () => number },
-): Promise<ReadableStream<Uint8Array>> {
-  const now = input.now ?? Date.now
-  if (!linkExpired(input.link, now(), LINK_EXPIRY_MARGIN_MS)) {
-    try {
-      return await fetchLinkBytes(fetchImpl, input.link, input.cloud, input.signal)
-    } catch (error) {
-      if (!(error instanceof LinkGone)) throw error
-    }
-  }
-  // The chunk index always answers a fresh URL while the statement's results are retained (12 hours).
-  const page = await source.getChunk(input.account, input.statementId, input.link.chunkIndex, input.signal)
-  const fresh = (page.links ?? []).find((link) => link.chunkIndex === input.link.chunkIndex) ?? page.links?.[0]
-  // A chunk exists only after the statement succeeded, so a chunk index with no link means the result is gone.
-  if (!fresh) throw new DatabricksError("RESULTS_EXPIRED", "The statement's result is gone, and its chunk index no longer names a link.", "Run the query again.")
-  try {
-    return await fetchLinkBytes(fetchImpl, fresh, input.cloud, input.signal)
-  } catch (error) {
-    if (error instanceof LinkGone) throw new DatabricksError("RESULTS_EXPIRED", "A fresh result link was refused, so the result has expired.", "Run the query again.")
-    throw error
-  }
-}

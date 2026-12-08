@@ -14,7 +14,7 @@ import { classifyPlan } from "../../provider/classify.js"
 import { checkDrift } from "../../provider/drift.js"
 import type { Call, Handler } from "../types.js"
 import type { Warning } from "../../provider/guards/dependencies.js"
-import { accountOf, changeFailure, commitParameters, decodePolicy, ensureChangeWarehouse, requireFeature, statementNext, submitChange, warehouseUse } from "./context.js"
+import { changeFailure, commitParameters, decodePolicy, ensureChangeWarehouse, requireFeature, statementNext, submitChange, warehouseUse } from "./context.js"
 import { jobSettingsKey, type StoredPlan } from "./plan.js"
 import { categoryFor, changeTargets, resolveTargets } from "./targets.js"
 
@@ -90,7 +90,7 @@ async function commitSql(tool: CommitTool, plan: Plan, call: Call, deps: CommitD
   const failure = changeFailure(answer)
   if (failure) throw failure
   if (!answer.statementId) throw new DatabricksError("UNAVAILABLE", "Databricks accepted the statement and answered no statement id.", "Check databricks_history({}) for the change before calling again.")
-  const drift = await checkDrift({ databricks: deps.databricks, now: deps.clock.now }, { account: plan.account, statementId: answer.statementId, category: plan.category, planId: plan.id, signal: call.signal })
+  const drift = await checkDrift({ databricks: deps.databricks }, { account: plan.account, statementId: answer.statementId, category: plan.category, signal: call.signal })
   const warnings = [...ensured.warnings, ...drift]
   const rowsAffected = answer.manifest?.totalRowCount
   const recovered = answer.ambiguous === true

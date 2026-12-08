@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+Polish for issue 53, no method, source or action changed.
+
+- **Docs name the tested host only:** every page, and `AGENTS.md` and `CONTRIBUTING.md`, says OpenCode 2.4.5, not the
+  2.4.1 the plugin no longer tests. The host range stays `>=2.4.1 <2.5.0`. A unit test reads
+  `capabilities.plugin.host.tested` and fails when a page names another `2.4.x` release.
+- **The Pages workflow trusts the runner's CA:** `.github/workflows/docs.yml` sets
+  `NODE_EXTRA_CA_CERTS: /etc/ssl/certs/ca-certificates.crt`, so `actions/configure-pages` works on the `boxd-public`
+  runner, which intercepts TLS.
+- **Dead code and bloat removed:** `src/provider/values.ts` (unreachable, replaced by `src/handlers/reads/values.ts`),
+  the unused drift record store and its two test seams, the unused `linkStream` chunk reader and `collectChunks`, and
+  twenty more unused exports. `antlr-ng`, `apache-arrow`, `hyparquet` and `@types/bun` leave `package.json`, so the
+  install and the lock carry nothing no file imports. A unit test fails on a dev dependency no file names.
+- **The options default reads one list price table:** `usdPerDbu`'s default comes from `src/provider/cost.ts`, not a
+  second copy of the numbers.
+
 ## 0.0.3 (2026-12-08)
 
 Moves the plugin to OpenCode 2.4.5 and plugin-contract v0.4.3. It also ships the `v0.0.0` wave that master carried

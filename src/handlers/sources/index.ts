@@ -3,8 +3,7 @@
  * `probe`/`saved_list` reads a consumer uses at bind time. The contract's register owns the account, the permission gate
  * and the answer schema; these handlers own only the provider work.
  */
-import type { Deps } from "../deps.js"
-import type { Call, Handler } from "../types.js"
+import type { Handler } from "../types.js"
 import { eventsPage, type PageRequest } from "./events.js"
 import { savedRead } from "./saved.js"
 

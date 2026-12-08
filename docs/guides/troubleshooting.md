@@ -46,7 +46,7 @@ history. Retry once, then call `status`, and check `history` after an ambiguous 
 
 ## `HOST_UNTESTED`
 
-OpenCode is outside the plugin's `>=2.4.1 <2.5.0` range. Install 2.4.1. `allowUntestedHost` exists for one migration
+OpenCode is outside the plugin's `>=2.4.1 <2.5.0` range. Install 2.4.5. `allowUntestedHost` exists for one migration
 and should stay `false`.
 
 ## The docs site does not build

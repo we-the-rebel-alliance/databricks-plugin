@@ -10,14 +10,13 @@
  * `delete`. A job run and a one-time notebook run are `run`; a warehouse edit is `admin`.
  */
 import { type Category, COMMIT_TOOL } from "../../methods.js"
-import type { Output } from "../schemas.js"
 import { DatabricksError } from "../../domain/errors.js"
 import { classifyPlan } from "../../provider/classify.js"
 import { quoted } from "../../provider/guards/pattern.js"
 import { describe as describeWarehouse, usdPerHour } from "../../provider/guards/warehouse.js"
 import type { JobCompute, Warehouse } from "../../ports.js"
 import type { Call, Handler } from "../types.js"
-import { accountOf, encodePolicy, planWarehouse, requireFeature, warehouseNote, warehouseUseOf, type PlanPolicy, type WarehouseIntent } from "./context.js"
+import { accountOf, encodePolicy, planWarehouse, requireFeature, warehouseNote, warehouseUseOf, type PlanPolicy } from "./context.js"
 import { categoryFor, changeTargets, resolveTargets } from "./targets.js"
 
 /** The preview a person sees. */

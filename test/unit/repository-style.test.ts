@@ -198,6 +198,8 @@ describe("the repository style", () => {
     const workflow = read(".github/workflows/docs.yml")
     expect(workflow).toContain("  push:\n    branches:\n      - master")
     expect(workflow).toContain("permissions:\n  contents: read\n  pages: write\n  id-token: write")
+    // The `boxd-public` runner intercepts TLS, so the Pages actions need the system CA bundle (issue 53).
+    expect(workflow).toContain("NODE_EXTRA_CA_CERTS: /etc/ssl/certs/ca-certificates.crt")
 
     const build = job(workflow, "build")
     expect(build).toContain("runs-on: boxd-public")
@@ -208,6 +210,11 @@ describe("the repository style", () => {
     expect(deploy).toContain("needs: build")
     expect(deploy).toContain("if: github.event_name == 'push' && github.ref == 'refs/heads/master'")
     expect(deploy).toContain("actions/deploy-pages@")
+  })
+
+  test("every dev dependency is used by a source, a test or a script", async () => {
+    const { unusedDevDependencies } = await import("./dependencies.js")
+    expect(unusedDevDependencies(ROOT), "a dev dependency no file imports is bloat").toEqual([])
   })
 
   test("the release calls the reusable plugin release with the write token", () => {

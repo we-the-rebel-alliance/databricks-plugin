@@ -10,7 +10,7 @@
  *
  * Every call takes the call's `signal`; a stopped call aborts its request. Databricks' text in an answer is untrusted.
  */
-import type { Feature, Operation } from "./methods.js"
+import type { Feature } from "./methods.js"
 import type { EnforcementKind } from "./handlers/schemas.js"
 import type { ProviderError } from "./domain/errors.js"
 

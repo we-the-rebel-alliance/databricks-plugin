@@ -26,7 +26,7 @@ credential, a permission rule or a cursor.
 
 - **For:** data engineers, analysts and platform teams who work in Databricks through OpenCode: browse the Databricks catalogue, run one read-only statement at a time, read SQL warehouses, Query History, jobs and saved queries, and plan then commit writes, deletes, shares, exports, job and notebook runs and admin changes, with one integration per account alias.
 - **Not for:** hosting the agent, storing credentials, deploying the service or defining the shared contract or conformance kit. OpenCode holds the host and its credential store, `deploy` runs our managed service, `plugin-contract` holds the shared contract and conformance kit, and another vendor's plugin holds its data. It is not for provisioning Databricks workspaces or account administration; the Databricks account console holds those.
-- **Publishes:** each GitHub Release at tag `v<version>`: the npm tarball `we-the-rebel-alliance-databricks-plugin-<version>.tgz` with the committed `dist/index.js` bundle (plugin-contract v0, manifest version 1, OpenCode plugin API 2.4.1), `conformance.json` from `plugin-kit check --json`, and `SHA256SUMS` over both. There is no npm publish; the docs site is published from `master`.
+- **Publishes:** each GitHub Release at tag `v<version>`: the npm tarball `we-the-rebel-alliance-databricks-plugin-<version>.tgz` with the committed `dist/index.js` bundle (plugin-contract v0, manifest version 1, OpenCode plugin API 2.4.5), `conformance.json` from `plugin-kit check --json`, and `SHA256SUMS` over both. There is no npm publish; the docs site is published from `master`.
 - **Consumes:** `@we-the-rebel-alliance/plugin-contract` v0.4.3, pinned in `package.json` to tag `v0.4.3` over `git+https://` and in `package-lock.json` to commit `a1c2ddc6f4337d061285081cb70a884ce8891f90`; `@opencode/plugin` 2.4.5, pinned in `package.json` and `package-lock.json` and tested on the host range `>=2.4.1 <2.5.0`; the Databricks REST API 2.0, 2.1 and 2.2 at each account's workspace, the vendor's versioned API, with no Databricks MCP server; and the Apache Spark v4.3.0 grammar, pinned in `grammar/spark/PIN.json` to commit `98bc0212c94705434471627068f41e374ccab143` and two file SHA-256 digests.
 - **Run by:** the OpenCode hosts that install the release tag: our managed OpenCode host and a person's own OpenCode. `deploy` does not run or pin it.
 
@@ -53,7 +53,7 @@ opencode plugin add github:we-the-rebel-alliance/databricks-plugin#v0.0.3
 opencode auth login databricks
 ```
 
-OpenCode 2.4.1 is the tested host. The sign-in asks for the workspace URL and the public client ID of the app connection
+OpenCode 2.4.5 is the tested host. The sign-in asks for the workspace URL and the public client ID of the app connection
 an account admin creates once. Then ask the agent to list your warehouses or read a table.
 
 ## Documentation

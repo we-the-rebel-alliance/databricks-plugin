@@ -20,8 +20,6 @@ export const FEATURE_SCOPES: Readonly<Record<Feature, string>> = { jobs: "jobs",
 /** The sign-in form's choice: fine-grained scopes, or the one scope an All APIs app allows. */
 export type ScopeChoice = "fine" | "all-apis"
 
-export const SCOPE_CHOICES: readonly ScopeChoice[] = ["fine", "all-apis"]
-
 /**
  * What a sign-in with this choice requests. `all-apis` is requested with `offline_access`, as Databricks' U2M example
  * does, so the sign-in can refresh [9]. Features are deduplicated and always come in the sheet's order.
@@ -32,11 +30,6 @@ export function requestedScopes(features: readonly Feature[], choice: ScopeChoic
   return [...BASE_SCOPES, ...selected.map((feature) => FEATURE_SCOPES[feature])]
 }
 
-/** The API families a call needs, without the identity claims a sign-in also requests. */
-export function apiScopes(features: readonly Feature[]): string[] {
-  return requestedScopes(features, "fine").filter((scope) => !["openid", "email", "profile", "offline_access"].includes(scope))
-}
-
 /**
  * The scopes a token does not carry, or none. `any` is satisfied by any scoped token (SCIM `Me` [30]); `all-apis`
  * satisfies everything. A scope the sign-in never recorded cannot be proven, so it is missing.
@@ -44,13 +37,6 @@ export function apiScopes(features: readonly Feature[]): string[] {
 export function missingScopes(granted: readonly string[], needed: readonly string[]): string[] {
   if (granted.includes("all-apis")) return []
   return needed.filter((scope) => scope !== "any" && !granted.includes(scope))
-}
-
-/** True when the sign-in is wider than the account's features: status warns `SCOPE_WIDER_THAN_FEATURES` [11]. */
-export function widerThanFeatures(granted: readonly string[], features: readonly Feature[]): boolean {
-  if (granted.includes("all-apis")) return features.length === 0
-  const featureScopes = Object.values(FEATURE_SCOPES)
-  return granted.some((scope) => featureScopes.includes(scope) && !features.some((feature) => FEATURE_SCOPES[feature] === scope))
 }
 
 /** The feature a missing scope belongs to, when it is one; the next step names it. */

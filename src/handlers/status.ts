@@ -4,7 +4,7 @@
  * and the host for what it needs.
  */
 import { accountStatuses, accountsOf, redactReason, statusAnswer, STATUS_SCHEMA, type AccountTelemetry } from "@we-the-rebel-alliance/plugin-contract/accounts"
-import type { MethodCall, MethodHandler } from "@we-the-rebel-alliance/plugin-contract/register"
+import type { MethodHandler } from "@we-the-rebel-alliance/plugin-contract/register"
 import type { Manifest } from "@we-the-rebel-alliance/plugin-contract/manifest"
 import { DatabricksError } from "../domain/errors.js"
 import type { Deps } from "./deps.js"

@@ -70,8 +70,3 @@ export function readSignIn(metadata: Readonly<Record<string, unknown>> | undefin
   const parsed = SignIn.safeParse(metadata)
   return parsed.success ? parsed.data : undefined
 }
-
-/** The role a stored sign-in was bound to, as `AccountInfo.role`. */
-export function boundRole(stored: SignIn | undefined): { readonly groupId: string } | undefined {
-  return stored?.roleGroupId !== undefined ? { groupId: stored.roleGroupId } : undefined
-}

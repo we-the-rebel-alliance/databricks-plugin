@@ -27,7 +27,7 @@ credentials: one OpenCode integration per account alias. The provider client liv
 | `npm ci` | installs dev tooling only; there are no runtime dependencies |
 | `npm run check` | typecheck, bundle, unit and pack tests, then `plugin-kit check` |
 | `npm run bundle` | rebuilds `dist/index.js`, then commit it |
-| `npm run test:host` | every packaged skill is registered on the real OpenCode 2.4.1 host |
+| `npm run test:host` | every packaged skill is registered on the real OpenCode 2.4.5 host |
 | `npx plugin-kit check` | the contract's conformance, docs, forbidden and bundle checks |
 | `npx plugin-kit docs` | regenerates the generated doc sections from the manifest |
 | `npx plugin-kit record --account <alias>` | records and redacts conformance fixtures from a real account |
@@ -70,7 +70,7 @@ fixtures/conformance.json  the recorded answers the kit replays
 7. **No secrets anywhere:** code, fixtures, docs, logs or status.
 8. **Greenfield:** no compatibility code, legacy paths, deprecated aliases, dead code or app-specific code.
 9. **One provider endpoint**, named once in `src/provider/`.
-10. **Public OpenCode API only** (`@opencode/plugin` 2.4.1); the kit's forbidden list is final.
+10. **Public OpenCode API only** (`@opencode/plugin` 2.4.5); the kit's forbidden list is final.
 
 ## Contract wiring
 

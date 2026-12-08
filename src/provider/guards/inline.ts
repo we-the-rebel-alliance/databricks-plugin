@@ -31,12 +31,6 @@ export interface InlineInput {
   readonly tables: readonly string[]
 }
 
-/** Whether any inline rule applies to this account: a view with unknown dependencies is refused when one does. */
-export function inlineApplies(options: Options, account: string): boolean {
-  const inline = options.accounts?.[account]?.inline
-  return options.inlinePii === "save-only" || Boolean(inline?.deny?.length) || Boolean(inline?.piiTags?.length)
-}
-
 /** The refusal that withholds the rows, or undefined when they may be returned inline. */
 export function inlineRefusal(input: InlineInput): Refusal | undefined {
   if (!INLINE_TOOLS.has(input.tool)) return undefined

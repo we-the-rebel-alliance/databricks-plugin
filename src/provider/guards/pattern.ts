@@ -29,11 +29,6 @@ export function patternMatches(pattern: string, name: string): boolean {
   return regex.test(name)
 }
 
-/** Whether any of `patterns` matches `name`. */
-export function matchesAny(patterns: readonly string[] | undefined, name: string): boolean {
-  return (patterns ?? []).some((pattern) => patternMatches(pattern, name))
-}
-
 /** The pattern that first matches `name`, or undefined: for a message that names the person's own rule. */
 export function firstMatch(patterns: readonly string[] | undefined, name: string): string | undefined {
   return (patterns ?? []).find((pattern) => patternMatches(pattern, name))

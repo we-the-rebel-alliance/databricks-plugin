@@ -348,7 +348,7 @@ interface Cursor {
 }
 
 /** The validity bitmap's bytes for a field: the first buffer, empty when every value is present. */
-function validity(state: BatchBuffers, cursor: Cursor, length: number): Uint8Array | undefined {
+function validity(state: BatchBuffers, cursor: Cursor): Uint8Array | undefined {
   const node = state.nodes[cursor.node++]
   cursor.buffer++ // the validity buffer is always present, even when its length is 0
   if (node === undefined) throw new ArrowProblem("an Arrow batch is missing a field node")
@@ -361,7 +361,7 @@ function validity(state: BatchBuffers, cursor: Cursor, length: number): Uint8Arr
 const bit = (bytes: Uint8Array | undefined, index: number) => bytes === undefined || (bytes[index >> 3]! & (1 << (index & 7))) !== 0
 
 function readVector(field: ArrowField, length: number, state: BatchBuffers, cursor: Cursor): unknown[] {
-  const validityBuffer = validity(state, cursor, length)
+  const validityBuffer = validity(state, cursor)
   const values: unknown[] = new Array(length)
   const type = field.type
   const next = () => state.buffers[cursor.buffer++]
@@ -484,7 +484,7 @@ function readVector(field: ArrowField, length: number, state: BatchBuffers, curs
       const valueField = entries?.children[1]
       if (entries === undefined || keyField === undefined || valueField === undefined) throw new ArrowProblem("an Arrow map has no entries")
       const count = length === 0 ? 0 : view.getInt32(length * 4, true)
-      validity(state, cursor, count) // the entries struct's own node
+      validity(state, cursor) // the entries struct's own node
       const keys = readVector(keyField, count, state, cursor)
       const mapValues = readVector(valueField, count, state, cursor)
       for (let index = 0; index < length; index++) {
