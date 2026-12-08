@@ -15,6 +15,9 @@ Polish for issue 53, no method, source or action changed.
   unused `linkStream` chunk reader and `collectChunks`, and thirty more unused exports. `antlr-ng`, `apache-arrow`,
   `hyparquet` and `@types/bun` leave `package.json`, so the install and the lock carry nothing no file imports. A unit
   test fails on a dev dependency no file names.
+- **The contract page names the current `@opencode/plugin` digest:** `docs/reference/contract.md` carried the 2.4.1
+  integrity digest; it now names 2.4.5's, checked against `package-lock.json` by a unit test. The host-version test now
+  treats a bare `2.4.1` in prose as drift, so all ten pages it guards are held, not only the one that says "tested on".
 - **The options default reads one list price table:** `usdPerDbu`'s default comes from `src/provider/cost.ts`, not a
   second copy of the numbers.
 - **The declaration pages match the manifest:** `docs/index.md` names the six declared actions, and `SUPPORTED.md` is the

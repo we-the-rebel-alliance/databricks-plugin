@@ -6,8 +6,8 @@
  * does. The plugin asks for the base families every read needs, plus one scope per configured feature, or for
  * `all-apis` when the app was made in the account console with All APIs [11][12].
  *
- * The check before a call is the other half: `missingScopes` runs in the auth port, before package B's fetch exists, so
- * a call whose family was not granted answers `AUTH_SCOPE_MISSING` without touching Databricks.
+ * The check before a call is the other half: the auth port compares the granted scopes with the call's before the
+ * fetch exists, so a call whose family was not granted answers `AUTH_SCOPE_MISSING` without touching Databricks.
  */
 import type { Feature } from "../methods.js"
 

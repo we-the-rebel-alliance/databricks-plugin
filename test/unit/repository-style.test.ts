@@ -110,6 +110,18 @@ describe("the repository style", () => {
     expect(page).toContain(commit)
   })
 
+  test("the contract page names the @opencode/plugin digest the lock records", () => {
+    const pkg = JSON.parse(read("package.json")) as { devDependencies: Record<string, string> }
+    const version = pkg.devDependencies["@opencode/plugin"]!
+    const lock = JSON.parse(read("package-lock.json")) as { packages: Record<string, { version?: string; integrity?: string }> }
+    const entry = lock.packages["node_modules/@opencode/plugin"]!
+    expect(entry.version).toBe(version)
+    expect(entry.integrity).toMatch(/^sha512-/u)
+    const page = read(CONTRACT_PAGE)
+    expect({ page, version: page.includes(`\`@opencode/plugin\` ${version}`) }).toEqual({ page, version: true })
+    expect({ page, digest: page.includes(entry.integrity!) }).toEqual({ page, digest: true })
+  })
+
   test("the docs site is present, on Material, and pinned", () => {
     for (const file of SITE) expect({ file, present: existsSync(join(ROOT, file)) }).toEqual({ file, present: true })
     expect(read("mkdocs.yml")).toContain("name: material")

@@ -32,8 +32,8 @@ export interface AccountInfo {
   readonly catalog?: string
   readonly schema?: string
   /**
-   * Which guarantee holds (`enforcementOf(account)`): the person's identity, a service principal, or a role requested at
-   * sign-in. Status and `PreparedRead.enforcement` read this field. See `Enforcement` in handlers/schemas.ts.
+   * Which guarantee holds: the person's identity, a service principal, or a role requested at sign-in. Status and
+   * `PreparedRead.enforcement` read this field. See `Enforcement` in handlers/schemas.ts.
    */
   readonly enforcement: EnforcementKind
 }

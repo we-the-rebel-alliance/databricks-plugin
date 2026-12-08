@@ -14,8 +14,8 @@
  * string, doubles as numbers with `NaN`/`±Infinity` as strings, dates and timestamps as ISO 8601, binary as base64,
  * nested values as arrays and objects. The reader never runs a statement and reads no file: it turns bytes into rows.
  *
- * It is deliberately a reader only: `save` writes the Arrow format by splicing the stream messages Databricks sent
- * (`arrowStreamOf`), not by re-encoding them.
+ * It is deliberately a reader only: `save` writes the Arrow format by splicing the stream messages Databricks sent,
+ * in `src/handlers/save/index.ts`, not by re-encoding them.
  */
 
 /** The schema types the reader understands; `unsupported` keeps a column readable as nulls with a warning. */

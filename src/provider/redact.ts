@@ -1,7 +1,7 @@
 // Text from OpenCode, Databricks or the network, made safe to show in status, a tool result, an error or the session.
 // The rule this file exists for: a token never reaches an error, a status line, a log line or a result, not
 // whole, not in part. Everything that leaves the plugin's own code, and every `catch`, goes through `redact` or
-// `reasonOf` first. No imports: the terminal UI entry may inline it too. Ported from the earlier skeleton.
+// `shortReason` first. No imports: the terminal UI entry may inline it too. Ported from the earlier skeleton.
 
 /**
  * Token shapes: bearer and basic values, `key=value` pairs including an `X-API-Key` header, JWTs, vendor-prefixed

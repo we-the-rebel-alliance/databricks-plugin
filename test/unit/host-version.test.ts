@@ -28,11 +28,13 @@ function versionsNamed(text: string): string[] {
   return [...new Set([...bare.matchAll(/\b(\d+\.\d+\.\d+)\b/gu)].map((match) => match[1]!))]
 }
 
-/** The versions a page names that the manifest's own host and tested list do not account for. */
+/**
+ * The versions a page names that the manifest does not test. `versionsNamed` already strips a range bound, so a page may
+ * write `>=2.4.1 <2.5.0`; a bare `2.4.1` in prose is a claim that the 2.4.1 host is tested, which it is not.
+ */
 function staleHosts(text: string): string[] {
-  const accounted = new Set([TESTED, ...HOST.opencode.split(/[\s<>=]+/u).filter((part) => part !== "")])
-  return versionsNamed(text)
-    .filter((version) => /^2\.\d+\.\d+$/u.test(version) && !accounted.has(version))
+  const tested = new Set<string>(HOST.tested)
+  return versionsNamed(text).filter((version) => /^2\.\d+\.\d+$/u.test(version) && !tested.has(version))
 }
 
 /** A version's numeric parts, for comparing two of them. */
@@ -51,6 +53,7 @@ function atLeast(version: string, floor: string): boolean {
 
 describe("the host version the pages state", () => {
   test("the manifest tests one release, inside the range it starts on", () => {
+    expect(HOST.tested).toHaveLength(1)
     const [floor, ceiling] = HOST.opencode.split(" ")
     expect(TESTED).toMatch(/^\d+\.\d+\.\d+$/u)
     expect(floor).toMatch(/^>=\d+\.\d+\.\d+$/u)
