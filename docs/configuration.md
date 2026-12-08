@@ -7,16 +7,16 @@ rules enforce; `accounts` maps an alias to its workspace profile.
 | Option | Type | Default | Description |
 |---|---|---|---|
 | `access` | `all` \| `ask-changes` \| `read-only` | `"all"` | How much the plugin's methods may do: all, ask-changes or read-only. |
-| `accounts` | object | — | One profile per account alias; each alias is one Databricks workspace. |
-| `redirectUri` | string | — | The public OAuth redirect URI when OpenCode runs on another machine. |
+| `accounts` | object | none | One profile per account alias; each alias is one Databricks workspace. |
+| `redirectUri` | string | none | The public OAuth redirect URI when OpenCode runs on another machine. |
 | `callbackPort` | integer | `8765` | The local port the OAuth callback listens on. |
 | `allowCustomHost` | boolean | `false` | Allow a workspace host that is not a Databricks domain, such as a private link. |
 | `maxStartSize` | `2X-Small` \| `X-Small` \| `Small` \| `Medium` \| `Large` \| `X-Large` \| `2X-Large` \| `3X-Large` \| `4X-Large` | `"Small"` | The largest warehouse databricks.start may start. |
 | `maxStartAutoStopMinutes` | integer | `15` | The longest auto-stop databricks.start may accept. |
-| `maxRunSize` | `2X-Small` \| `X-Small` \| `Small` \| `Medium` \| `Large` \| `X-Large` \| `2X-Large` \| `3X-Large` \| `4X-Large` | — | The largest warehouse a read may run on. |
+| `maxRunSize` | `2X-Small` \| `X-Small` \| `Small` \| `Medium` \| `Large` \| `X-Large` \| `2X-Large` \| `3X-Large` \| `4X-Large` | none | The largest warehouse a read may run on. |
 | `maxRunSeconds` | integer | `600` | How long a read may keep polling before it is cancelled. |
 | `wait` | integer | `50` | Seconds a statement submit waits before it answers running. |
-| `budget` | object | — | An optional daily or per-session start and DBU budget. |
+| `budget` | object | none | An optional daily or per-session start and DBU budget. |
 | `usdPerDbu` | object | `{"serverless":0.7,"pro":0.55,"classic":0.22}` | List-price dollars per DBU, by warehouse kind, for estimates. |
 | `maxRows` | integer | `50` | Rows a read returns inline. |
 | `maxInlineBytes` | value | `"32KiB"` | Bytes a read returns inline. |
@@ -36,7 +36,7 @@ An example with two accounts:
 {
   "plugins": [
     {
-      "package": "github:we-the-rebel-alliance/databricks-plugin#v0.0.0",
+      "package": "github:we-the-rebel-alliance/databricks-plugin#v0.0.3",
       "options": {
         "access": "ask-changes",
         "accounts": {

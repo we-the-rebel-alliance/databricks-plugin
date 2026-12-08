@@ -10,7 +10,7 @@ import { readFileSync } from "node:fs"
 import type { Deps } from "../../src/handlers/deps.js"
 
 const deps = {} as Deps
-const table = createHandlers({ deps, manifest, version, hostVersion: "2.4.1", accountProblems: [] })
+const table = createHandlers({ deps, manifest, version, hostVersion: "2.4.5", accountProblems: [] })
 
 describe("the handler table", () => {
   it("has one handler for every declared method and no other", () => {

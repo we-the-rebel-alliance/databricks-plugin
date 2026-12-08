@@ -1,4 +1,4 @@
-// The real OpenCode 2.4.1 host: every packaged skill and its YAML description, loaded from the built bundle.
+// The real OpenCode 2.4.5 host: every packaged skill and its YAML description, loaded from the built bundle.
 import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
@@ -30,7 +30,7 @@ interface Host {
 }
 
 describe("the packaged skills", () => {
-  it("are all registered on the real OpenCode 2.4.1 host with their YAML descriptions", async () => {
+  it("are all registered on the real OpenCode 2.4.5 host with their YAML descriptions", async () => {
     const entry = resolve({ directory: root }).server
     expect(entry, "the package has no server entry").toBeDefined()
     const module = (await load(entry!)) as { readonly default?: Plugin.Plugin }
@@ -51,7 +51,7 @@ describe("the packaged skills", () => {
       const host = (await OpenCode.create({
         plugins: [definition],
         config: { directory: project },
-        app: { name: "opencode", version: "2.4.1" },
+        app: { name: "opencode", version: "2.4.5" },
         log: { level: "error", emit: () => undefined },
       })) as unknown as Host
 

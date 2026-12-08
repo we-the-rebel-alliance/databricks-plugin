@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.0.3 (2026-12-08)
+
+Moves the plugin to OpenCode 2.4.5 and plugin-contract v0.4.3. It also ships the `v0.0.0` wave that master carried
+unreleased: one `register` call with 31 methods, six declared actions, three sources, named accounts and fresh docs.
+
+- **OpenCode 2.4.5:** `@opencode/plugin` and `@opencode/sdk` move from 2.4.1 to 2.4.5, and
+  `capabilities.plugin.host.tested` names `2.4.5`. The host range stays `>=2.4.1 <2.5.0`, so a 2.4.1 install still
+  starts. CI sets `NODE_EXTRA_CA_CERTS` to the runner's CA bundle because the `boxd-public` runner intercepts TLS.
+- **plugin-contract v0.4.3:** the pin moves from `v0.4.0` to `v0.4.3`, commit
+  `a1c2ddc6f4337d061285081cb70a884ce8891f90`, over `git+https://`. That wave trusts RPC output schemas with `pattern`
+  keywords (0.4.1), makes a declined change final (0.4.2, P0-4), names a commit `commit_<action>` (0.4.2, P1-3, a
+  convention), keeps a `share_*` method that only previews as class `read` (0.4.3) and adds `AutomationApi.run` for
+  2.4.5. `PERMISSION_DENIED` now states the refusal is final, and the generated tables write `none` in an empty cell
+  instead of an em dash. None of those rules changes this plugin's code, plan or commit.
+- **The `v0.0.0` wave, uncommitted to a release until now:** one `register` call with 31 methods (21 reads, 4 writes, 2
+  deletes, 1 share, 2 exports and 1 admin); six declared actions pairing each plan with its commit under a host-signed
+  grant; three sources (`databricks.queries`, `databricks.runs`, `databricks.saved`); several named accounts; and fresh
+  docs, skills and `AGENTS.md` in self-hosted OpenMono and Inter.
+- **The reusable workflows:** `reusable-plugin-ci.yml` and `reusable-plugin-release.yml` pin `.github` at
+  `9845d9676dc7424f09171cec82ebefa97e77b88a`.
+- **The version is read, not restated:** the release, status, pack and fixture tests read `package.json` or the recorded
+  answer, so the next bump changes one line.
+- `package.json`, `package-lock.json`, the built `dist/index.js`, `NOTICE`, `fixtures/conformance.json` and this
+  changelog name version 0.0.3.
+
 ## 0.0.0 (2026-12-06)
 
 The first release on the v0.0.0 line.
