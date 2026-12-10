@@ -32,8 +32,9 @@ flowchart TB
 ## Caches and state
 
 The dependency cache is in memory, with a short TTL; it holds catalogue metadata, never rows. The identity record a
-`probe` writes is a user id and host in the state directory, mode 0600, with no token. Plans live in the contract's
-register for 15 minutes. Nothing else is stored.
+`probe` writes is a user id and host in the state directory, mode 0600, with no token. The spend ledger is an
+append-only JSONL file of estimated DBU-hours in the same state directory, and it holds no token. Plans live in the
+contract's register for 15 minutes. Nothing else is stored.
 
 ## Databricks' MCP servers
 

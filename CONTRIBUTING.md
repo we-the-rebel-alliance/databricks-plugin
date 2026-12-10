@@ -2,9 +2,9 @@
 
 This repository is the Databricks plugin on
 [plugin-contract](https://github.com/we-the-rebel-alliance/plugin-contract) v0. The contract is
-[docs/contract.md](https://github.com/we-the-rebel-alliance/plugin-contract/blob/master/docs/contract.md), the bar for
+[docs/reference/contract.md](https://github.com/we-the-rebel-alliance/plugin-contract/blob/master/docs/reference/contract.md), the bar for
 every plugin repository is
-[docs/plugin-standard.md](https://github.com/we-the-rebel-alliance/plugin-contract/blob/master/docs/plugin-standard.md),
+[docs/reference/plugin-standard.md](https://github.com/we-the-rebel-alliance/plugin-contract/blob/master/docs/reference/plugin-standard.md),
 and [AGENTS.md](AGENTS.md) is the working guide.
 
 ## Set up and check
@@ -23,7 +23,7 @@ npm run check
 | `npm run lint` | `biome check .` finds no lint error |
 | `npm run typecheck` | the sources and tests typecheck under strict settings |
 | `npm run bundle` | `dist/index.js` is built from `src/index.ts` with esbuild |
-| `npm run test:unit` | the method table, the declared actions, access rules, schemas, the read path, both events sources, the warehouse start, the host version every page states and the dev dependency set |
+| `npm run test:unit` | the method table, the declared actions, access rules, schemas, the read path, both events sources, the warehouse start, the host version every page states, the brand guard and the dev dependency set |
 | `npm run test:host` | every packaged skill is registered on the real OpenCode 2.4.5 host |
 | `npm run test:pack` | the tarball holds `package.json`, `dist/index.js`, the skills, the assets, `README.md` and `LICENSE`, and it host-loads |
 | `npm run check:brand` | no file or path names a product brand |

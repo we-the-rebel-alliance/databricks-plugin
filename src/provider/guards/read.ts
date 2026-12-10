@@ -4,7 +4,7 @@
  * The call's own `wait` (`ReadRequest.wait`) bounds the wait for a `STARTING` warehouse, so a call that asked for 10
  * seconds does not block 50 (review `databricks-4.md`, LOW 3); it defaults to the `wait` option.
  *
- * `analyzeRead` decides steps 1 and 2 on the plugin's own parse (`src/sql/analyze.ts`), then this module does the rest:
+ * `analyzeRead` decides steps 1 and 2 on the plugin's own parse (`src/provider/sql/analyze.ts`), then this module does the rest:
  *
  * 3. **Dependencies** (`src/provider/guards/dependencies.ts`): every table reference resolved with `tables.get`, every view's
  *    dependencies and body followed, every Unity Catalog function's body checked — all of them under the same rules.

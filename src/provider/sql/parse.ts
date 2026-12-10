@@ -1,11 +1,11 @@
 /**
- * The plugin's SQL parser (design §5.3): Spark's grammar at the pin, generated (src/sql/generated/), driven the way
+ * The plugin's SQL parser (design §5.3): Spark's grammar at the pin, generated (src/provider/sql/generated/), driven the way
  * Spark drives it:
  * - the lexer reads an upper-cased view of the text, as Spark's UpperCaseCharStream does (`Character.toUpperCase` per
  *   code point; a character whose upper case is more than one code point stays as it is, as in Java);
  * - two-stage prediction: SLL first, then full LL on a syntax error, as Spark's AbstractParser does;
  * - the behaviour flags are pinned in grammar/port.mjs.
- * Nothing here talks to the network, and nothing decides: src/sql/analyze.ts reads the tree.
+ * Nothing here talks to the network, and nothing decides: src/provider/sql/analyze.ts reads the tree.
  */
 import {
   type ATNSimulator,

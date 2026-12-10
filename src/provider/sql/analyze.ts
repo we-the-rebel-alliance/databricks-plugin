@@ -1,5 +1,5 @@
 /**
- * The read path's local decisions (design §5.1 steps 1 and 2) over the plugin's own parse (src/sql/parse.ts), and the
+ * The read path's local decisions (design §5.1 steps 1 and 2) over the plugin's own parse (src/provider/sql/parse.ts), and the
  * walk the plan path shares. Pure: no network, no clock. Package C calls `analyzeRead` first, then resolves the
  * user functions and tables it reports (§5.4), then applies the fence and inline rules (§5.6, §5.7).
  *

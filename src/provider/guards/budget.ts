@@ -13,8 +13,7 @@
  * - **Before a statement**, with `action: "refuse"`, a limit the ledger already reports as spent answers
  *   `BUDGET_REACHED`. A statement's own charge never discards a result the person has already paid for: it records what
  *   it can and reports the excess, which status shows.
- * - `action: "warn"` records the charge and continues. This version has no warning code for a budget, so the overflow
- *   is visible only through status's totals: see the PR's contract requests.
+ * - `action: "warn"` records the charge, continues, and answers the `BUDGET_OVER` warning; status shows the totals too.
  */
 import { statementDbuHours, type Size } from "../cost.js"
 import { DatabricksError } from "../../domain/errors.js"
