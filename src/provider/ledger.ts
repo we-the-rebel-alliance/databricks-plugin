@@ -1,7 +1,7 @@
 /**
  * The spend ledger (design §6.2): a local, append-only JSONL file of estimated DBU-hours, shared by every OpenCode
  * process of this user, behind `LedgerPort`. Each start the plugin caused is charged `auto_stop × DBU/h`; each statement
- * as `statementDbuHours` (src/domain/cost.ts). Days are local-midnight days. Budgets are opt-in (OD-29): with none
+ * as `statementDbuHours` (src/provider/cost.ts). Days are local-midnight days. Budgets are opt-in (OD-29): with none
  * configured the ledger still records, so status can show today's estimate.
  *
  * - Atomic appends: each entry is one line, written with O_APPEND in a single write.

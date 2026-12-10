@@ -16,7 +16,7 @@
  * documents that "running a query against a stopped warehouse starts it automatically" [18]. The window is one round
  * trip, and status counts such a start as ours. The check cannot close it.
  *
- * Cost facts: DBU per hour by size and the list prices are `src/domain/cost.ts` (design §6.1) [21]; the warehouse
+ * Cost facts: DBU per hour by size and the list prices are `src/provider/cost.ts` (design §6.1) [21]; the warehouse
  * object's `warehouse_type`, `enable_serverless_compute`, `cluster_size`, `auto_stop_mins` and `num_clusters` are the
  * Warehouses API's [15]. Every figure here is an estimate, and the result says so (`ESTIMATE_ONLY`).
  */

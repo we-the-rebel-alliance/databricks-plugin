@@ -2,7 +2,8 @@
 
 Every failure reads `CODE: What happened. Next step: What to do.`. The code is one of the contract's 21; the sentence
 after it names the specific reason, such as a stopped warehouse, a plan that expired or a table outside the fence. The
-generated table in the repository README and in [Capabilities](../capabilities.md) is the complete list of codes.
+generated table in the repository README is the contract's 21 codes. The plugin's own finer codes, which map to those,
+are in `src/domain/errors.ts`.
 
 ## Sign-in and accounts
 

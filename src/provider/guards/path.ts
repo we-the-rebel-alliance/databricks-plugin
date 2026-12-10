@@ -1,5 +1,5 @@
 /**
- * The SQL path check (design §5.1, `PATH_RULE` in `src/domain/functions.ts`): a read that uses a keyword form
+ * The SQL path check (design §5.1, `PATH_RULE` in `src/provider/functions.ts`): a read that uses a keyword form
  * (`EXTRACT`, `TRIM(BOTH … FROM …)`, `BETWEEN`, …), a `LATERAL VIEW` generator, `count(*)`, an unqualified table or a
  * function body's keyword form resolves a name along the session's SQL path, which a workspace admin can change. The
  * plugin qualifies every explicit built-in call, so those are safe anywhere; these cannot be qualified in SQL.
