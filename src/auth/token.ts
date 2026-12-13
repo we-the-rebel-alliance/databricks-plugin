@@ -14,6 +14,7 @@
  * - U2M and M2M token: `https://<workspace>/oidc/v1/token` [9][10] (Azure and GCP: the same M2M page on each cloud).
  * - Refresh: `POST` the token endpoint with `grant_type=refresh_token&refresh_token=…&client_id=…` [partner guide].
  */
+import { stripTraceHeaders } from "@we-the-rebel-alliance/plugin-contract/telemetry"
 import { DatabricksError } from "../domain/errors.js"
 import { integrationIdFor } from "./form.js"
 
@@ -86,7 +87,7 @@ export async function requestToken(request: TokenRequest): Promise<TokenSet> {
   try {
     response = await request.fetch(request.endpoint, {
       method: "POST",
-      headers,
+      headers: Object.fromEntries(stripTraceHeaders(headers).entries()),
       body: new URLSearchParams(request.form).toString(),
       redirect: "error",
       signal,

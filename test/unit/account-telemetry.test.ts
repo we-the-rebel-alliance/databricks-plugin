@@ -39,7 +39,7 @@ const deps = (): Deps =>
 
 interface EventLine {
   readonly type: string
-  readonly data: Record<string, { readonly value: unknown }>
+  readonly data: Record<string, unknown>
 }
 
 function events(home: string): EventLine[] {
@@ -73,9 +73,9 @@ describe("the account event envelope", () => {
       { alias: "personal", state: "ready" },
       { alias: "work", state: "needs_sign_in" },
     ])
-    expect(events(home).map((event) => [event.type, event.data["account"]!.value, event.data["state"]!.value])).toEqual([
-      ["account.signed_in.v1", "personal", "ready"],
-      ["account.needs_sign_in.v1", "work", "needs_sign_in"],
+    expect(events(home).map((event) => [event.type, event.data["account"], event.data["state"]])).toEqual([
+      ["account.signed_in@1", "personal", "ready"],
+      ["account.needs_sign_in@1", "work", "needs_sign_in"],
     ])
 
     await status.run({}, call)
