@@ -42,8 +42,8 @@ run `npm run bundle` and commit the result, and CI fails when the committed bund
 ## The contract pin
 
 `package.json` pins the contract to
-`git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.4.3`. Move the pin to the contract's next release
-tag; never follow a branch. `v0.4.3` is commit `a1c2ddc6f4337d061285081cb70a884ce8891f90`. Never copy a contract module into this repository. The committed `package-lock.json`
+`git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.5.0`. Move the pin to the contract's next release
+tag; never follow a branch. `v0.5.0` is commit `998140ecede77730e394dbde4dbdbc5fdb253557`. Never copy a contract module into this repository. The committed `package-lock.json`
 records the contract over `git+https`, so a fresh `npm ci` needs no SSH key.
 
 ## Pull requests

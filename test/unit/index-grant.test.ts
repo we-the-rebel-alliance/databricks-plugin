@@ -89,7 +89,7 @@ describe("the entry's grant wiring", () => {
 
     delete globals[HOST_KEY]
     const second = await plugin.setup(context as never)
-    expect(captured.wiring).toBeUndefined()
+    expect((captured.wiring as { grant?: unknown } | undefined)?.grant).toBeUndefined()
     await second?.()
   })
 })

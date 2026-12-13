@@ -24,6 +24,7 @@
  * https://docs.databricks.com/api/statement-execution/v1/execute-statement and
  * https://docs.databricks.com/api/query-history/v1/list-queries.
  */
+import { stripTraceHeaders } from "@we-the-rebel-alliance/plugin-contract/telemetry"
 import { type Operation, SCOPE_OF } from "../methods.js"
 import { DatabricksError } from "../domain/errors.js"
 import type { AuthPort, Token } from "../ports.js"
@@ -331,11 +332,13 @@ export class WorkspaceHttp {
       try {
         const response = await this.fetchImpl(url, {
           method: request.method,
-          headers: {
-            Authorization: `Bearer ${token.accessToken}`,
-            Accept: "application/json",
-            ...(request.body === undefined ? {} : { "Content-Type": "application/json" }),
-          },
+          headers: Object.fromEntries(
+            stripTraceHeaders({
+              Authorization: `Bearer ${token.accessToken}`,
+              Accept: "application/json",
+              ...(request.body === undefined ? {} : { "Content-Type": "application/json" }),
+            }).entries(),
+          ),
           ...(request.body === undefined ? {} : { body: JSON.stringify(request.body) }),
           redirect: "error",
           signal: request.signal,
