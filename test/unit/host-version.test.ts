@@ -22,7 +22,7 @@ function pages(): string[] {
   return ["README.md", "AGENTS.md", "CONTRIBUTING.md", ...docs]
 }
 
-/** Every numeric version, with any range operator in front of it removed first, so `>=2.4.1` is not a bare `2.4.1`. */
+/** Every numeric version, with any range operator in front of it removed first, so `>=2.4.5` is not a bare `2.4.5`. */
 function versionsNamed(text: string): string[] {
   const bare = text.replace(/[<>]=?\s*\d+\.\d+\.\d+/gu, " ")
   return [...new Set([...bare.matchAll(/\b(\d+\.\d+\.\d+)\b/gu)].map((match) => match[1]!))]
@@ -30,7 +30,7 @@ function versionsNamed(text: string): string[] {
 
 /**
  * The versions a page names that the manifest does not test. `versionsNamed` already strips a range bound, so a page may
- * write `>=2.4.1 <2.5.0`; a bare `2.4.1` in prose is a claim that the 2.4.1 host is tested, which it is not.
+ * write `>=2.4.5 <2.6.0`; a bare `2.4.5` in prose is a claim that the 2.4.5 host is tested, which it is not.
  */
 function staleHosts(text: string): string[] {
   const tested = new Set<string>(HOST.tested)

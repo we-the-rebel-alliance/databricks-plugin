@@ -27,7 +27,7 @@ rules enforce; `accounts` maps an alias to its workspace profile.
 | `dependencyDepth` | integer | `4` | How deep a view's dependencies are resolved. |
 | `runTimeoutSeconds` | integer | `3600` | The timeout for a one-time notebook run. |
 | `admin` | object | `{"enabled":true,"requireReason":true}` | Whether admin plans are enabled, and whether they need a reason. |
-| `allowUntestedHost` | boolean | `false` | Start outside the tested OpenCode range (2.4.5). |
+| `allowUntestedHost` | boolean | `false` | Start outside the tested OpenCode range (2.5.1). |
 <!-- /generated:configuration -->
 
 An example with two accounts:
@@ -36,7 +36,7 @@ An example with two accounts:
 {
   "plugins": [
     {
-      "package": "github:we-the-rebel-alliance/databricks-plugin#v0.0.3",
+      "package": "github:we-the-rebel-alliance/databricks-plugin#v0.0.4",
       "options": {
         "access": "ask-changes",
         "accounts": {

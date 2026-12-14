@@ -122,6 +122,25 @@ describe("the repository style", () => {
     expect({ page, digest: page.includes(entry.integrity!) }).toEqual({ page, digest: true })
   })
 
+  test("the README and the contract page name the pin, the host range and the tested release the manifest carries", () => {
+    const pkg = JSON.parse(read("package.json")) as {
+      devDependencies: Record<string, string>
+      capabilities: { plugin: { host: { opencode: string; tested: string[] } } }
+    }
+    const lock = JSON.parse(read("package-lock.json")) as { packages: Record<string, { resolved?: string }> }
+    const pin = pkg.devDependencies["@we-the-rebel-alliance/plugin-contract"]!
+    const tag = pin.split("#")[1]!
+    const commit = lock.packages["node_modules/@we-the-rebel-alliance/plugin-contract"]!.resolved!.split("#")[1]!
+    const host = pkg.capabilities.plugin.host
+    for (const file of ["README.md", CONTRACT_PAGE]) {
+      const page = read(file)
+      expect({ file, tag: page.includes(tag) }).toEqual({ file, tag: true })
+      expect({ file, commit: page.includes(commit) }).toEqual({ file, commit: true })
+      expect({ file, range: page.includes(host.opencode) }).toEqual({ file, range: true })
+      expect({ file, tested: page.includes(host.tested[0]!) }).toEqual({ file, tested: true })
+    }
+  })
+
   test("the docs site is present, on Material, and pinned", () => {
     for (const file of SITE) expect({ file, present: existsSync(join(ROOT, file)) }).toEqual({ file, present: true })
     expect(read("mkdocs.yml")).toContain("name: material")
@@ -169,7 +188,7 @@ describe("the repository style", () => {
     }
   })
 
-  test("the required ci check needs the reusable plugin CI, the pack test, the brand guard and the docs build", () => {
+  test("the required ci check needs the reusable plugin CI, the pack test, the brand guard, the docs build and the repository check", () => {
     const workflow = read(".github/workflows/ci.yml")
 
     expect(workflow).toContain("  merge_group:")
@@ -177,11 +196,10 @@ describe("the repository style", () => {
     expect(workflow).toContain("cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}")
 
     const plugin = job(workflow, "plugin")
-    expect(plugin).toContain(
-      "uses: we-the-rebel-alliance/.github/.github/workflows/reusable-plugin-ci.yml@9845d9676dc7424f09171cec82ebefa97e77b88a",
-    )
+    expect(plugin).toContain("uses: we-the-rebel-alliance/.github/.github/workflows/reusable-plugin-ci.yml@master")
     expect(plugin).toContain("runner: boxd-public")
     expect(plugin).toContain("install: true")
+    expect(plugin).toContain('opencode-version: "2.5.1"')
 
     const pack = job(workflow, "pack")
     expect(pack).toContain("runs-on: boxd-public")
@@ -202,8 +220,20 @@ describe("the repository style", () => {
 
     const required = job(workflow, "ci")
     expect(required).toContain("if: always()")
-    expect(required).toContain("needs: [plugin, pack, brand, docs]")
+    expect(required).toContain("needs: [plugin, pack, brand, docs, repo-check]")
     expect(required).toContain("needs.*.result")
+  })
+
+  test("the required ci check runs the organisation's repository check on the public runner", () => {
+    const workflow = read(".github/workflows/ci.yml")
+
+    const check = job(workflow, "repo-check")
+    expect(check).toContain(
+      "uses: we-the-rebel-alliance/.github/.github/workflows/reusable-repository-check.yml@master",
+    )
+    expect(check).toContain("runner: boxd-public")
+    expect(check).toContain("kind: plugin")
+    expect(check).not.toContain("runs-on:")
   })
 
   test("the Pages workflow builds the site and deploys it only from a push to master", () => {
@@ -235,7 +265,7 @@ describe("the repository style", () => {
 
     const release = job(workflow, "release")
     expect(release).toContain(
-      "uses: we-the-rebel-alliance/.github/.github/workflows/reusable-plugin-release.yml@9845d9676dc7424f09171cec82ebefa97e77b88a",
+      "uses: we-the-rebel-alliance/.github/.github/workflows/reusable-plugin-release.yml@df619fa03ec7fcd69cf0c415170edc204c6418b9",
     )
     expect(release).toContain("contents: write")
     expect(release).toContain("runner: boxd-public")

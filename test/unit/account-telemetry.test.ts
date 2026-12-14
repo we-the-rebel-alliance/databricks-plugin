@@ -9,6 +9,8 @@ import type { Deps } from "../../src/handlers/deps.js"
 import { createHandlers } from "../../src/handlers/index.js"
 import { manifest, version } from "../../src/manifest.js"
 
+const TRACE = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"
+
 const call = {
   sessionID: "s",
   agent: "a",
@@ -21,6 +23,7 @@ const call = {
   access: { rules: [] },
   unguardedAgents: async () => ({ ok: true, agents: [] }),
   door: "rpc",
+  traceparent: TRACE,
 } as never
 
 const deps = (): Deps =>
@@ -39,6 +42,8 @@ const deps = (): Deps =>
 
 interface EventLine {
   readonly type: string
+  readonly traceparent?: string
+  readonly tracestate?: string
   readonly data: Record<string, unknown>
 }
 
@@ -67,7 +72,7 @@ describe("the account event envelope", () => {
   })
 
   it("records each account's state once, through the one recorder the handler table builds", async () => {
-    const status = createHandlers({ deps: deps(), manifest, version, hostVersion: "2.4.5", accountProblems: [] }).status!
+    const status = createHandlers({ deps: deps(), manifest, version, hostVersion: "2.5.1", accountProblems: [] }).status!
     const answer = (await status.run({}, call)) as { accounts: { alias: string; state: string }[] }
     expect(answer.accounts.map(({ alias, state }) => ({ alias, state }))).toEqual([
       { alias: "personal", state: "ready" },
@@ -80,5 +85,15 @@ describe("the account event envelope", () => {
 
     await status.run({}, call)
     expect(events(home)).toHaveLength(2)
+  })
+
+  it("continues the call's trace onto every account event", async () => {
+    const status = createHandlers({ deps: deps(), manifest, version, hostVersion: "2.5.1", accountProblems: [] }).status!
+    await status.run({}, call)
+
+    const written = events(home)
+    expect(written).toHaveLength(2)
+    // The W3C traceparent the call carried survives onto the record, so the collector sees one trace, not a new root.
+    expect(written.map((event) => event.traceparent)).toEqual([TRACE, TRACE])
   })
 })
