@@ -53,7 +53,10 @@ export function createStatusHandler(parts: StatusParts): MethodHandler {
         }
       }
       const accounts = accountStatuses(plan.value.accounts, signals)
-      accountEvents.record(accounts)
+      accountEvents.record(accounts, {
+        traceparent: call.traceparent,
+        ...(call.tracestate === undefined ? {} : { tracestate: call.tracestate }),
+      })
       return statusAnswer({
         manifest,
         version,

@@ -1,9 +1,39 @@
 # Databricks
 
+<!-- header:start -->
+<!-- header:meta {"title":"Databricks","tagline_1":"Databricks in OpenCode.","tagline_2":"SQL warehouses, catalogues and jobs.","strip":"plugin-contract \u00b7 REST \u00b7 OpenMono docs","licence":"MIT","lang":"TypeScript","has_release":true} -->
+
+<div align="center">
+
 [![ci](https://github.com/we-the-rebel-alliance/databricks-plugin/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/we-the-rebel-alliance/databricks-plugin/actions/workflows/ci.yml)
-[![release](https://img.shields.io/github/v/release/we-the-rebel-alliance/databricks-plugin)](https://github.com/we-the-rebel-alliance/databricks-plugin/releases)
-[![docs](https://img.shields.io/badge/docs-MkDocs%20Material-blue)](https://we-the-rebel-alliance.github.io/databricks-plugin/)
-[![licence: MIT](https://img.shields.io/badge/licence-MIT-yellow.svg)](LICENSE)
+[![docs](https://img.shields.io/badge/docs-mkdocs%20material-blue.svg)](https://we-the-rebel-alliance.github.io/databricks-plugin/)
+[![release](https://img.shields.io/github/v/release/we-the-rebel-alliance/databricks-plugin?include_prereleases&label=release&logo=github)](https://github.com/we-the-rebel-alliance/databricks-plugin/releases)
+[![licence](https://img.shields.io/badge/licence-MIT-yellow.svg)](LICENSE)
+[![runtime](https://img.shields.io/badge/runtime-TypeScript-orange.svg)](#development)
+
+</div>
+
+```text
+ ____        _        _          _      _
+|  _ \  __ _| |_ __ _| |__  _ __(_) ___| | _____
+| | | |/ _` | __/ _` | '_ \| '__| |/ __| |/ / __|
+| |_| | (_| | || (_| | |_) | |  | | (__|   <\__ \
+|____/ \__,_|\__\__,_|_.__/|_|  |_|\___|_|\_\___/
+
+   Databricks in OpenCode.
+   SQL warehouses, catalogues and jobs.
+```
+
+<div align="center">
+
+**Databricks in OpenCode. SQL warehouses, catalogues and jobs.**
+plugin-contract · REST · OpenMono docs
+
+[Docs](https://we-the-rebel-alliance.github.io/databricks-plugin/) · [Quickstart](#30-second-start) · [Contract](docs/reference/contract.md) · [Development](#development) · [Security](https://github.com/we-the-rebel-alliance/databricks-plugin/security/policy)
+
+</div>
+
+<!-- header:end -->
 
 Databricks for OpenCode, for data engineers, analysts and platform teams: browse the Databricks catalogue, run one read-only
 statement at a time, read SQL warehouses, Query History, jobs and saved queries, and change any of them only through a
@@ -26,8 +56,8 @@ credential, a permission rule or a cursor.
 
 - **For:** data engineers, analysts and platform teams who work in Databricks through OpenCode: browse the Databricks catalogue, run one read-only statement at a time, read SQL warehouses, Query History, jobs and saved queries, and plan then commit writes, deletes, shares, exports, job and notebook runs and admin changes, with one integration per account alias.
 - **Not for:** hosting the agent, storing credentials, deploying the service or defining the shared contract or conformance kit. OpenCode holds the host and its credential store, `deploy` runs our managed service, `plugin-contract` holds the shared contract and conformance kit, and another vendor's plugin holds its data. It is not for provisioning Databricks workspaces or account administration; the Databricks account console holds those.
-- **Publishes:** each GitHub Release at tag `v<version>`: the npm tarball `we-the-rebel-alliance-databricks-plugin-<version>.tgz` with the committed `dist/index.js` bundle (plugin-contract v0, manifest version 1, OpenCode plugin API 2.4.5), `conformance.json` from `plugin-kit check --json`, and `SHA256SUMS` over both. There is no npm publish; the docs site is published from `master`.
-- **Consumes:** `@we-the-rebel-alliance/plugin-contract` v0.5.0, pinned in `package.json` to tag `v0.5.0` over `git+https://` and in `package-lock.json` to commit `998140ecede77730e394dbde4dbdbc5fdb253557`; `@opencode/plugin` 2.4.5, pinned in `package.json` and `package-lock.json` and tested on the host range `>=2.4.1 <2.5.0`; the Databricks REST API 2.0, 2.1 and 2.2 at each account's workspace, the vendor's versioned API, with no Databricks MCP server; and the Apache Spark v4.3.0 grammar, pinned in `grammar/spark/PIN.json` to commit `98bc0212c94705434471627068f41e374ccab143` and two file SHA-256 digests.
+- **Publishes:** each GitHub Release at tag `v<version>`: the npm tarball `we-the-rebel-alliance-databricks-plugin-<version>.tgz` with the committed `dist/index.js` bundle (plugin-contract v0, manifest version 1, OpenCode plugin API 2.5.1), `conformance.json` from `plugin-kit check --json`, and `SHA256SUMS` over both. There is no npm publish; the docs site is published from `master`.
+- **Consumes:** `@we-the-rebel-alliance/plugin-contract` v0.6.0, pinned in `package.json` to tag `v0.6.0` over `git+https://` and in `package-lock.json` to commit `b3af392c48abf670a85706b13230af0db119d63e`; `@opencode/plugin` 2.5.1, pinned in `package.json` and `package-lock.json` and tested on the host range `>=2.4.5 <2.6.0`; the Databricks REST API 2.0, 2.1 and 2.2 at each account's workspace, the vendor's versioned API, with no Databricks MCP server; and the Apache Spark v4.3.0 grammar, pinned in `grammar/spark/PIN.json` to commit `98bc0212c94705434471627068f41e374ccab143` and two file SHA-256 digests.
 - **Run by:** the OpenCode hosts that install the release tag: our managed OpenCode host and a person's own OpenCode. `deploy` does not run or pin it.
 
 ## Highlights
@@ -49,11 +79,11 @@ credential, a permission rule or a cursor.
 ## 30-second start
 
 ```sh
-opencode plugin add github:we-the-rebel-alliance/databricks-plugin#v0.0.3
+opencode plugin add github:we-the-rebel-alliance/databricks-plugin#v0.0.4
 opencode auth login databricks
 ```
 
-OpenCode 2.4.5 is the tested host. The sign-in asks for the workspace URL and the public client ID of the app connection
+OpenCode 2.5.1 is the tested host. The sign-in asks for the workspace URL and the public client ID of the app connection
 an account admin creates once. Then ask the agent to list your warehouses or read a table.
 
 ## Documentation
@@ -149,7 +179,7 @@ The declaration below is generated from the manifest.
 | `SCHEMA_VIOLATION` | an answer does not keep the contract's shape |
 | `PERMISSION_DENIED` | the person's grant does not cover the call, or the person declined the change |
 | `PLAN_INVALID` | the plan is missing, or belongs to another method |
-| `PLAN_USED` | the plan was already used by an earlier commit |
+| `PLAN_USED` | the plan is already in flight or failed after starting |
 | `GRANT_INVALID` | the action grant did not verify, or was already spent |
 | `HOST_UNTESTED` | OpenCode is outside the plugin's tested range |
 | `OPTIONS_INVALID` | the plugin's options do not match their schema |

@@ -1,12 +1,31 @@
 # Changelog
 
-## Unreleased
+## 0.0.4 (2026-12-14)
 
-Polish for issue 53, no method, source or action changed.
+Moves the plugin to OpenCode 2.5.1 and plugin-contract v0.6.0, carries the organisation baseline into `AGENTS.md`, and
+ships the issue 53 polish. No method, source or action changes.
 
-- **Docs name the tested host only:** every page, and `AGENTS.md` and `CONTRIBUTING.md`, says OpenCode 2.4.5, not the
-  2.4.1 the plugin no longer tests. The host range stays `>=2.4.1 <2.5.0`. A unit test reads
-  `capabilities.plugin.host.tested` and fails when a page names a host release the manifest does not account for.
+- **OpenCode 2.5.1:** `@opencode/client`, `@opencode/plugin` and `@opencode/sdk` move from 2.4.5 to 2.5.1, and
+  `capabilities.plugin.host.tested` names `2.5.1`. The host range becomes `>=2.4.5 <2.6.0`, the one-release 2.4.5 floor
+  the contract carries, so a 2.4.5 install still starts and a 2.6.0 host is `HOST_UNTESTED`. The host, unit, pack and
+  recorded fixtures boot the real 2.5.1 host, and CI installs the pushed commit on 2.5.1.
+- **plugin-contract v0.6.0:** the pin moves from `v0.5.0` to `v0.6.0`, commit
+  `b3af392c48abf670a85706b13230af0db119d63e`, over `git+https://`. That release moves the host matrix to OpenCode
+  2.5.1 with the 2.4.5 floor, adds the host-neutral `resourceToken(audience)` credential accessor and the host-asserted
+  principal, refuses plugin-settable payer, org, plan, app and host telemetry fields, and makes a completed `planId`
+  commit replay-safe.
+- **Traced account events:** `status` passes the call's `traceparent` and `tracestate` to
+  `createAccountTelemetry().record`, so an `account.*@1` record continues the host's trace instead of starting a root
+  one.
+- **The organisation baseline:** `AGENTS.md` carries the managed `## Organisation baseline` block within its 120-line
+  budget and names no `2.4.x` literal, and `LICENSE` names the alliance as the copyright holder. `repo-check` renders
+  the README managed header, and CI runs the organisation's repository check as its own job.
+- **CI and release pins:** `ci.yml` calls `reusable-plugin-ci.yml@master` with `opencode-version: "2.5.1"` and
+  `reusable-repository-check.yml@master`, and `release.yml` pins `reusable-plugin-release.yml` to
+  `df619fa03ec7fcd69cf0c415170edc204c6418b9`.
+- **Docs name the tested host only:** every page, and `AGENTS.md` and `CONTRIBUTING.md`, says OpenCode 2.5.1, not an
+  older release the plugin no longer tests. A unit test reads `capabilities.plugin.host.tested` and fails when a page
+  names a host release the manifest does not account for.
 - **The Pages workflow trusts the runner's CA:** `.github/workflows/docs.yml` sets
   `NODE_EXTRA_CA_CERTS: /etc/ssl/certs/ca-certificates.crt`, so `actions/configure-pages` works on the `boxd-public`
   runner, which intercepts TLS.
@@ -15,13 +34,16 @@ Polish for issue 53, no method, source or action changed.
   unused `linkStream` chunk reader and `collectChunks`, and thirty more unused exports. `antlr-ng`, `apache-arrow`,
   `hyparquet` and `@types/bun` leave `package.json`, so the install and the lock carry nothing no file imports. A unit
   test fails on a dev dependency no file names.
-- **The contract page names the current `@opencode/plugin` digest:** `docs/reference/contract.md` carried the 2.4.1
-  integrity digest; it now names 2.4.5's, checked against `package-lock.json` by a unit test. The host-version test now
-  treats a bare `2.4.1` in prose as drift, so all ten pages it guards are held, not only the one that says "tested on".
+- **The contract page names the current `@opencode/plugin` digest:** `docs/reference/contract.md` carried an older
+  integrity digest; it now names 2.5.1's, checked against `package-lock.json` by a unit test. The host-version test
+  treats a bare older release in prose as drift, so all ten pages it guards are held, not only the one that says
+  "tested on".
 - **The options default reads one list price table:** `usdPerDbu`'s default comes from `src/provider/cost.ts`, not a
   second copy of the numbers.
 - **The declaration pages match the manifest:** `docs/index.md` names the six declared actions, and `SUPPORTED.md` is the
   row `npx plugin-kit supported` prints, checked by a unit test so the two cannot drift.
+- `package.json`, `package-lock.json`, the built `dist/index.js`, `NOTICE`, `fixtures/conformance.json` and this
+  changelog name version 0.0.4.
 
 ## 0.0.3 (2026-12-08)
 

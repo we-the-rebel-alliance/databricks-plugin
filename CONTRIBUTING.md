@@ -24,7 +24,7 @@ npm run check
 | `npm run typecheck` | the sources and tests typecheck under strict settings |
 | `npm run bundle` | `dist/index.js` is built from `src/index.ts` with esbuild |
 | `npm run test:unit` | the method table, the declared actions, access rules, schemas, the read path, both events sources, the warehouse start, the host version every page states and the dev dependency set |
-| `npm run test:host` | every packaged skill is registered on the real OpenCode 2.4.5 host |
+| `npm run test:host` | every packaged skill is registered on the real OpenCode 2.5.1 host |
 | `npm run test:pack` | the tarball holds `package.json`, `dist/index.js`, the skills, the assets, `README.md` and `LICENSE`, and it host-loads |
 | `npm run check:brand` | no file or path names a product brand |
 | `plugin-kit check` | conformance T0 and T1, the doc file set, the forbidden patterns and no bundled kit |
@@ -42,8 +42,8 @@ run `npm run bundle` and commit the result, and CI fails when the committed bund
 ## The contract pin
 
 `package.json` pins the contract to
-`git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.5.0`. Move the pin to the contract's next release
-tag; never follow a branch. `v0.5.0` is commit `998140ecede77730e394dbde4dbdbc5fdb253557`. Never copy a contract module into this repository. The committed `package-lock.json`
+`git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.6.0`. Move the pin to the contract's next release
+tag; never follow a branch. `v0.6.0` is commit `b3af392c48abf670a85706b13230af0db119d63e`. Never copy a contract module into this repository. The committed `package-lock.json`
 records the contract over `git+https`, so a fresh `npm ci` needs no SSH key.
 
 ## Pull requests
