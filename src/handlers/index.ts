@@ -17,6 +17,8 @@ import { READ_HANDLERS } from "./reads/index.js"
 import { CHANGE_HANDLERS } from "./changes/index.js"
 import save from "./save/index.js"
 import { SOURCE_HANDLERS, probe, savedList } from "./sources/index.js"
+import type { AccountListEntry } from "../accounts.js"
+import { createAccountsListHandler } from "./accounts.js"
 import { createStatusHandler } from "./status.js"
 
 export interface HandlerParts {
@@ -25,6 +27,7 @@ export interface HandlerParts {
   readonly version: string
   readonly hostVersion: string
   readonly accountProblems: readonly string[]
+  readonly accountDetails?: ((alias: string) => Promise<AccountListEntry>) | undefined
 }
 
 /** The contract code a plugin code maps to (contract §12). */
@@ -181,7 +184,7 @@ function wrap(name: MethodName, handler: Handler<MethodName>, deps: Deps): Metho
 
 /** The handler table, from the manifest's method list. */
 export function createHandlers(parts: HandlerParts): Readonly<Record<string, MethodHandler>> {
-  const { deps, manifest, version, hostVersion, accountProblems } = parts
+  const { deps, manifest, version, hostVersion, accountProblems, accountDetails } = parts
   const base: Partial<Record<MethodName, Handler<MethodName>>> = {
     ...READ_HANDLERS,
     ...CHANGE_HANDLERS,
@@ -197,6 +200,10 @@ export function createHandlers(parts: HandlerParts): Readonly<Record<string, Met
     const method = name as MethodName
     if (method === "status") {
       table.status = createStatusHandler({ manifest, version, hostVersion, deps, accountProblems, accountEvents })
+      continue
+    }
+    if (method === "accounts_list") {
+      table.accounts_list = createAccountsListHandler({ manifest, deps, accountDetails })
       continue
     }
     const handler = base[method]

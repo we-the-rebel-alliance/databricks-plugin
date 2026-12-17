@@ -6,7 +6,7 @@ is `databricks-work`. Sign in with `/connect` or `opencode auth login databricks
 With one account, `account` may be omitted. With more than one, a method that takes an account refuses a call without
 one (`ACCOUNT_REQUIRED`), and an alias the plugin does not have is `ACCOUNT_UNKNOWN`.
 
-Each alias is one workspace. `probe` answers its owner without reading content.
+Each alias is one workspace. `probe` answers its owner without reading content, and `accounts_list` lists every configured alias with its integration, mode, non-secret connection details and `active` state without mutating active credentials. Revoking or disconnecting one alias clears only that alias's cached token state and summary without affecting any other alias.
 
 A sign-in the host holds is used while its access token is valid. Once it expires the plugin refuses with
 `NEEDS_SIGN_IN` rather than trying to renew a refresh token it does not hold; sign in again from the host that holds it.

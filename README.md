@@ -57,7 +57,7 @@ credential, a permission rule or a cursor.
 - **For:** data engineers, analysts and platform teams who work in Databricks through OpenCode: browse the Databricks catalogue, run one read-only statement at a time, read SQL warehouses, Query History, jobs and saved queries, and plan then commit writes, deletes, shares, exports, job and notebook runs and admin changes, with one integration per account alias.
 - **Not for:** hosting the agent, storing credentials, deploying the service or defining the shared contract or conformance kit. OpenCode holds the host and its credential store, `deploy` runs our managed service, `plugin-contract` holds the shared contract and conformance kit, and another vendor's plugin holds its data. It is not for provisioning Databricks workspaces or account administration; the Databricks account console holds those.
 - **Publishes:** each GitHub Release at tag `v<version>`: the npm tarball `we-the-rebel-alliance-databricks-plugin-<version>.tgz` with the committed `dist/index.js` bundle (plugin-contract v0, manifest version 1, OpenCode plugin API 2.5.1), `conformance.json` from `plugin-kit check --json`, and `SHA256SUMS` over both. There is no npm publish; the docs site is published from `master`.
-- **Consumes:** `@we-the-rebel-alliance/plugin-contract` v0.6.0, pinned in `package.json` to tag `v0.6.0` over `git+https://` and in `package-lock.json` to commit `b3af392c48abf670a85706b13230af0db119d63e`; `@opencode/plugin` 2.5.1, pinned in `package.json` and `package-lock.json` and tested on the host range `>=2.4.5 <2.6.0`; the Databricks REST API 2.0, 2.1 and 2.2 at each account's workspace, the vendor's versioned API, with no Databricks MCP server; and the Apache Spark v4.3.0 grammar, pinned in `grammar/spark/PIN.json` to commit `98bc0212c94705434471627068f41e374ccab143` and two file SHA-256 digests.
+- **Consumes:** `@we-the-rebel-alliance/plugin-contract` v0.8.0, pinned in `package.json` to tag `v0.8.0` over `git+https://` and in `package-lock.json` to commit `97fdf34a7deb0aebacf364b94174312a9ed41eff`; `@opencode/plugin` 2.5.1, pinned in `package.json` and `package-lock.json` and tested on the host range `>=2.4.5 <2.6.0`; the Databricks REST API 2.0, 2.1 and 2.2 at each account's workspace, the vendor's versioned API, with no Databricks MCP server; and the Apache Spark v4.3.0 grammar, pinned in `grammar/spark/PIN.json` to commit `98bc0212c94705434471627068f41e374ccab143` and two file SHA-256 digests.
 - **Run by:** the OpenCode hosts that install the release tag: our managed OpenCode host and a person's own OpenCode. `deploy` does not run or pin it.
 
 ## Highlights
@@ -103,6 +103,7 @@ The declaration below is generated from the manifest.
 | Method | Class | Accounts | Operations |
 |---|---|---|---|
 | `status` | read | none | `scim.me.get`, `sql.warehouses.list`, `sql.warehouses.get`, `sql.history.queries.list` |
+| `accounts_list` | read | none | none |
 | `catalog` | read | optional | `unity-catalog.catalogs.list`, `unity-catalog.schemas.list`, `unity-catalog.tables.list`, `unity-catalog.functions.list`, `unity-catalog.volumes.list` |
 | `table` | read | optional | `unity-catalog.tables.get`, `unity-catalog.functions.get`, `sql.warehouses.get`, `sql.statements.query` |
 | `warehouses` | read | optional | `sql.warehouses.list` |

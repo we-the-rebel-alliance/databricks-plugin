@@ -92,4 +92,17 @@ export class SignInSummaries {
       // Display only; a failed write changes no decision.
     }
   }
+
+  /** Forget one alias's persisted workspace summary without touching any other alias. */
+  async forget(alias: string): Promise<void> {
+    if (!Object.hasOwn(this.accounts, alias)) return
+    this.accounts = Object.fromEntries(Object.entries(this.accounts).filter(([key]) => key !== alias))
+    if (!this.storage) return
+    const value: Stored = { version: 1, accounts: this.accounts }
+    try {
+      await this.storage.set(SIGN_INS_KEY, value)
+    } catch {
+      // Display only; a failed write changes no decision.
+    }
+  }
 }

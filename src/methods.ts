@@ -55,6 +55,13 @@ export const METHODS = [
     description: "The plugin's state, host range, account aliases and their sign-in state.",
   },
   {
+    name: "accounts_list",
+    class: "read",
+    accounts: "none",
+    operations: [],
+    description: "List every configured Databricks account alias with its integration, mode, non-secret connection details and whether its sign-in is active.",
+  },
+  {
     name: "catalog",
     class: "read",
     accounts: "optional",

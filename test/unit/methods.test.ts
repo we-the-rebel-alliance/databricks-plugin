@@ -8,11 +8,11 @@ describe("the method table", () => {
     expect([...METHOD_NAMES].sort()).toEqual(declared)
   })
 
-  it("has 31 methods: 21 reads and one of each other class", () => {
+  it("has 32 methods: 22 reads and one of each other class", () => {
     const entries = METHOD_NAMES.map(methodOf)
     const byClass = entries.reduce<Record<string, number>>((counts, method) => ({ ...counts, [method.class]: (counts[method.class] ?? 0) + 1 }), {})
-    expect(entries.length).toBe(31)
-    expect(byClass.read).toBe(21)
+    expect(entries.length).toBe(32)
+    expect(byClass.read).toBe(22)
     expect(byClass.write).toBe(4)
     expect(byClass.delete).toBe(2)
     expect(byClass.share).toBe(1)
@@ -37,10 +37,10 @@ describe("the method table", () => {
 
   it("keeps the manifest's class, operations and account on every method", () => {
     for (const method of METHOD_NAMES.map(methodOf)) {
-      const item = (packageJson.capabilities.methods as Record<string, { class: string; accounts: string; operations: readonly string[] }>)[method.name]!
+      const item = (packageJson.capabilities.methods as Record<string, { class: string; accounts: string; operations?: readonly string[] }>)[method.name]!
       expect(item.class).toBe(method.class)
       expect(item.accounts).toBe(method.accounts)
-      expect(item.operations).toEqual(method.operations)
+      expect(item.operations ?? []).toEqual(method.operations)
     }
   })
 

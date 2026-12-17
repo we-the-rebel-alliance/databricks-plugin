@@ -97,6 +97,7 @@ const PlanInput = z.strictObject({
 
 export const Inputs = {
   status: z.strictObject({ account: AccountInput }),
+  accounts_list: z.strictObject({}),
   catalog: z.strictObject({
     account: AccountInput,
     catalog: z.string().max(255).optional(),
@@ -198,6 +199,20 @@ export const Outputs = {
   // `status` and `saved_list` use the contract's closed STATUS_SCHEMA and LIST_OPTIONS_SCHEMA in handlers/index.ts;
   // these entries only complete the method table.
   status: z.unknown(),
+  accounts_list: z.strictObject({
+    accounts: z.array(
+      z.strictObject({
+        account: z.string().min(1),
+        integration: z.string().min(1),
+        mode: z.enum(["interactive", "pat", "m2m", "cli"]),
+        host: z.string().min(1).optional(),
+        credentialID: z.string().min(1).optional(),
+        label: z.string().min(1).optional(),
+        active: z.boolean(),
+      }),
+    ),
+    ...Untrusted,
+  }),
   catalog: z.object({
     ...Base,
     ...Untrusted,
