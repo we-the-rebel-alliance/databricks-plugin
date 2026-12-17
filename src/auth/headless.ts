@@ -35,6 +35,7 @@ export type MintedToken = Omit<Token, "host">
 export interface TokenCache {
   get(key: string, now: number): MintedToken | undefined
   set(key: string, minted: MintedToken): void
+  deleteAlias(alias: string): void
 }
 
 export function tokenCache(): TokenCache {
@@ -47,6 +48,13 @@ export function tokenCache(): TokenCache {
     },
     set(key, minted) {
       entries.set(key, minted)
+    },
+    deleteAlias(alias) {
+      const m2mPrefix = `m2m:${alias}:`
+      const cliKey = `cli:${alias}`
+      for (const key of entries.keys()) {
+        if (key === cliKey || key.startsWith(m2mPrefix)) entries.delete(key)
+      }
     },
   }
 }

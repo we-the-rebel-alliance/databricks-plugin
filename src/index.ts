@@ -41,6 +41,7 @@ export default Plugin.define({
         version,
         hostVersion: ctx.app.version,
         accountProblems: auth.problems,
+        ...(auth.accountDetails === undefined ? {} : { accountDetails: auth.accountDetails }),
       })
       const grant = grantWiringFor(ctx, packageName)
       const registration = await register(ctx, manifest, handlers, {
@@ -48,6 +49,7 @@ export default Plugin.define({
         telemetry: { version },
       })
       return async () => {
+        await auth.dispose?.().catch(() => undefined)
         await skillRegistration.dispose()
         await registration.dispose()
       }

@@ -15,7 +15,7 @@ Every source is private: its owner is your Databricks identity. A read never sta
 
 ## Methods
 
-- Reads: `status`, `catalog`, `table`, `warehouses`, `explain`, `query`, `statement`, `history`, `profile`, `jobs`,
+- Reads: `status`, `accounts_list`, `catalog`, `table`, `warehouses`, `explain`, `query`, `statement`, `history`, `profile`, `jobs`,
   `workspace`, `events_list`, `saved_read`, `probe`, `saved_list`, and the six plan methods.
 - Writes: `write`, `cancel`, `stop`, `start`.
 - Deletes: `delete`, `run`.
@@ -60,6 +60,7 @@ The four other non-read methods stay direct tools outside `capabilities.actions`
 | Method | Class | Accounts | Operations |
 |---|---|---|---|
 | `status` | read | none | `scim.me.get`, `sql.warehouses.list`, `sql.warehouses.get`, `sql.history.queries.list` |
+| `accounts_list` | read | none | none |
 | `catalog` | read | optional | `unity-catalog.catalogs.list`, `unity-catalog.schemas.list`, `unity-catalog.tables.list`, `unity-catalog.functions.list`, `unity-catalog.volumes.list` |
 | `table` | read | optional | `unity-catalog.tables.get`, `unity-catalog.functions.get`, `sql.warehouses.get`, `sql.statements.query` |
 | `warehouses` | read | optional | `sql.warehouses.list` |

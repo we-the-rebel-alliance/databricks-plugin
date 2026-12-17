@@ -36,7 +36,7 @@ try {
     if (run.failure !== undefined || run.refusal !== undefined || run.definition?.id !== "databricks") {
       throw new Error(`the packed plugin did not load: ${run.failure ?? run.refusal ?? "wrong id"}`)
     }
-    if (run.tools.length !== 31) throw new Error(`the packed plugin loaded ${run.tools.length} tools, not 31`)
+    if (run.tools.length !== 32) throw new Error(`the packed plugin loaded ${run.tools.length} tools, not 32`)
   } finally {
     await run.close()
   }
@@ -54,7 +54,7 @@ try {
     installed = `git install ${sha.slice(0, 9)} in an isolated HOME`
   }
 
-  console.log(`pack: ${files.length} files, packed host load 31 tools, ${installed}`)
+  console.log(`pack: ${files.length} files, packed host load 32 tools, ${installed}`)
 } finally {
   rmSync(work, { recursive: true, force: true })
   rmSync(isolated, { recursive: true, force: true })

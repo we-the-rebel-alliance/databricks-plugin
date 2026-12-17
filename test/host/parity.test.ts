@@ -21,7 +21,7 @@ const OLD_TOOLS = [
   "plan", "events_list", "saved_read", "save", "write", "delete", "share", "export", "run", "admin", "cancel", "stop",
 ] as const
 const PLAN_METHODS = ["plan_write", "plan_delete", "plan_share", "plan_export", "plan_run", "plan_admin"] as const
-const NEW_METHODS = ["start", "probe", "saved_list"] as const
+const NEW_METHODS = ["accounts_list", "start", "probe", "saved_list"] as const
 const EXPECTED_TOOLS = [...OLD_TOOLS.filter((name) => name !== "plan"), ...PLAN_METHODS, ...NEW_METHODS].sort()
 
 afterAll(() => rmSync(work, { recursive: true, force: true }))
@@ -32,7 +32,7 @@ describe("parity after load", () => {
     try {
       expect(run.failure).toBeUndefined()
       expect(run.refusal).toBeUndefined()
-      expect(EXPECTED_TOOLS).toHaveLength(31)
+      expect(EXPECTED_TOOLS).toHaveLength(32)
       expect(run.tools.map((tool) => tool.name).sort()).toEqual(EXPECTED_TOOLS)
       expect([...(run.rpc?.methods ?? [])].sort()).toEqual(EXPECTED_TOOLS)
       expect([...METHOD_NAMES].sort()).toEqual(EXPECTED_TOOLS)

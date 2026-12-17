@@ -44,6 +44,7 @@ export interface MethodRegistration {
   readonly method: OAuthMethod
   readonly authorize: (answer: Record<string, unknown>) => Promise<OAuthAuthorization>
   readonly refresh?: (credential: HostCredential) => Promise<HostCredential>
+  readonly revoke?: (credential: HostCredential) => Promise<void>
   readonly label?: (credential: HostCredential) => string | undefined
 }
 
@@ -54,10 +55,11 @@ export interface IntegrationDraft {
   readonly method: { update(input: MethodRegistration): void }
 }
 
-/** The connection OpenCode's integration API hands back; only its identity matters here. */
+/** The connection OpenCode's integration API hands back; only its identity and optional label matter here. */
 export interface HostConnection {
   readonly type: "credential"
   readonly id: string
+  readonly label?: string
 }
 
 export interface AuthContext {
@@ -70,4 +72,12 @@ export interface AuthContext {
   }
   readonly mcp: { transform(callback: (editor: unknown) => void): Promise<Registration> }
   readonly storage: { get(key: string): Promise<unknown>; set(key: string, value: unknown): Promise<void> }
+  readonly event?:
+    | {
+        readonly subscribe: (options: {
+          readonly types?: readonly ("integration.updated" | "credential.updated" | "credential.switched")[]
+          readonly signal?: AbortSignal
+        }) => AsyncIterable<unknown>
+      }
+    | undefined
 }

@@ -58,6 +58,7 @@ export class AuthCore implements AuthPort {
   readonly refreshes: RefreshState = refreshState()
   private readonly input: CoreInput
   private readonly cache = tokenCache()
+  private readonly revocationEpoch = new Map<string, number>()
 
   constructor(input: CoreInput) {
     this.input = input
@@ -65,6 +66,18 @@ export class AuthCore implements AuthPort {
 
   async load(): Promise<void> {
     await this.input.summaries.load()
+  }
+
+  summary(alias: string) {
+    return this.input.summaries.get(alias)
+  }
+
+  /** Clear only this alias's cached token state and persisted workspace summary without touching any other alias. */
+  async revoke(alias: string, _credential?: HostCredential): Promise<void> {
+    this.revocationEpoch.set(alias, (this.revocationEpoch.get(alias) ?? 0) + 1)
+    this.refreshes.latest.delete(alias)
+    this.cache.deleteAlias(alias)
+    await this.input.summaries.forget(alias)
   }
 
   /** The account as far as a display goes: only one whose workspace is known (from the options or the summary). */
@@ -149,6 +162,7 @@ export class AuthCore implements AuthPort {
 
   /** The host's refresh callback: one serialized renewal, and the rotated credential it returns for the host to store. */
   async refresh(alias: string, credential: HostCredential, signal?: AbortSignal): Promise<HostCredential> {
+    const epoch = this.revocationEpoch.get(alias) ?? 0
     const renewed = await refreshSignIn({
       alias,
       name: `${DISPLAY_NAME}${alias === "default" ? "" : ` (${alias})`}`,
@@ -160,7 +174,11 @@ export class AuthCore implements AuthPort {
       ...(signal !== undefined ? { signal } : {}),
       ...(this.input.tokenEndpoint !== undefined ? { tokenEndpoint: this.input.tokenEndpoint } : {}),
     })
-    await this.remember(alias, renewed, "read")
+    if ((this.revocationEpoch.get(alias) ?? 0) === epoch) {
+      await this.remember(alias, renewed, "read")
+    } else {
+      this.refreshes.latest.delete(alias)
+    }
     return renewed
   }
 
@@ -197,6 +215,7 @@ export class AuthCore implements AuthPort {
   }
 
   private async interactive(settings: AccountSettings, scopes: readonly string[], signal: AbortSignal): Promise<Token> {
+    const epoch = this.revocationEpoch.get(settings.alias) ?? 0
     let credential: HostCredential | undefined
     try {
       credential = await this.input.credentials.read(settings.alias, signal)
@@ -209,7 +228,9 @@ export class AuthCore implements AuthPort {
     const stored = readSignIn(credential.metadata)
     if (!stored) throw new DatabricksError("AUTH_REQUIRED", `The stored Databricks sign-in for ${settings.alias} has no workspace record.`, signInAgain(settings.alias))
     const host = this.binding(settings, stored)
-    await this.remember(settings.alias, credential, "read")
+    if ((this.revocationEpoch.get(settings.alias) ?? 0) === epoch) {
+      await this.remember(settings.alias, credential, "read")
+    }
     return this.checked({ accessToken: credential.access, expiresAt: credential.expires, scopes: stored.grantedScopes }, scopes, settings, host, stored)
   }
 
@@ -279,10 +300,41 @@ function redirectDefaults(options: Options): RedirectDefaults {
   return { ...(options.redirectUri !== undefined ? { redirectUri: options.redirectUri } : {}), callbackPort: options.callbackPort }
 }
 
-/** One OAuth integration per interactive account. */
+/** Non-secret per-alias summary returned by `accounts_list`. */
+export interface AccountListEntry {
+  readonly account: string
+  readonly integration: string
+  readonly mode: "interactive" | "pat" | "m2m" | "cli"
+  readonly host?: string
+  readonly credentialID?: string
+  readonly label?: string
+  readonly active: boolean
+}
+
+/** One OAuth integration per interactive account, plus non-secret account listing, revoke and watcher disposal. */
 export interface AuthSetup {
   readonly port: AuthPort
   readonly problems: readonly string[]
+  readonly accountDetails?: (alias: string) => Promise<AccountListEntry>
+  readonly revoke?: (alias: string) => Promise<void>
+  readonly dispose?: () => Promise<void>
+}
+
+const WATCHED_EVENTS = ["integration.updated", "credential.updated", "credential.switched"] as const
+
+function sanitizeLabel(raw: string | undefined): string | undefined {
+  if (typeof raw !== "string") return undefined
+  const clean = raw.replace(/\p{Cc}+/gu, " ").replace(/\s+/g, " ").trim().slice(0, 200)
+  return clean === "" ? undefined : clean
+}
+
+function safeHost(raw: string | undefined, allowCustomHost: boolean): string | undefined {
+  if (raw === undefined || raw === "") return undefined
+  try {
+    return parseWorkspaceHost(raw, allowCustomHost).host
+  } catch {
+    return undefined
+  }
 }
 
 /**
@@ -295,11 +347,12 @@ export async function createAuth(input: CreateAuthInput & { readonly manifest: M
   const context = input.ctx as AuthContext
   const fetch = input.fetch ?? globalThis.fetch
   const now = input.now ?? Date.now
+  const env = input.env ?? process.env
   const core = new AuthCore({
     options: input.options,
     credentials: { read: (alias, signal) => readHostCredential(context.integration.connection, alias, signal) },
     summaries: new SignInSummaries(input.storage ?? context.storage),
-    env: input.env ?? process.env,
+    env,
     now,
     fetch,
     ...(input.runCli !== undefined ? { runCli: input.runCli } : {}),
@@ -346,9 +399,97 @@ export async function createAuth(input: CreateAuthInput & { readonly manifest: M
             }
           },
           refresh: (credential: HostCredential) => core.refresh(settings.alias, credential),
+          revoke: (credential: HostCredential) => core.revoke(settings.alias, credential),
         },
       ]
     },
   })
-  return { port: core.port, problems: registered.problems }
+
+  const interactiveAliases = accountSettings(input.options)
+    .filter((account) => account.mode === "interactive")
+    .map((account) => account.alias)
+  const lastConnections = new Map<string, string | undefined>()
+
+  const checkAlias = async (alias: string): Promise<void> => {
+    const conn = await context.integration?.connection?.active(integrationIdFor(alias)).catch(() => undefined)
+    const id = conn?.type === "credential" && typeof conn.id === "string" && conn.id !== "" ? conn.id : undefined
+    const previous = lastConnections.get(alias)
+    if (id !== undefined) lastConnections.set(alias, id)
+    else lastConnections.delete(alias)
+    if (previous !== undefined && previous !== id) {
+      await core.revoke(alias)
+    }
+  }
+
+  const stopped = new AbortController()
+  let watchTask: Promise<void> | undefined
+  const subscribe = context.event?.subscribe
+  if (subscribe !== undefined && interactiveAliases.length > 0) {
+    watchTask = (async () => {
+      try {
+        for (const alias of interactiveAliases) {
+          if (stopped.signal.aborted) break
+          await checkAlias(alias).catch(() => undefined)
+        }
+        for await (const _event of subscribe({ types: [...WATCHED_EVENTS], signal: stopped.signal })) {
+          if (stopped.signal.aborted) break
+          for (const alias of interactiveAliases) {
+            if (stopped.signal.aborted) break
+            await checkAlias(alias).catch(() => undefined)
+          }
+        }
+      } catch {
+        // Subscription errors never break plugin lifecycle.
+      }
+    })()
+  }
+
+  const accountDetails = async (alias: string): Promise<AccountListEntry> => {
+    const settings = settingsOf(input.options, alias)
+    const integration = integrationIdFor(alias)
+    const mode = settings?.mode ?? "interactive"
+    const summary = core.summary(alias)
+    const host = safeHost(settings?.host ?? summary?.host, input.options.allowCustomHost)
+    if (mode !== "interactive") {
+      const active =
+        mode === "pat"
+          ? Boolean(settings?.tokenEnv && env[settings.tokenEnv]?.trim())
+          : mode === "m2m"
+            ? Boolean(settings?.clientId && settings.clientSecretEnv && env[settings.clientSecretEnv]?.trim())
+            : Boolean(settings?.profile)
+      return {
+        account: alias,
+        integration,
+        mode,
+        ...(host === undefined ? {} : { host }),
+        active,
+      }
+    }
+    const conn = await context.integration?.connection?.active(integration).catch(() => undefined)
+    const credentialID = conn?.type === "credential" && typeof conn.id === "string" && conn.id !== "" ? conn.id : undefined
+    const label = conn?.type === "credential" ? sanitizeLabel(conn.label) : undefined
+    return {
+      account: alias,
+      integration,
+      mode,
+      ...(host === undefined ? {} : { host }),
+      ...(credentialID === undefined ? {} : { credentialID }),
+      ...(label === undefined ? {} : { label }),
+      active: conn !== undefined,
+    }
+  }
+
+  return {
+    port: core.port,
+    problems: registered.problems,
+    accountDetails,
+    revoke: async (alias: string) => {
+      lastConnections.delete(alias)
+      await core.revoke(alias)
+    },
+    dispose: async () => {
+      stopped.abort()
+      await watchTask?.catch(() => undefined)
+    },
+  }
 }
