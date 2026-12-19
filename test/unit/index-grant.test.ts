@@ -53,7 +53,7 @@ const storage = {
 }
 
 const context = {
-  app: { version: "2.5.1" },
+  app: { version: "2.6.4" },
   options: { access: "all", accounts: { work: {} } },
   skill: { transform: async () => ({ dispose: async () => undefined }) },
   storage,

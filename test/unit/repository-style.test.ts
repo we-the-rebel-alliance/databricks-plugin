@@ -199,7 +199,7 @@ describe("the repository style", () => {
     expect(plugin).toContain("uses: we-the-rebel-alliance/.github/.github/workflows/reusable-plugin-ci.yml@master")
     expect(plugin).toContain("runner: boxd-public")
     expect(plugin).toContain("install: true")
-    expect(plugin).toContain('opencode-version: "2.5.1"')
+    expect(plugin).toContain('opencode-version: "2.6.4"')
 
     const pack = job(workflow, "pack")
     expect(pack).toContain("runs-on: boxd-public")

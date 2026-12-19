@@ -2,7 +2,7 @@ name: CI
 
 # The organisation's reusable plugin CI and repository check on our public runner, plus the steps of the local gate the
 # reusable check does not run: the packed tarball, the brand guard and the documentation build. `plugin` carries the
-# code gate, actionlint and the OpenCode 2.5.1 install smoke test. `ci` is the one check the org ruleset requires: it
+# code gate, actionlint and the OpenCode 2.6.4 install smoke test. `ci` is the one check the org ruleset requires: it
 # runs even when a job it needs failed, and fails unless every one of them succeeded, so a skipped job can never pass
 # the required check.
 #
@@ -34,7 +34,7 @@ jobs:
     with:
       runner: boxd-public
       install: true
-      opencode-version: "2.5.1"
+      opencode-version: "2.6.4"
 
   # The reusable check runs `npm test`, which covers the unit and host tests, but not `npm run test:pack`, which loads
   # the packed tarball through the real host.

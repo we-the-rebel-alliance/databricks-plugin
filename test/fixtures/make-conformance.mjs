@@ -45,7 +45,7 @@ const probe = (source, answer) => ({ answer: { ...(source === undefined ? {} : {
 const status = statusAnswer({
   manifest,
   version: pkg.version,
-  hostVersion: "2.5.1",
+  hostVersion: "2.6.4",
   accounts: accountStatuses(
     [
       { alias: "work", profile: {} },
