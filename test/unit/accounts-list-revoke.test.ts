@@ -139,7 +139,7 @@ describe("multi-account registration, accounts_list and per-alias revoke", () =>
         deps: { options, auth: auth.port } as unknown as Deps,
         manifest,
         version,
-        hostVersion: "2.5.1",
+        hostVersion: "2.6.4",
         accountProblems: auth.problems,
         accountDetails: auth.accountDetails,
       })

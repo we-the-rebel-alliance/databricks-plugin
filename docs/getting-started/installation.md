@@ -2,7 +2,7 @@
 
 ## Before you start
 
-- OpenCode `>=2.4.5 <2.6.0`. The plugin is tested on 2.5.1; another release is refused with `HOST_UNTESTED`.
+- OpenCode `>=2.5.1 <2.7.0`. The plugin is tested on 2.6.4; another release is refused with `HOST_UNTESTED`.
 - A Databricks workspace, and the URL from its browser address bar.
 - An account admin who can create an OAuth app connection for the workspace. The plugin uses a public client, with no
   secret.
@@ -13,14 +13,14 @@ them.
 ## Install
 
 ```sh
-opencode plugin add github:we-the-rebel-alliance/databricks-plugin#v0.0.4
+opencode plugin add github:we-the-rebel-alliance/databricks-plugin#v0.0.5
 ```
 
 Or add the package to `opencode.json(c)`:
 
 ```json
 {
-  "plugins": [{ "package": "github:we-the-rebel-alliance/databricks-plugin#v0.0.4" }]
+  "plugins": [{ "package": "github:we-the-rebel-alliance/databricks-plugin#v0.0.5" }]
 }
 ```
 
