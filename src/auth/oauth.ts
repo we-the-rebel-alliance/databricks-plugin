@@ -16,7 +16,7 @@
  */
 import { createServer, type Server } from "node:http"
 import { DISPLAY_NAME } from "../constants.js"
-import { signInPage } from "@we-the-rebel-alliance/plugin-contract/accounts"
+import { respond } from "../callback-page.js"
 import { DatabricksError } from "../domain/errors.js"
 import { signInMetadata } from "./credential.js"
 import { createPkce, createState, sameState, type Pkce } from "./pkce.js"
@@ -73,19 +73,6 @@ export function authorizeUrl(input: {
   url.searchParams.set("scope", input.scopes.join(" "))
   if (input.roleGroupId) url.searchParams.set("assume_group", input.roleGroupId)
   return url.toString()
-}
-
-function respond(response: import("node:http").ServerResponse, status: number, title: string, body: string): void {
-  if (response.writableEnded) return
-  response.writeHead(status, {
-    "Content-Type": "text/html; charset=utf-8",
-    "Cache-Control": "no-store",
-    Connection: "close",
-    "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'",
-    "X-Content-Type-Options": "nosniff",
-    "Referrer-Policy": "no-referrer",
-  })
-  response.end(signInPage({ title, body }))
 }
 
 function listen(server: Server, port: number): Promise<void> {
@@ -164,34 +151,34 @@ export async function authorizeDatabricks(input: AuthorizeInput): Promise<Author
   const handle = async (request: import("node:http").IncomingMessage, response: import("node:http").ServerResponse): Promise<void> => {
     try {
       if (request.method !== "GET") {
-        respond(response, 405, "Method not allowed", "Use the sign-in link from OpenCode.")
+        respond(response, 405, "failed", "Method not allowed", "Use the sign-in link from your app.")
         return
       }
       const url = new URL(request.url ?? "/", "http://127.0.0.1")
       if (!input.redirect.paths.includes(url.pathname)) {
-        respond(response, 404, "Not found", "This is not the OAuth callback.")
+        respond(response, 404, "failed", "Not found", "This is not the OAuth callback.")
         return
       }
       if (finished) {
-        respond(response, 409, "Sign-in already finished", "This sign-in attempt has already completed.")
+        respond(response, 409, "failed", "Sign-in already finished", "This sign-in attempt has already completed.")
         return
       }
       const answerState = url.searchParams.get("state") ?? ""
       const denied = url.searchParams.get("error")
       const code = url.searchParams.get("code")
       if (!answerState && !denied && !code) {
-        respond(response, 400, "Waiting for the Databricks sign-in", "Open the sign-in link from OpenCode.")
+        respond(response, 400, "waiting", "Waiting for the Databricks sign-in", "Open the sign-in link from your app.")
         return
       }
       if (!sameState(answerState, state)) {
         // Any page can fire a no-cors GET at the loopback port; a mismatched state is ignored, not a way to end the
         // sign-in (review LOW 4). The real callback or the timeout still decides.
-        respond(response, 400, "Sign-in not accepted", "The OAuth state did not match, so this callback was ignored. The sign-in is still waiting for the browser.")
+        respond(response, 400, "waiting", "Sign-in not accepted", "The OAuth state did not match, so this callback was ignored. The sign-in is still waiting for the browser.")
         return
       }
       if (denied) {
         const named = /^[A-Za-z0-9_.-]{1,80}$/u.test(denied) ? denied : "authorization failed"
-        respond(response, 400, "Sign-in failed", `${DISPLAY_NAME} returned: ${named}.`)
+        respond(response, 400, named === "access_denied" ? "cancelled" : "failed")
         await finish(
           named === "invalid_scope"
             ? new DatabricksError("AUTH_CLIENT_INVALID", "Databricks refused the requested scopes (invalid_scope).", "Choose the other scope set on the sign-in form (fine or all-apis), or ask the admin to allow the scope on the app connection.")
@@ -200,12 +187,12 @@ export async function authorizeDatabricks(input: AuthorizeInput): Promise<Author
         return
       }
       if (!code) {
-        respond(response, 400, "Sign-in failed", "The callback did not include an authorization code.")
+        respond(response, 400, "failed", "Sign-in failed", "The callback did not include an authorisation code.")
         await finish(new DatabricksError("AUTH_REQUIRED", "The Databricks callback did not include an authorization code.", "Run /connect again and choose Databricks."))
         return
       }
       if (processing) {
-        respond(response, 409, "Sign-in already in progress", "This sign-in attempt is already being completed.")
+        respond(response, 409, "verifying", "Sign-in already in progress", "This sign-in attempt is already being completed.")
         return
       }
       processing = true
@@ -248,14 +235,14 @@ export async function authorizeDatabricks(input: AuthorizeInput): Promise<Author
           expires: Math.floor(now() + token.expiresIn * 1000),
           metadata,
         }
-        if (!finished) respond(response, 200, "Databricks connected", "Authentication is complete. You can close this window.")
+        if (!finished) respond(response, 200, "received")
         await finish(undefined, credential)
       } catch (error) {
-        if (!finished) respond(response, 500, "Sign-in failed", "OpenCode could not complete the Databricks token exchange. Check the terminal for the next step.")
+        if (!finished) respond(response, 500, "failed")
         await finish(error instanceof Error ? error : new DatabricksError("UNAVAILABLE", "The Databricks sign-in failed.", "Try again."))
       }
     } catch {
-      if (!finished) respond(response, 500, "Sign-in failed", "OpenCode could not process the local OAuth callback.")
+      if (!finished) respond(response, 500, "failed")
       await finish(new DatabricksError("UNAVAILABLE", "The local OAuth callback could not be processed.", "Try the sign-in again."))
     }
   }

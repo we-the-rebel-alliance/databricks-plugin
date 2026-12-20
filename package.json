@@ -22,22 +22,28 @@
   "license": "MIT",
   "type": "module",
   "exports": {
-    "./server": "./dist/index.js"
+    "./server": "./dist/index.js",
+    "./package.json": "./package.json",
+    "./presentation.v1.json": "./presentation.v1.json",
+    "./icon.svg": "./assets/icon.svg",
+    "./icon-128.png": "./assets/icon-128.png",
+    "./icon-256.png": "./assets/icon-256.png"
   },
   "files": [
     "dist",
     "skills",
     "assets",
+    "presentation.v1.json",
     "README.md",
     "LICENSE",
     "NOTICE"
   ],
   "scripts": {
-    "check": "npm run lint && npm run typecheck && npm run bundle && npm run test:unit && npm run test:host && npm run test:pack && npm run check:brand && npm run kit && npm run docs:check",
+    "check": "npm run lint && npm run typecheck && npm run bundle && node scripts/check-presentation.mjs && npm run test:unit && npm run test:host && npm run test:pack && npm run check:brand && npm run kit && npm run docs:check",
     "check:brand": "node scripts/brand-guard.mjs --self-test && node scripts/brand-guard.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "bundle": "node scripts/build.mjs",
-    "test": "vitest run",
+    "test": "node scripts/check-presentation.mjs && vitest run",
     "test:unit": "vitest run test/unit",
     "test:pack": "node test/pack/pack.mjs",
     "conformance": "plugin-kit conformance",
@@ -53,7 +59,7 @@
     "@opencode/plugin": "2.6.4",
     "@opencode/sdk": "2.6.4",
     "@types/node": "24.19.2",
-    "@we-the-rebel-alliance/plugin-contract": "git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.9.0",
+    "@we-the-rebel-alliance/plugin-contract": "git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.10.0",
     "antlr4ng": "3.0.16",
     "esbuild": "0.28.2",
     "typescript": "5.9.3",

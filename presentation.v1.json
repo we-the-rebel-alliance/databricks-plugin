@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "provider": {
+    "id": "databricks",
+    "label": "Databricks"
+  },
+  "artwork": [
+    {
+      "iconIndex": 0,
+      "purpose": "provider",
+      "background": "light"
+    },
+    {
+      "iconIndex": 1,
+      "purpose": "provider",
+      "background": "light",
+      "size": 128
+    },
+    {
+      "iconIndex": 2,
+      "purpose": "provider",
+      "background": "light",
+      "size": 256
+    }
+  ],
+  "connection": {
+    "accountLabel": "Databricks account",
+    "instructions": "Check the workspace address and API families requested. Each family can include changes allowed by your Databricks account.",
+    "setup": {
+      "kind": "provider_registration",
+      "audience": "admin"
+    },
+    "scopeDescriptions": {
+      "openid": "Confirm which account you choose.",
+      "email": "See the email address of the selected account.",
+      "profile": "See your basic profile, including your name.",
+      "offline_access": "Keep the connection active when you are away by renewing access.",
+      "sql": "Use Databricks SQL, including queries and warehouses.",
+      "unity-catalog": "Work with Unity Catalog objects.",
+      "query-history": "See the query history available to your account.",
+      "jobs": "Use Databricks jobs, including starting runs.",
+      "workspace": "Access workspace objects, such as notebooks.",
+      "files": "Work with files in Databricks.",
+      "all-apis": "Use every Databricks API allowed by your account."
+    }
+  }
+}

@@ -22,8 +22,8 @@ var __commonJS = (cb, mod) => function __require2() {
   }
 };
 var __export = (target, all) => {
-  for (var name in all)
-    __defProp(target, name, { get: all[name], enumerable: true });
+  for (var name2 in all)
+    __defProp(target, name2, { get: all[name2], enumerable: true });
 };
 var __copyProps = (to, from, except, desc) => {
   if (from && typeof from === "object" || typeof from === "function") {
@@ -309,15 +309,15 @@ var require_directives = __commonJS({
        * @param onError - May be called even if the action was successful
        * @returns `true` on success
        */
-      add(line, onError) {
+      add(line2, onError) {
         if (this.atNextDocument) {
           this.yaml = { explicit: _Directives.defaultYaml.explicit, version: "1.1" };
           this.tags = Object.assign({}, _Directives.defaultTags);
           this.atNextDocument = false;
         }
-        const parts = line.trim().split(/[ \t]+/);
-        const name = parts.shift();
-        switch (name) {
+        const parts = line2.trim().split(/[ \t]+/);
+        const name2 = parts.shift();
+        switch (name2) {
           case "%TAG": {
             if (parts.length !== 2) {
               onError(0, "%TAG directive should contain exactly two parts");
@@ -345,7 +345,7 @@ var require_directives = __commonJS({
             }
           }
           default:
-            onError(0, `Unknown directive ${name}`, true);
+            onError(0, `Unknown directive ${name2}`, true);
             return false;
         }
       }
@@ -454,9 +454,9 @@ var require_anchors = __commonJS({
     }
     function findNewAnchor(prefix, exclude) {
       for (let i = 1; true; ++i) {
-        const name = `${prefix}${i}`;
-        if (!exclude.has(name))
-          return name;
+        const name2 = `${prefix}${i}`;
+        if (!exclude.has(name2))
+          return name2;
       }
     }
     function createNodeAnchors(doc, prefix) {
@@ -1493,8 +1493,8 @@ var require_stringify = __commonJS({
         tagObj = tags.find((t) => t.nodeClass && obj instanceof t.nodeClass);
       }
       if (!tagObj) {
-        const name = obj?.constructor?.name ?? (obj === null ? "null" : typeof obj);
-        throw new Error(`Tag not resolved for ${name} value`);
+        const name2 = obj?.constructor?.name ?? (obj === null ? "null" : typeof obj);
+        throw new Error(`Tag not resolved for ${name2} value`);
       }
       return tagObj;
     }
@@ -1683,9 +1683,9 @@ var require_log = __commonJS({
   "node_modules/yaml/dist/log.js"(exports) {
     "use strict";
     var node_process = __require("process");
-    function debug(logLevel, ...messages) {
+    function debug(logLevel, ...messages2) {
       if (logLevel === "debug")
-        console.log(...messages);
+        console.log(...messages2);
     }
     function warn(logLevel, warning) {
       if (logLevel === "debug" || logLevel === "warn") {
@@ -1912,9 +1912,9 @@ var require_stringifyCollection = __commonJS({
       } else {
         str = lines[0];
         for (let i = 1; i < lines.length; ++i) {
-          const line = lines[i];
-          str += line ? `
-${indent}${line}` : "\n";
+          const line2 = lines[i];
+          str += line2 ? `
+${indent}${line2}` : "\n";
         }
       }
       if (comment) {
@@ -1972,7 +1972,7 @@ ${indent}${line}` : "\n";
           str += ",";
         } else if (ctx.options.trailingComma) {
           if (ctx.options.lineWidth > 0) {
-            reqNewline || (reqNewline = lines.reduce((sum, line) => sum + line.length + 2, 2) + (str.length + 2) > ctx.options.lineWidth);
+            reqNewline || (reqNewline = lines.reduce((sum, line2) => sum + line2.length + 2, 2) + (str.length + 2) > ctx.options.lineWidth);
           }
           if (reqNewline) {
             str += ",";
@@ -1988,14 +1988,14 @@ ${indent}${line}` : "\n";
         return start2 + end;
       } else {
         if (!reqNewline) {
-          const len = lines.reduce((sum, line) => sum + line.length + 2, 2);
+          const len = lines.reduce((sum, line2) => sum + line2.length + 2, 2);
           reqNewline = ctx.options.lineWidth > 0 && len > ctx.options.lineWidth;
         }
         if (reqNewline) {
           let str = start2;
-          for (const line of lines)
-            str += line ? `
-${indentStep}${indent}${line}` : "\n";
+          for (const line2 of lines)
+            str += line2 ? `
+${indentStep}${indent}${line2}` : "\n";
           return `${str}
 ${indent}${end}`;
         } else {
@@ -3493,11 +3493,11 @@ var require_Document = __commonJS({
        * `name` will be used as a prefix for a new unique anchor.
        * If `name` is undefined, the generated anchor will use 'a' as a prefix.
        */
-      createAlias(node3, name) {
+      createAlias(node3, name2) {
         if (!node3.anchor) {
           const prev = anchors.anchorNames(this);
           node3.anchor = // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
-          !name || prev.has(name) ? anchors.findNewAnchor(name || "a", prev) : name;
+          !name2 || prev.has(name2) ? anchors.findNewAnchor(name2 || "a", prev) : name2;
         }
         return new Alias.Alias(node3.anchor);
       }
@@ -3716,9 +3716,9 @@ var require_errors = __commonJS({
   "node_modules/yaml/dist/errors.js"(exports) {
     "use strict";
     var YAMLError = class extends Error {
-      constructor(name, pos, code, message2) {
+      constructor(name2, pos, code, message2) {
         super();
-        this.name = name;
+        this.name = name2;
         this.code = code;
         this.message = message2;
         this.pos = pos;
@@ -3738,10 +3738,10 @@ var require_errors = __commonJS({
       if (error3.pos[0] === -1)
         return;
       error3.linePos = error3.pos.map((pos) => lc.linePos(pos));
-      const { line, col } = error3.linePos[0];
-      error3.message += ` at line ${line}, column ${col}`;
+      const { line: line2, col } = error3.linePos[0];
+      error3.message += ` at line ${line2}, column ${col}`;
       let ci = col - 1;
-      let lineStr = src.substring(lc.lineStarts[line - 1], lc.lineStarts[line]).replace(/[\n\r]+$/, "");
+      let lineStr = src.substring(lc.lineStarts[line2 - 1], lc.lineStarts[line2]).replace(/[\n\r]+$/, "");
       if (ci >= 60 && lineStr.length > 80) {
         const trimStart = Math.min(ci - 39, lineStr.length - 79);
         lineStr = "\u2026" + lineStr.substring(trimStart);
@@ -3749,8 +3749,8 @@ var require_errors = __commonJS({
       }
       if (lineStr.length > 80)
         lineStr = lineStr.substring(0, 79) + "\u2026";
-      if (line > 1 && /^ *$/.test(lineStr.substring(0, ci))) {
-        let prev = src.substring(lc.lineStarts[line - 2], lc.lineStarts[line - 1]);
+      if (line2 > 1 && /^ *$/.test(lineStr.substring(0, ci))) {
+        let prev = src.substring(lc.lineStarts[line2 - 2], lc.lineStarts[line2 - 1]);
         if (prev.length > 80)
           prev = prev.substring(0, 79) + "\u2026\n";
         lineStr = prev + lineStr;
@@ -3758,7 +3758,7 @@ var require_errors = __commonJS({
       if (/[^ ]/.test(lineStr)) {
         let count3 = 1;
         const end = error3.linePos[1];
-        if (end?.line === line && end.col > col) {
+        if (end?.line === line2 && end.col > col) {
           count3 = Math.max(1, Math.min(end.col - col, 80 - ci));
         }
         const pointer = " ".repeat(ci) + "^".repeat(count3);
@@ -4358,8 +4358,8 @@ var require_resolve_flow_collection = __commonJS({
       if (ce?.source === expectedEnd)
         cePos = ce.offset + ce.source.length;
       else {
-        const name = fcName[0].toUpperCase() + fcName.substring(1);
-        const msg = atRoot ? `${name} must end with a ${expectedEnd}` : `${name} in block collection must be sufficiently indented and end with a ${expectedEnd}`;
+        const name2 = fcName[0].toUpperCase() + fcName.substring(1);
+        const msg = atRoot ? `${name2} must end with a ${expectedEnd}` : `${name2} in block collection must be sufficiently indented and end with a ${expectedEnd}`;
         onError(offset, atRoot ? "MISSING_CHAR" : "BAD_INDENT", msg);
         if (ce && ce.source.length !== 1)
           ee.unshift(ce);
@@ -4707,8 +4707,8 @@ var require_resolve_flow_scalar = __commonJS({
       return unfoldLines(source3.slice(1, -1)).replace(/''/g, "'");
     }
     function unfoldLines(source3) {
-      const line = /(.*?)\r?\n/sy;
-      let match = line.exec(source3);
+      const line2 = /(.*?)\r?\n/sy;
+      let match = line2.exec(source3);
       if (!match)
         return source3;
       let trimEnd, trimBoth;
@@ -4721,8 +4721,8 @@ var require_resolve_flow_scalar = __commonJS({
       }
       let res = match[1].replace(trimEnd, "");
       let sep2 = " ";
-      let pos = line.lastIndex;
-      while (match = line.exec(source3)) {
+      let pos = line2.lastIndex;
+      while (match = line2.exec(source3)) {
         const lm = match[1].replace(trimBoth, "");
         if (lm === "") {
           if (sep2 === "\n")
@@ -4733,7 +4733,7 @@ var require_resolve_flow_scalar = __commonJS({
           res += sep2 + lm;
           sep2 = " ";
         }
-        pos = line.lastIndex;
+        pos = line2.lastIndex;
       }
       const last = /[ \t]*(.*)/sy;
       last.lastIndex = pos;
@@ -5863,40 +5863,40 @@ var require_lexer = __commonJS({
         }
       }
       *parseStream() {
-        let line = this.getLine();
-        if (line === null)
+        let line2 = this.getLine();
+        if (line2 === null)
           return this.setNext("stream");
-        if (line[0] === cst.BOM) {
+        if (line2[0] === cst.BOM) {
           yield* this.pushCount(1);
-          line = line.substring(1);
+          line2 = line2.substring(1);
         }
-        if (line[0] === "%") {
-          let dirEnd = line.length;
-          let cs = line.indexOf("#");
+        if (line2[0] === "%") {
+          let dirEnd = line2.length;
+          let cs = line2.indexOf("#");
           while (cs !== -1) {
-            const ch = line[cs - 1];
+            const ch = line2[cs - 1];
             if (ch === " " || ch === "	") {
               dirEnd = cs - 1;
               break;
             } else {
-              cs = line.indexOf("#", cs + 1);
+              cs = line2.indexOf("#", cs + 1);
             }
           }
           while (true) {
-            const ch = line[dirEnd - 1];
+            const ch = line2[dirEnd - 1];
             if (ch === " " || ch === "	")
               dirEnd -= 1;
             else
               break;
           }
           const n2 = (yield* this.pushCount(dirEnd)) + (yield* this.pushSpaces(true));
-          yield* this.pushCount(line.length - n2);
+          yield* this.pushCount(line2.length - n2);
           this.pushNewline();
           return "stream";
         }
         if (this.atLineEnd()) {
           const sp = yield* this.pushSpaces(true);
-          yield* this.pushCount(line.length - sp);
+          yield* this.pushCount(line2.length - sp);
           yield* this.pushNewline();
           return "stream";
         }
@@ -5937,13 +5937,13 @@ var require_lexer = __commonJS({
       }
       *parseDocument() {
         yield* this.pushSpaces(true);
-        const line = this.getLine();
-        if (line === null)
+        const line2 = this.getLine();
+        if (line2 === null)
           return this.setNext("doc");
         let n2 = yield* this.pushIndicators();
-        switch (line[n2]) {
+        switch (line2[n2]) {
           case "#":
-            yield* this.pushCount(line.length - n2);
+            yield* this.pushCount(line2.length - n2);
           // fallthrough
           case void 0:
             yield* this.pushNewline();
@@ -5968,7 +5968,7 @@ var require_lexer = __commonJS({
           case ">":
             n2 += yield* this.parseBlockScalarHeader();
             n2 += yield* this.pushSpaces(true);
-            yield* this.pushCount(line.length - n2);
+            yield* this.pushCount(line2.length - n2);
             yield* this.pushNewline();
             return yield* this.parseBlockScalar();
           default:
@@ -5988,11 +5988,11 @@ var require_lexer = __commonJS({
           }
           sp += yield* this.pushSpaces(true);
         } while (nl + sp > 0);
-        const line = this.getLine();
-        if (line === null)
+        const line2 = this.getLine();
+        if (line2 === null)
           return this.setNext("flow");
-        if (indent !== -1 && indent < this.indentNext && line[0] !== "#" || indent === 0 && (line.startsWith("---") || line.startsWith("...")) && isEmpty(line[3])) {
-          const atFlowEndMarker = indent === this.indentNext - 1 && this.flowLevel === 1 && (line[0] === "]" || line[0] === "}");
+        if (indent !== -1 && indent < this.indentNext && line2[0] !== "#" || indent === 0 && (line2.startsWith("---") || line2.startsWith("...")) && isEmpty(line2[3])) {
+          const atFlowEndMarker = indent === this.indentNext - 1 && this.flowLevel === 1 && (line2[0] === "]" || line2[0] === "}");
           if (!atFlowEndMarker) {
             this.flowLevel = 0;
             yield cst.FLOW_END;
@@ -6000,17 +6000,17 @@ var require_lexer = __commonJS({
           }
         }
         let n2 = 0;
-        while (line[n2] === ",") {
+        while (line2[n2] === ",") {
           n2 += yield* this.pushCount(1);
           n2 += yield* this.pushSpaces(true);
           this.flowKey = false;
         }
         n2 += yield* this.pushIndicators();
-        switch (line[n2]) {
+        switch (line2[n2]) {
           case void 0:
             return "flow";
           case "#":
-            yield* this.pushCount(line.length - n2);
+            yield* this.pushCount(line2.length - n2);
             return "flow";
           case "{":
           case "[":
@@ -7375,7 +7375,7 @@ var require_dist = __commonJS({
 // src/index.ts
 import { Plugin } from "@opencode/plugin";
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-UYG23E6F.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-UE6UUMRP.js
 import { randomBytes } from "node:crypto";
 var SUBJECT_KINDS = ["tenant", "acct", "org", "host", "agent", "session", "turn", "call", "routine", "device"];
 var PSEUDONYM_KINDS = ["tenant", "acct", "org", "host", "agent", "session", "turn", "call", "routine", "device", "ip", "ref"];
@@ -7427,11 +7427,11 @@ function traceHeaders(trace) {
 var STRIPPED_EXTERNAL_HEADERS = ["traceparent", "tracestate", "baggage", "x-request-id"];
 function stripTraceHeaders(headers) {
   const result = new Headers(headers);
-  for (const name of STRIPPED_EXTERNAL_HEADERS) result.delete(name);
+  for (const name2 of STRIPPED_EXTERNAL_HEADERS) result.delete(name2);
   return result;
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-X6ZRPT4S.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-QQIVT27X.js
 var MANIFEST_VERSION = 1;
 var OPENCODE_RANGE = ">=2.5.1 <2.7.0";
 var TESTED_OPENCODE = "2.6.4";
@@ -7475,7 +7475,7 @@ var OWNER_ORGS_LIMIT = 5;
 var THUMBNAIL_URL_MAX = 2048;
 var DETAIL_FIELDS = ["external_id", "kind", "occurred_at", "url", "thread", "actors", "labels", "hash"];
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-ZIUVLJ4Q.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-Y2ITSI22.js
 var PRIVATE_KEY_BLOCK = /-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----[\s\S]*?(?:-----END (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----|$)/g;
 var SHAPED = Object.freeze([
   // At a word start, with a key-like tail: 20 or more key characters, letters and digits.
@@ -7534,9 +7534,9 @@ var PROSE_WORDS = new Set(
   "a an the is are was were be been must should shall will can may not no never always every each at least most of to in on for and or with by from via see use uses used set stored managed rotated rotate required policy characters chars minimum maximum change changed expires expire reset same as one this that it its".split(" ")
 );
 function passphrase(rest) {
-  const line = String(rest ?? "").trim();
-  if (line.length < 16 || /[.!?]$/.test(line)) return false;
-  const words = line.split(/\s+/);
+  const line2 = String(rest ?? "").trim();
+  if (line2.length < 16 || /[.!?]$/.test(line2)) return false;
+  const words = line2.split(/\s+/);
   return words.length >= 3 && words.length <= 8 && words.every((word) => /^[A-Za-z][A-Za-z'-]*$/.test(word) && !PROSE_WORDS.has(word.toLowerCase()));
 }
 function credentialValue(value, quoted2, key, query2) {
@@ -7592,7 +7592,7 @@ function secretKinds(text8) {
   return [...new Set(secretFindings(text8).map((finding) => finding.kind))];
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-WEWT7DN2.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-6ZTRXR7C.js
 import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { resolve } from "node:path";
@@ -7635,11 +7635,11 @@ function fail(code, what, next) {
 }
 function safeDetail(raw) {
   const text8 = typeof raw === "string" ? raw : raw instanceof Error ? raw.message : "";
-  const line = text8.replace(/[\u0000-\u001f\u007f]+/gu, " ").replace(/\s+/gu, " ").trim();
-  if (line === "") return "";
-  const secrets = secretKinds(line);
+  const line2 = text8.replace(/[\u0000-\u001f\u007f]+/gu, " ").replace(/\s+/gu, " ").trim();
+  if (line2 === "") return "";
+  const secrets = secretKinds(line2);
   if (secrets.length > 0) return `(redacted ${secrets.join(", ")})`;
-  return line.length <= MAX_ERROR_TEXT ? line : `${line.slice(0, MAX_ERROR_TEXT - 1)}\u2026`;
+  return line2.length <= MAX_ERROR_TEXT ? line2 : `${line2.slice(0, MAX_ERROR_TEXT - 1)}\u2026`;
 }
 function nonEmptyString(value) {
   if (typeof value !== "string") return void 0;
@@ -7691,9 +7691,9 @@ function parseTokenPayload(payload, audience, source3, nowMs) {
     }
   };
 }
-function readSymbolBridge(name) {
+function readSymbolBridge(name2) {
   try {
-    const found = globalThis[Symbol.for(name)];
+    const found = globalThis[Symbol.for(name2)];
     if (!plain(found)) return void 0;
     if (typeof found["resourceToken"] !== "function" && typeof found["token"] !== "function") return void 0;
     return found;
@@ -8025,9 +8025,9 @@ function parseConnectorPayload(payload, kind, source3, nowMs) {
     expiresIn = Math.max(0, Math.floor(expiresSec - nowSec));
   }
   const orgId = nonEmptyString(payload["orgId"]) ?? nonEmptyString(payload["org_id"]);
-  const scope2 = nonEmptyString(payload["scope"]);
+  const scope3 = nonEmptyString(payload["scope"]);
   const rawScopes = Array.isArray(payload["grantedScopes"]) ? payload["grantedScopes"] : Array.isArray(payload["scopes"]) ? payload["scopes"] : void 0;
-  const grantedScopes = rawScopes !== void 0 ? rawScopes.filter((item2) => typeof item2 === "string" && item2.trim() !== "") : scope2 !== void 0 ? scope2.split(/[,\s]+/).map((item2) => item2.trim()).filter(Boolean) : void 0;
+  const grantedScopes = rawScopes !== void 0 ? rawScopes.filter((item2) => typeof item2 === "string" && item2.trim() !== "") : scope3 !== void 0 ? scope3.split(/[,\s]+/).map((item2) => item2.trim()).filter(Boolean) : void 0;
   const email4 = nonEmptyString(payload["email"]);
   const domain2 = nonEmptyString(payload["domain"]);
   return {
@@ -8040,16 +8040,16 @@ function parseConnectorPayload(payload, kind, source3, nowMs) {
       ...expiresAt === void 0 ? {} : { expiresAt },
       ...expiresIn === void 0 ? {} : { expiresIn },
       ...orgId === void 0 ? {} : { orgId },
-      ...scope2 === void 0 ? {} : { scope: scope2 },
+      ...scope3 === void 0 ? {} : { scope: scope3 },
       ...grantedScopes === void 0 ? {} : { grantedScopes },
       ...email4 === void 0 ? {} : { email: email4 },
       ...domain2 === void 0 ? {} : { domain: domain2 }
     }
   };
 }
-function readConnectorBridge(name) {
+function readConnectorBridge(name2) {
   try {
-    const found = globalThis[Symbol.for(name)];
+    const found = globalThis[Symbol.for(name2)];
     if (typeof found === "function") return found;
     if (!plain(found)) return void 0;
     if (typeof found["connectorToken"] !== "function" && typeof found["token"] !== "function") return void 0;
@@ -8101,7 +8101,7 @@ async function resolveConnectorFromEndpoint(endpoint, kind, account, options) {
     ...traceHeaders(options)
   };
   if (brokerToken !== void 0) headers["authorization"] = `Bearer ${brokerToken}`;
-  const scope2 = connectorScopeString(options);
+  const scope3 = connectorScopeString(options);
   try {
     const response = await fetchImpl(url2.toString(), {
       method: "POST",
@@ -8109,7 +8109,7 @@ async function resolveConnectorFromEndpoint(endpoint, kind, account, options) {
       body: JSON.stringify({
         kind,
         ...options.orgId === void 0 ? {} : { orgId: options.orgId },
-        ...scope2 === void 0 ? {} : { scope: scope2 },
+        ...scope3 === void 0 ? {} : { scope: scope3 },
         ...options.sessionID === void 0 ? {} : { sessionID: options.sessionID },
         ...options.forceRefresh === true ? { forceRefresh: true } : {}
       }),
@@ -8168,10 +8168,10 @@ async function resolveConnectorFromEndpoint(endpoint, kind, account, options) {
   }
 }
 async function resolveConnectorFromBridge(bridge, kind, account, options) {
-  const scope2 = connectorScopeString(options);
+  const scope3 = connectorScopeString(options);
   const callInput = {
     ...options.orgId === void 0 ? {} : { orgId: options.orgId },
-    ...scope2 === void 0 ? {} : { scope: scope2 },
+    ...scope3 === void 0 ? {} : { scope: scope3 },
     ...options.scopes === void 0 ? {} : { scopes: options.scopes },
     account,
     ...options.sessionID === void 0 ? {} : { sessionID: options.sessionID },
@@ -8284,15 +8284,15 @@ function resolveCredential(profile2, env = process.env) {
     return { ok: false, problems: [`options.accounts.${profile2.alias}.credential: must be a credential descriptor`] };
   }
   if (entry["kind"] === "env") {
-    const name = entry["name"];
-    if (typeof name !== "string" || !ENV_NAME_RE.test(name)) {
+    const name2 = entry["name"];
+    if (typeof name2 !== "string" || !ENV_NAME_RE.test(name2)) {
       return { ok: false, problems: [`options.accounts.${profile2.alias}.credential.name: must be an environment variable name such as ASHBY_API_KEY`] };
     }
-    const secret = nonEmptyString(env[name]);
+    const secret = nonEmptyString(env[name2]);
     if (secret === void 0) {
-      return { ok: false, problems: [`NEEDS_SIGN_IN: ${profile2.alias} requires environment variable ${name}. Next step: set ${name} and retry.`] };
+      return { ok: false, problems: [`NEEDS_SIGN_IN: ${profile2.alias} requires environment variable ${name2}. Next step: set ${name2} and retry.`] };
     }
-    return { ok: true, value: { alias: profile2.alias, secret, source: { kind: "env", name } } };
+    return { ok: true, value: { alias: profile2.alias, secret, source: { kind: "env", name: name2 } } };
   }
   if (entry["kind"] === "pasted") {
     const secret = nonEmptyString(entry["value"]) ?? nonEmptyString(rawProfile["apiKey"]);
@@ -8304,14 +8304,14 @@ function resolveCredential(profile2, env = process.env) {
   return { ok: false, problems: [`options.accounts.${profile2.alias}.credential.kind: must be "env" or "pasted"`] };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-LLGTYD67.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-QCRHH557.js
 var __defProp2 = Object.defineProperty;
 var __export2 = (target, all) => {
-  for (var name in all)
-    __defProp2(target, name, { get: all[name], enumerable: true });
+  for (var name2 in all)
+    __defProp2(target, name2, { get: all[name2], enumerable: true });
 };
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-T3GECWIT.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-LOQLGI5M.js
 var schemas_exports2 = {};
 __export2(schemas_exports2, {
   ZodAny: () => ZodAny,
@@ -9029,12 +9029,12 @@ function merge(a, b) {
   });
   return clone(a, def);
 }
-function partial(Class22, schema, mask, name = "partial") {
+function partial(Class22, schema, mask, name2 = "partial") {
   const currDef = schema._zod.def;
   const checks = currDef.checks;
   const hasChecks = checks && checks.length > 0;
   if (hasChecks) {
-    throw new Error(`.${name}() cannot be used on object schemas containing refinements`);
+    throw new Error(`.${name2}() cannot be used on object schemas containing refinements`);
   }
   const selected = mask ? new Set(maskedKeys(schema, mask)) : void 0;
   const newShape = {};
@@ -9369,7 +9369,7 @@ function newError(Definition) {
   return new Definition();
 }
 // @__NO_SIDE_EFFECTS__
-function $constructor(name, initializer32, proto, params) {
+function $constructor(name2, initializer32, proto, params) {
   const zodProto = {};
   function Internals(def) {
     this.def = def;
@@ -9387,10 +9387,10 @@ function $constructor(name, initializer32, proto, params) {
       } finally {
         _zodDesc.value = void 0;
       }
-    } else if (inst._zod.traits.has(name)) {
+    } else if (inst._zod.traits.has(name2)) {
       return;
     }
-    inst._zod.traits.add(name);
+    inst._zod.traits.add(name2);
     initializer32(inst, def);
     if (initialized) {
       const own22 = Object.getPrototypeOf(inst);
@@ -9416,7 +9416,7 @@ function $constructor(name, initializer32, proto, params) {
   const Parent = params?.Parent ?? Object;
   class Definition extends Parent {
   }
-  Object.defineProperty(Definition, "name", { value: name });
+  Object.defineProperty(Definition, "name", { value: name2 });
   function _(def) {
     const inst = params?.Parent ? newError(Definition) : this;
     init(inst, def);
@@ -9437,10 +9437,10 @@ function $constructor(name, initializer32, proto, params) {
     value: (inst) => {
       if (params?.Parent && inst instanceof params.Parent)
         return true;
-      return inst?._zod?.traits?.has(name);
+      return inst?._zod?.traits?.has(name2);
     }
   });
-  Object.defineProperty(_, "name", { value: name });
+  Object.defineProperty(_, "name", { value: name2 });
   return _;
 }
 var $ZodAsyncError = class extends Error {
@@ -9449,8 +9449,8 @@ var $ZodAsyncError = class extends Error {
   }
 };
 var $ZodEncodeError = class extends Error {
-  constructor(name) {
-    super(`Encountered unidirectional transform during encode: ${name}`);
+  constructor(name2) {
+    super(`Encountered unidirectional transform during encode: ${name2}`);
     this.name = "ZodEncodeError";
   }
 };
@@ -10392,8 +10392,8 @@ var Doc = class {
     const lines = content.split("\n").filter((x) => x);
     const minIndent = Math.min(...lines.map((x) => x.length - x.trimStart().length));
     const dedented = lines.map((x) => x.slice(minIndent)).map((x) => " ".repeat(this.indent * 2) + x);
-    for (const line of dedented) {
-      this.content.push(line);
+    for (const line2 of dedented) {
+      this.content.push(line2);
     }
   }
   compile() {
@@ -17690,7 +17690,7 @@ function fromJSONSchema(schema, params) {
   return convertSchema(normalized, ctx);
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-KSKYD7IO.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-T2TMOIKD.js
 function pathText(path) {
   if (path.length === 0) return "the value";
   return path.map((part, index) => typeof part === "number" ? `[${part}]` : index === 0 ? String(part) : `.${String(part)}`).join("");
@@ -17698,19 +17698,19 @@ function pathText(path) {
 function problemsOf(error3) {
   return error3.issues.map((issue3) => `${pathText(issue3.path)}: ${issue3.message}`);
 }
-function validator(name, schema) {
+function validator(name2, schema) {
   let generated;
   const check2 = (value) => {
     const result = schema.safeParse(value);
     return result.success ? { ok: true, value: result.data } : { ok: false, problems: problemsOf(result.error) };
   };
   return {
-    name,
+    name: name2,
     check: check2,
     parse(value) {
       const checked = check2(value);
       if (checked.ok) return checked.value;
-      throw new Error(`${name}: the value breaks the schema:
+      throw new Error(`${name2}: the value breaks the schema:
 - ${checked.problems.join("\n- ")}`);
     },
     jsonSchema() {
@@ -17720,7 +17720,7 @@ function validator(name, schema) {
   };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-H53A66GD.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-BXFQPFVH.js
 var BUS_EVENTS = ["changed", "status", "account"];
 var BUS_STATES = ["ready", "needs_sign_in", "error"];
 var REASON_MAX = 160;
@@ -17728,14 +17728,14 @@ var PLUGIN_NAME2 = /^[a-z0-9]{1,31}$/;
 function isPluginName(value) {
   return typeof value === "string" && PLUGIN_NAME2.test(value);
 }
-function assertPluginName(name) {
-  if (isPluginName(name)) return;
-  const shown = typeof name === "string" ? `"${name}"` : typeof name;
+function assertPluginName(name2) {
+  if (isPluginName(name2)) return;
+  const shown = typeof name2 === "string" ? `"${name2}"` : typeof name2;
   throw new Error(`bus: ${shown} is not a plugin name. Next step: use 1 to 31 lowercase letters or digits, with no hyphen (contract \xA73).`);
 }
 var CAPABILITY_SEGMENT = "[a-z][a-z0-9-]*";
-function capabilityPattern(name) {
-  return `^${name}\\.${CAPABILITY_SEGMENT}(?:\\.${CAPABILITY_SEGMENT})*$`;
+function capabilityPattern(name2) {
+  return `^${name2}\\.${CAPABILITY_SEGMENT}(?:\\.${CAPABILITY_SEGMENT})*$`;
 }
 function serialise(value) {
   try {
@@ -17750,10 +17750,10 @@ function holdsSecret(text8) {
 var ACCOUNT = ALIAS_PATTERN;
 var ONE_LINE_RE = /^[^\r\n]+$/;
 var ACCOUNT_EXPECTATION = "must be an account alias: lowercase letters and digits, starting with a letter (contract \xA75)";
-function validatorsFor(name) {
-  const capability = new RegExp(capabilityPattern(name));
+function validatorsFor(name2) {
+  const capability = new RegExp(capabilityPattern(name2));
   const changed = object({
-    capability: string2().refine((value) => capability.test(value), { error: `must be this plugin's capability id, ${name}.<capability>` }),
+    capability: string2().refine((value) => capability.test(value), { error: `must be this plugin's capability id, ${name2}.<capability>` }),
     account: string2().min(1).max(32).refine((value) => ACCOUNT.test(value), { error: ACCOUNT_EXPECTATION }),
     reason: string2().min(1, { error: "must not be empty" }).max(REASON_MAX, { error: `must be at most ${REASON_MAX} characters` }).refine((value) => ONE_LINE_RE.test(value), { error: `must be 1 to ${REASON_MAX} characters on one line` })
   }).strict();
@@ -17766,12 +17766,12 @@ function validatorsFor(name) {
   };
 }
 var cache = /* @__PURE__ */ new Map();
-function busValidators(name) {
-  assertPluginName(name);
-  const existing = cache.get(name);
+function busValidators(name2) {
+  assertPluginName(name2);
+  const existing = cache.get(name2);
   if (existing !== void 0) return existing;
-  const built = validatorsFor(name);
-  cache.set(name, built);
+  const built = validatorsFor(name2);
+  cache.set(name2, built);
   return built;
 }
 function schemaOf(validator2) {
@@ -17781,23 +17781,23 @@ function schemaOf(validator2) {
   }
   return schema;
 }
-function busEvents(name) {
-  const validators = busValidators(name);
+function busEvents(name2) {
+  const validators = busValidators(name2);
   return {
     changed: { schema: schemaOf(validators.changed) },
     status: { schema: schemaOf(validators.status) },
     account: { schema: schemaOf(validators.account) }
   };
 }
-function checkBusData(name, event, value) {
+function checkBusData(name2, event, value) {
   if (!BUS_EVENTS.includes(event)) {
     return { ok: false, problems: ["event: must be one of changed, status, account"] };
   }
-  const checked = busValidators(name)[event].check(value);
+  const checked = busValidators(name2)[event].check(value);
   return checked.ok ? { ok: true, value: checked.value } : checked;
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-ENCU6XYQ.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-5VUZDRRU.js
 import { createHash } from "node:crypto";
 var GRANT_TYP = "plugin-contract-act+jwt";
 var GRANT_ALG = "Ed25519";
@@ -17964,12 +17964,12 @@ function scopeText(value) {
   if (surrogate !== void 0) throw new GrantInputError(`a scope key or value ${surrogate}`);
   return value;
 }
-function canonicalScope(scope2) {
-  if (scope2 === void 0) return {};
-  if (!isPlainObject2(scope2)) throw new GrantInputError("a scope must be a plain object");
+function canonicalScope(scope3) {
+  if (scope3 === void 0) return {};
+  if (!isPlainObject2(scope3)) throw new GrantInputError("a scope must be a plain object");
   const out = {};
-  for (const key of Object.keys(scope2).sort()) {
-    const value = scope2[key];
+  for (const key of Object.keys(scope3).sort()) {
+    const value = scope3[key];
     const canonicalKey2 = scopeText(key);
     if (canonicalKey2 === "__proto__") throw new GrantInputError("a scope key is reserved");
     if (typeof value === "string") {
@@ -17988,7 +17988,7 @@ function canonicalScope(scope2) {
   return out;
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-73XR4RKK.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-DJBLJXSZ.js
 import { createPrivateKey, createPublicKey, sign } from "node:crypto";
 import { TextDecoder as TextDecoder2 } from "node:util";
 import { verify as verifySignature } from "node:crypto";
@@ -18223,9 +18223,9 @@ function readClaims(payload) {
   if (exp !== void 0) return claimsFailure(exp);
   const jti = jtiProblem(value["jti"]);
   if (jti !== void 0) return claimsFailure(jti);
-  let scope2;
+  let scope3;
   try {
-    scope2 = canonicalScope(value["scope"]);
+    scope3 = canonicalScope(value["scope"]);
   } catch (error3) {
     return claimsFailure(error3 instanceof Error ? error3.message : "the scope cannot be read");
   }
@@ -18237,7 +18237,7 @@ function readClaims(payload) {
       consumer: value["consumer"],
       capability: value["capability"],
       account: value["account"],
-      scope: scope2,
+      scope: scope3,
       act: value["act"],
       digest: value["digest"],
       manifest: value["manifest"],
@@ -18312,9 +18312,9 @@ function normalizeRequest(request) {
   if (account !== void 0) return requestInvalid(account);
   const manifest2 = hashProblem(record6["manifest"], "the expected manifest hash");
   if (manifest2 !== void 0) return requestInvalid(manifest2);
-  let scope2;
+  let scope3;
   try {
-    scope2 = canonicalScope(record6["scope"]);
+    scope3 = canonicalScope(record6["scope"]);
   } catch (error3) {
     return requestInvalid(error3 instanceof Error ? error3.message : "the expected scope cannot be read");
   }
@@ -18344,7 +18344,7 @@ function normalizeRequest(request) {
       consumer: record6["consumer"],
       capability: record6["capability"],
       account: record6["account"],
-      scope: scope2,
+      scope: scope3,
       manifest: record6["manifest"],
       now,
       store,
@@ -18411,7 +18411,7 @@ async function verifyGrant(request) {
   return { ok: true, kid, claims: verified };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-4S6VIIDY.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-AFOVGCRD.js
 import { createHash as createHash2 } from "node:crypto";
 import { isIPv4, isIPv6 } from "node:net";
 import { randomUUID } from "node:crypto";
@@ -18772,8 +18772,8 @@ var EVENT_TYPE_PATTERN = /^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+@[1-9][0-9]*$/;
 var NAMESPACE_PATTERN = /^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)*$/;
 var POINTER_PATTERN = /^(\/([^~/]|~[01])*)+$/;
 var ALIAS_NAME_PATTERN = /^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+$/;
-function eventType(name, version4) {
-  const formatted = `${name}@${version4}`;
+function eventType(name2, version4) {
+  const formatted = `${name2}@${version4}`;
   if (!isEventType(formatted)) throw new TypeError(`telemetry: "${formatted}" is not an event type of the form <name>@<version>`);
   return formatted;
 }
@@ -18801,12 +18801,12 @@ function catalogueEvents(catalogue) {
 function catalogueEvent(catalogue, typeOrName, version4) {
   const targetType = typeOrName.includes("@") ? typeOrName : `${typeOrName}@${version4 ?? 1}`;
   if (!isEventType(targetType)) return void 0;
-  const { name, version: targetVersion } = parseEventType(targetType);
+  const { name: name2, version: targetVersion } = parseEventType(targetType);
   const events2 = catalogueEvents(catalogue);
   const direct = events2.find((entry) => entry.type === targetType);
   if (direct !== void 0) return direct;
   return events2.find((entry) => {
-    if (!entry.aliases?.includes(name)) return false;
+    if (!entry.aliases?.includes(name2)) return false;
     return parseEventType(entry.type).version === targetVersion;
   });
 }
@@ -19562,10 +19562,10 @@ function createEventLog(options) {
       const lines = text22.split("\n");
       if (lines.at(-1) === "") lines.pop();
       const events2 = [];
-      for (const line of lines) {
-        if (line === "") continue;
+      for (const line2 of lines) {
+        if (line2 === "") continue;
         try {
-          const value = JSON.parse(line);
+          const value = JSON.parse(line2);
           const checked = validateEvent(value, catalogue);
           if (checked.ok) events2.push(checked.value);
         } catch {
@@ -19616,9 +19616,9 @@ function createEventLog(options) {
     };
     const checked = validateEvent(candidate, catalogue);
     if (!checked.ok) return void 0;
-    const line = `${JSON.stringify(checked.value)}
+    const line2 = `${JSON.stringify(checked.value)}
 `;
-    return { line, bytes: Buffer.byteLength(line, "utf8") };
+    return { line: line2, bytes: Buffer.byteLength(line2, "utf8") };
   }
   function writeAtomic(lines) {
     const tmpPath = `${path}.tmp.${process.pid}.${randomUUID2()}`;
@@ -19653,7 +19653,7 @@ function createEventLog(options) {
       return false;
     }
   }
-  function appendLineDirect(line) {
+  function appendLineDirect(line2) {
     const created = !existsSync(path);
     const fd = openSync(path, "a", 384);
     try {
@@ -19661,7 +19661,7 @@ function createEventLog(options) {
         fchmodSync(fd, 384);
       } catch {
       }
-      const bytes = Buffer.from(line, "utf8");
+      const bytes = Buffer.from(line2, "utf8");
       let offset = 0;
       while (offset < bytes.length) offset += writeSync(fd, bytes, offset, bytes.length - offset);
       fsyncSync(fd);
@@ -19671,15 +19671,15 @@ function createEventLog(options) {
     if (created) syncDirectory(dirname(path));
     return true;
   }
-  function writeBounded(event, line) {
+  function writeBounded(event, line2) {
     try {
       mkdirSync(dirname(path), { recursive: true, mode: 448 });
       repairTornTail(path);
       const maxBytes = resolveMaxBytes();
-      const lineBytes = Buffer.byteLength(line, "utf8");
+      const lineBytes = Buffer.byteLength(line2, "utf8");
       const currentSize = existsSync(path) ? statSync(path).size : 0;
       if (currentSize + lineBytes <= maxBytes) {
-        return appendLineDirect(line);
+        return appendLineDirect(line2);
       }
       const existing = readAll();
       const entries = [];
@@ -19739,7 +19739,7 @@ function createEventLog(options) {
           outLines.push(item2.line);
         }
       }
-      if (keepNew) outLines.push(line);
+      if (keepNew) outLines.push(line2);
       if (marker !== void 0) {
         const currentTotal = outLines.reduce((sum, item2) => sum + Buffer.byteLength(item2, "utf8"), 0);
         if (currentTotal + marker.bytes <= maxBytes || newIsProtected) {
@@ -19771,14 +19771,14 @@ function createEventLog(options) {
         return { ok: false, reason: "invalid", problems: ["the event could not be read"] };
       }
       if (!checked.ok) return { ok: false, reason: "invalid", problems: checked.problems };
-      let line;
+      let line2;
       try {
-        line = `${JSON.stringify(checked.value)}
+        line2 = `${JSON.stringify(checked.value)}
 `;
       } catch {
         return { ok: false, reason: "invalid", problems: ["the event is not JSON"] };
       }
-      if (!writeBounded(checked.value, line)) return { ok: false, reason: "unavailable" };
+      if (!writeBounded(checked.value, line2)) return { ok: false, reason: "unavailable" };
       if (checked.value.type === "audit.record@1") {
         loadChains();
         const row = checked.value.data;
@@ -19810,14 +19810,14 @@ function createEventLog(options) {
       } catch (error3) {
         return { ok: false, reason: "invalid", problems: [error3 instanceof Error ? error3.message : String(error3)] };
       }
-      let line;
+      let line2;
       try {
-        line = `${JSON.stringify(event)}
+        line2 = `${JSON.stringify(event)}
 `;
       } catch {
         return { ok: false, reason: "invalid", problems: ["the audit event is not JSON"] };
       }
-      if (!writeBounded(event, line)) return { ok: false, reason: "unavailable" };
+      if (!writeBounded(event, line2)) return { ok: false, reason: "unavailable" };
       chains.set(sealed.chain, { seq: sealed.seq, hash: sealed.hash });
       return { ok: true, id: event.id, record: sealed };
     },
@@ -19826,63 +19826,10 @@ function createEventLog(options) {
 }
 var SUBJECT_SET = new Set(SUBJECT_KINDS);
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-6BDC3J3X.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-GHTB75QG.js
 import { hostname as hostname3, userInfo } from "node:os";
 import { homedir as homedir2 } from "node:os";
 import { join } from "node:path";
-var HTML_ESCAPES = {
-  "&": "&amp;",
-  "<": "&lt;",
-  ">": "&gt;",
-  '"': "&quot;",
-  "'": "&#39;"
-};
-function escapeHtml(text8) {
-  return text8.replace(/[&<>"']/g, (character) => HTML_ESCAPES[character] ?? character);
-}
-function markHtml(mark, brand, ground) {
-  return `<span class="mark mark-${ground}" role="img" alt="${escapeHtml(brand.name)}" aria-label="${escapeHtml(brand.name)}">${mark}</span>`;
-}
-var STYLE = `:root{color-scheme:light dark;--ground:#f4f1ec;--ink:#211d1d;--quiet:#6f6862;--line:#d4d0cb}
-@media (prefers-color-scheme:dark){:root{--ground:#121110;--ink:#f4f1ec;--quiet:#b7b0a8;--line:#3a3632}}
-*{box-sizing:border-box}
-body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:var(--ground);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{width:100%;max-width:28rem;padding:36px 32px;border:1px solid var(--line)}
-.brand{min-height:44px;margin-bottom:26px}
-.mark{display:none}
-.mark-light{display:block}
-.mark svg,.mark img{display:block;width:190px;height:auto}
-@media (prefers-color-scheme:dark){.mark-light{display:none}.mark-dark{display:block}}
-h1{margin:0 0 10px;font-size:28px;font-weight:400;line-height:1.2;letter-spacing:-.01em}
-p{margin:0;max-width:38ch;color:var(--quiet);white-space:pre-line}
-@media (max-width:480px){body{padding:16px;place-items:start center}main{padding:28px 8px;border:0}h1{font-size:24px}}`;
-function signInPage(input) {
-  const brand = input.brand;
-  const title = escapeHtml(input.title);
-  const brandBlock = brand === void 0 ? "" : `<div class="brand">
-${markHtml(brand.markLight, brand, "light")}
-${markHtml(brand.markDark, brand, "dark")}
-</div>
-`;
-  return `<!doctype html>
-<html lang="en-GB">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="referrer" content="no-referrer">
-<meta name="color-scheme" content="light dark">
-<title>${title}</title>
-<style>${STYLE}</style>
-</head>
-<body>
-<main>
-${brandBlock}<h1>${title}</h1>
-<p>${escapeHtml(input.body)}</p>
-</main>
-</body>
-</html>
-`;
-}
 var plain2 = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
 function localIdentity(identity = {}) {
   const user = identity.user ?? safeUser();
@@ -20003,11 +19950,11 @@ async function registerAccounts(context, request) {
     await context.mcp.transform((raw) => {
       const editor = raw;
       for (const account of accounts) {
-        const name = accountName(plan.value.plugin, account.alias);
+        const name2 = accountName(plan.value.plugin, account.alias);
         try {
-          editor.set(name, request.server(account, name));
+          editor.set(name2, request.server(account, name2));
         } catch (error3) {
-          problems.push(`accounts.${account.alias}: the MCP server ${name} could not be registered: ${message(error3)}`);
+          problems.push(`accounts.${account.alias}: the MCP server ${name2} could not be registered: ${message(error3)}`);
         }
       }
     });
@@ -20171,9 +20118,9 @@ var STATUS_SCHEMA = {
   required: ["name", "version", "host", "state", "accounts", "unguardedAgents", "nextStep"],
   additionalProperties: false
 };
-function defaultEventLogPath(name) {
+function defaultEventLogPath(name2) {
   const data = process.env["XDG_DATA_HOME"] || join(homedir2(), ".local", "share");
-  return join(data, "opencode", "plugin-data", name, "events.jsonl");
+  return join(data, "opencode", "plugin-data", name2, "events.jsonl");
 }
 var SAFE_TEXT_MAX = 128;
 function safeText(value, fallback2) {
@@ -20247,7 +20194,7 @@ function createAccountTelemetry(manifest2, wiring) {
   };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-S7KLDZD3.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-P6ALZEKV.js
 var plain3 = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
 function shortfallOf(value) {
   if (!plain3(value)) return void 0;
@@ -20259,7 +20206,7 @@ function shortfallOf(value) {
   return { what: redactReason(what), fix, ...signIn === void 0 ? {} : { signIn } };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-HVKNNERV.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-HEBUU5BO.js
 import { createHash as createHash3 } from "node:crypto";
 var MAX_CURSOR_LENGTH = 1024;
 var CURSOR_VERSION = 2;
@@ -20275,12 +20222,12 @@ function parse3(cursor) {
     return void 0;
   }
 }
-function canonicalScope2(scope2) {
-  if (scope2 === void 0) return {};
-  if (!plainObject(scope2)) throw new Error("cursor: a scope must be an object");
+function canonicalScope2(scope3) {
+  if (scope3 === void 0) return {};
+  if (!plainObject(scope3)) throw new Error("cursor: a scope must be an object");
   const out = {};
-  for (const key of Object.keys(scope2).sort()) {
-    const value = scope2[key];
+  for (const key of Object.keys(scope3).sort()) {
+    const value = scope3[key];
     if (typeof value === "string") out[key] = value;
     else if (Array.isArray(value) && value.every((item2) => typeof item2 === "string")) out[key] = [...new Set(value)].sort();
     else throw new Error(`cursor: the scope key "${key}" must be a string or a list of strings`);
@@ -20306,7 +20253,7 @@ function decodeBoundCursor(binding, cursor) {
   return { ok: true, state };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-WQZBRNDP.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-7RYBK6XZ.js
 import { createHash as createHash4 } from "node:crypto";
 var URL_SCHEME_PATTERN = /^[a-z][a-z0-9+.-]{0,31}$/;
 var URL_SCHEMES_MAX = 8;
@@ -20845,10 +20792,10 @@ function sinceTime(since) {
   return Number.isFinite(time4) ? time4 : void 0;
 }
 var scopeValue = (value) => typeof value === "string" && value.length > 0 && value.length <= EVENT_LIMITS.scopeValue && !hasControl(value);
-function scopeProblems(scope2, keys) {
-  if (!plainObject2(scope2)) return [`"scope" must be an object of the source's scope keys`];
+function scopeProblems(scope3, keys) {
+  if (!plainObject2(scope3)) return [`"scope" must be an object of the source's scope keys`];
   const problems = [];
-  const entries = Object.entries(scope2);
+  const entries = Object.entries(scope3);
   if (entries.length > EVENT_LIMITS.scopeKeys) problems.push(`"scope" has more than ${EVENT_LIMITS.scopeKeys} keys`);
   for (const [key, value] of entries) {
     if (!keys.includes(key)) {
@@ -20867,7 +20814,7 @@ function parseEventsListInput(input, options = {}) {
   const thumbnails = options.thumbnails === true;
   const known = [...INPUT_KEYS, ...scoped ? ["scope"] : [], ...thumbnails ? ["thumbnails"] : []];
   const problems = Object.keys(value).filter((key) => !known.includes(key)).map((key) => `"${key}" is not an input of events_list`);
-  const { since, cursor, limit, account, source: source3, scope: scope2 } = value;
+  const { since, cursor, limit, account, source: source3, scope: scope3 } = value;
   let time4;
   if (since !== void 0) {
     time4 = typeof since === "string" ? sinceTime(since) : void 0;
@@ -20886,7 +20833,7 @@ function parseEventsListInput(input, options = {}) {
     problems.push(`"source" must be a source's name, a lowercase word such as gmail`);
   }
   if (value["thumbnails"] !== void 0 && value["thumbnails"] !== true) problems.push(`"thumbnails" must be true, or left out`);
-  if (scoped && scope2 !== void 0) problems.push(...scopeProblems(scope2, options.scopeKeys));
+  if (scoped && scope3 !== void 0) problems.push(...scopeProblems(scope3, options.scopeKeys));
   if (problems.length > 0) return { ok: false, problems };
   return {
     ok: true,
@@ -20896,7 +20843,7 @@ function parseEventsListInput(input, options = {}) {
       limit: limit ?? PAGE.default,
       ...account === void 0 ? {} : { account },
       ...source3 === void 0 ? {} : { source: source3 },
-      ...scoped && scope2 !== void 0 ? { scope: canonicalScope2(scope2) } : {},
+      ...scoped && scope3 !== void 0 ? { scope: canonicalScope2(scope3) } : {},
       ...thumbnails && value["thumbnails"] === true ? { thumbnails: true } : {}
     }
   };
@@ -20958,11 +20905,11 @@ function makeEvent(draft, options = {}) {
     const key = `${role}\0${id}`;
     if (!role || !id || seen.has(key) || actors.length >= EVENT_LIMITS.actors) continue;
     seen.add(key);
-    const name = actor.name ? cut(oneLine(actor.name), EVENT_LIMITS.actorName) : "";
+    const name2 = actor.name ? cut(oneLine(actor.name), EVENT_LIMITS.actorName) : "";
     actors.push({
       role,
       id,
-      ...name ? { name } : {},
+      ...name2 ? { name: name2 } : {},
       ...actor.kind === void 0 ? {} : { kind: actor.kind },
       // An empty list says nothing, and is left out so the actor hashes as if it had none.
       ...actor.identities === void 0 || actor.identities.length === 0 ? {} : { identities: [...actor.identities] },
@@ -21101,7 +21048,7 @@ function eventsListResult(identity, events2, cursor, more, extras = {}) {
   };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-DU6SVGCV.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-QQR5Z7PL.js
 var text2 = (max) => string2().max(max);
 var httpsUrl = string2().max(2048).refine((value) => {
   try {
@@ -21269,11 +21216,11 @@ var OUTPUTS = {
   record: validator("output.record", record2)
 };
 var OUTPUT_NAMES = Object.keys(OUTPUTS);
-function isOutputName(name) {
-  return typeof name === "string" && Object.hasOwn(OUTPUTS, name);
+function isOutputName(name2) {
+  return typeof name2 === "string" && Object.hasOwn(OUTPUTS, name2);
 }
-function isExtensionOutput(name) {
-  return typeof name === "string" && EXTENSION_NAME.test(name);
+function isExtensionOutput(name2) {
+  return typeof name2 === "string" && EXTENSION_NAME.test(name2);
 }
 function inlineOutputSchema(schema) {
   if (typeof schema !== "object" || schema === null || Array.isArray(schema)) return { problem: "must be a JSON Schema object" };
@@ -21292,7 +21239,7 @@ function inlineOutputSchema(schema) {
   };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-4RLINWTY.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-3WTNO4I6.js
 import { createHash as createHash5 } from "node:crypto";
 function canonicalJson3(value) {
   return write3(value, /* @__PURE__ */ new Set());
@@ -21623,9 +21570,9 @@ var errorItem = strictObject({
   meaning: string2().min(1).max(200).refine((value) => !/[\u0000-\u001f\u007f]/.test(value), { error: "must be one line of plain text" })
 }).describe("One error code the plugin declares beyond the contract's table.");
 var errorsField = record(string2(), errorItem).superRefine((codes2, context) => {
-  for (const name of Object.keys(codes2)) {
-    if (!ERROR_CODE.test(name) || name.length > 40) context.addIssue({ code: "custom", path: [name], message: "must be an upper-case code of at most 40 characters, such as SKILLS_INVALID" });
-    else if (ERROR_CODES.includes(name)) context.addIssue({ code: "custom", path: [name], message: "is in the contract's error table already, so the plugin does not declare it" });
+  for (const name2 of Object.keys(codes2)) {
+    if (!ERROR_CODE.test(name2) || name2.length > 40) context.addIssue({ code: "custom", path: [name2], message: "must be an upper-case code of at most 40 characters, such as SKILLS_INVALID" });
+    else if (ERROR_CODES.includes(name2)) context.addIssue({ code: "custom", path: [name2], message: "is in the contract's error table already, so the plugin does not declare it" });
   }
 }).describe("The plugin's own error codes, beyond the contract's table (\xA712). Absent: the plugin uses only the contract's.");
 function inlineProblems(schema) {
@@ -21652,21 +21599,21 @@ var methodsField = record(methodName, methodItem).superRefine((methods, context)
     });
   }
   const groups = /* @__PURE__ */ new Map();
-  for (const name of Object.keys(methods)) {
-    if (!name.startsWith("mcp:") || name === "mcp:*") continue;
-    const tool = name.slice("mcp:".length);
+  for (const name2 of Object.keys(methods)) {
+    if (!name2.startsWith("mcp:") || name2 === "mcp:*") continue;
+    const tool = name2.slice("mcp:".length);
     const effective = normalizedMCPTool(tool);
     const group = groups.get(effective);
-    if (group === void 0) groups.set(effective, [name]);
-    else group.push(name);
+    if (group === void 0) groups.set(effective, [name2]);
+    else group.push(name2);
   }
   for (const [effective, names] of groups) {
     if (names.length < 2) continue;
-    for (const name of names) {
+    for (const name2 of names) {
       context.addIssue({
         code: "custom",
-        path: [name],
-        message: `collides with ${names.filter((other) => other !== name).join(", ")}: OpenCode's tool action is ${effective} (punctuation becomes _, and Windows matches case-insensitively)`
+        path: [name2],
+        message: `collides with ${names.filter((other) => other !== name2).join(", ")}: OpenCode's tool action is ${effective} (punctuation becomes _, and Windows matches case-insensitively)`
       });
     }
   }
@@ -21722,7 +21669,7 @@ var top = looseObject({
   errors: errorsField.optional()
 });
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-AM6GIU3F.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-CSFD2ARU.js
 var ACCESS_LEVELS = ["all", "ask-changes", "read-only"];
 var DEFAULT_ACCESS = "all";
 function accessLevel(options = {}) {
@@ -21734,11 +21681,11 @@ function accessLevel(options = {}) {
 function isMcpMethod(method) {
   return method.startsWith("mcp:");
 }
-function methodAction(name, method) {
-  return `${name}.${method}`;
+function methodAction(name2, method) {
+  return `${name2}.${method}`;
 }
-function normalizeToolName(name) {
-  return name.replace(/[^a-zA-Z0-9_-]/g, "_");
+function normalizeToolName(name2) {
+  return name2.replace(/[^a-zA-Z0-9_-]/g, "_");
 }
 function toolAction(server, tool) {
   const namespace = server.replaceAll(".", "_");
@@ -21749,10 +21696,10 @@ function effectFor(method, level) {
   const base = method.class === "read" ? "allow" : level === "all" ? "allow" : level === "ask-changes" ? "ask" : "deny";
   return method.effect === "ask" && base === "allow" ? "ask" : base;
 }
-function serverOf(name, alias, aliases) {
+function serverOf(name2, alias, aliases) {
   if (!isAlias(alias)) return { ok: false, problems: [`"${alias}" is not an account alias: lowercase letters and digits, starting with a letter`] };
   if (!aliases.includes(alias)) return { ok: false, problems: [`the account alias "${alias}" is not one this plugin declares`] };
-  return { ok: true, value: alias === DEFAULT_ALIAS ? name : `${name}-${alias}` };
+  return { ok: true, value: alias === DEFAULT_ALIAS ? name2 : `${name2}-${alias}` };
 }
 function aliasesFrom(options = {}) {
   const raw = options["accounts"];
@@ -21761,7 +21708,7 @@ function aliasesFrom(options = {}) {
   return aliases.length === 0 ? [DEFAULT_ALIAS] : aliases;
 }
 function rulesFor(manifest2, level, aliases = [DEFAULT_ALIAS]) {
-  const name = manifest2.plugin.name;
+  const name2 = manifest2.plugin.name;
   const declared = aliases.length === 0 ? [DEFAULT_ALIAS] : aliases;
   const methods = Object.entries(manifest2.methods);
   const ordered = [...methods].sort(([left], [right]) => Number(!left.endsWith(":*")) - Number(!right.endsWith(":*")));
@@ -21776,13 +21723,13 @@ function rulesFor(manifest2, level, aliases = [DEFAULT_ALIAS]) {
     if (isMcpMethod(method)) {
       const tool = method.slice("mcp:".length);
       for (const alias of declared) {
-        const server = serverOf(name, alias, declared);
+        const server = serverOf(name2, alias, declared);
         if (!server.ok) throw new Error(`access: ${server.problems.join("; ")}`);
         push({ action: toolAction(server.value, tool), resource: "*", effect });
       }
       continue;
     }
-    push({ action: methodAction(name, method), resource: "*", effect });
+    push({ action: methodAction(name2, method), resource: "*", effect });
   }
   return rules;
 }
@@ -21959,8 +21906,8 @@ function resourcesFor(entry, account) {
   const operations = entry.item.operations ?? [];
   return operations.length === 0 ? [`${account}:*`] : operations.map((operation) => `${account}:${operation}`);
 }
-function callEffect(name, entry, account, rules) {
-  const action2 = methodAction(name, entry.name);
+function callEffect(name2, entry, account, rules) {
+  const action2 = methodAction(name2, entry.name);
   let effect = evaluate(rules, action2, "*");
   for (const resource of resourcesFor(entry, account)) {
     const found = evaluate(rules, action2, resource);
@@ -21969,14 +21916,14 @@ function callEffect(name, entry, account, rules) {
   }
   return effect;
 }
-async function gate(context, name, entry, call, account, options) {
+async function gate(context, name2, entry, call, account, options) {
   const cancelled2 = () => new RegisterError(refusal("UNAVAILABLE", "the call was cancelled while its permission ask was pending", "Retry the call."));
   const signal = call.signal;
   if (signal?.aborted) throw cancelled2();
   const pending = context.permission.assert({
     sessionID: call.sessionID,
     ...call.agent === void 0 ? {} : { agent: call.agent },
-    action: methodAction(name, entry.name),
+    action: methodAction(name2, entry.name),
     resources: resourcesFor(entry, account),
     // Save only this method's own action for this account. Never `*`, which would be a project-wide allow.
     ...options.save ? { save: [`${account}:*`] } : {},
@@ -22351,43 +22298,43 @@ function toolInputSchema(item2, handlerInput) {
 }
 function methodEntries(manifest2, handlers) {
   const entries = [];
-  for (const [name, item2] of Object.entries(manifest2.methods)) {
-    if (name.startsWith("mcp:")) {
-      if (Object.hasOwn(handlers, name)) {
-        refuse("OPTIONS_INVALID", `${manifest2.plugin.name} declares ${name} as a pass-through MCP method but gives it a handler`, "Leave pass-through MCP tools to the MCP server; register only the plugin's own methods.");
+  for (const [name2, item2] of Object.entries(manifest2.methods)) {
+    if (name2.startsWith("mcp:")) {
+      if (Object.hasOwn(handlers, name2)) {
+        refuse("OPTIONS_INVALID", `${manifest2.plugin.name} declares ${name2} as a pass-through MCP method but gives it a handler`, "Leave pass-through MCP tools to the MCP server; register only the plugin's own methods.");
       }
       continue;
     }
-    const handler2 = handlers[name];
+    const handler2 = handlers[name2];
     if (handler2 === void 0) {
-      refuse("UNAVAILABLE", `${manifest2.plugin.name}.${name} is declared but has no handler`, `Add the ${name} handler to register's handler table, or remove ${name} from the manifest's methods.`);
+      refuse("UNAVAILABLE", `${manifest2.plugin.name}.${name2} is declared but has no handler`, `Add the ${name2} handler to register's handler table, or remove ${name2} from the manifest's methods.`);
     }
-    const commit2 = item2.plans === true ? Object.entries(manifest2.methods).filter(([, held]) => held.commits === name).map(([held]) => held) : [];
+    const commit2 = item2.plans === true ? Object.entries(manifest2.methods).filter(([, held]) => held.commits === name2).map(([held]) => held) : [];
     if (item2.plans === true && commit2.length !== 1) {
-      refuse("OPTIONS_INVALID", `${manifest2.plugin.name}.${name} is a plan but ${commit2.length === 0 ? "no method commits it" : "more than one method commits it"}`, "Declare exactly one method with commits naming this plan.");
+      refuse("OPTIONS_INVALID", `${manifest2.plugin.name}.${name2} is a plan but ${commit2.length === 0 ? "no method commits it" : "more than one method commits it"}`, "Declare exactly one method with commits naming this plan.");
     }
-    entries.push({ name, item: item2, handler: handler2, ...shapes(manifest2.plugin.name, name, item2, handler2), ...commit2.length === 1 ? { commit: commit2[0] } : {} });
+    entries.push({ name: name2, item: item2, handler: handler2, ...shapes(manifest2.plugin.name, name2, item2, handler2), ...commit2.length === 1 ? { commit: commit2[0] } : {} });
   }
-  for (const name of Object.keys(handlers)) {
-    if (!Object.hasOwn(manifest2.methods, name)) {
-      refuse("UNAVAILABLE", `${manifest2.plugin.name} has a handler for ${name}, which the manifest does not declare`, `Declare ${name} in the manifest's methods, or remove its handler.`);
+  for (const name2 of Object.keys(handlers)) {
+    if (!Object.hasOwn(manifest2.methods, name2)) {
+      refuse("UNAVAILABLE", `${manifest2.plugin.name} has a handler for ${name2}, which the manifest does not declare`, `Declare ${name2} in the manifest's methods, or remove its handler.`);
     }
   }
   return entries;
 }
-function shapes(name, method, item2, handler2) {
+function shapes(name2, method, item2, handler2) {
   const inputProblems2 = item2.commits === void 0 ? inputSchemaProblems(handler2.input) : [];
   if (inputProblems2.length > 0) {
-    refuse("OPTIONS_INVALID", `${name}.${method}'s input schema is not usable: ${inputProblems2.join("; ")}`, "Give the handler a JSON Schema object for its input.");
+    refuse("OPTIONS_INVALID", `${name2}.${method}'s input schema is not usable: ${inputProblems2.join("; ")}`, "Give the handler a JSON Schema object for its input.");
   }
   const outputProblems = outputSchemaProblems(handler2.output);
   if (outputProblems.length > 0) {
-    refuse("OPTIONS_INVALID", `${name}.${method}'s output schema is not usable: ${outputProblems.join("; ")}`, "Give the handler a JSON Schema object for its answer.");
+    refuse("OPTIONS_INVALID", `${name2}.${method}'s output schema is not usable: ${outputProblems.join("; ")}`, "Give the handler a JSON Schema object for its answer.");
   }
   try {
     return { input: toolInputSchema(item2, handler2.input), output: item2.plans === true ? PLAN_OUTPUT : handler2.output };
   } catch (error3) {
-    refuse("OPTIONS_INVALID", `${name}.${method}: ${error3 instanceof Error ? error3.message : String(error3)}`, "Fix the handler's schema.");
+    refuse("OPTIONS_INVALID", `${name2}.${method}: ${error3 instanceof Error ? error3.message : String(error3)}`, "Fix the handler's schema.");
   }
 }
 var plain32 = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
@@ -22696,15 +22643,15 @@ function finiteNumber(value) {
 function nonNegFinite(value) {
   return typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : void 0;
 }
-function readHeader(container, name) {
+function readHeader(container, name2) {
   if (container === void 0 || container === null) return void 0;
   if (typeof container.get === "function") {
-    const val = container.get(name);
+    const val = container.get(name2);
     return nonEmpty2(val);
   }
   if (plain42(container)) {
     for (const [key, val] of Object.entries(container)) {
-      if (key.toLowerCase() === name.toLowerCase()) return nonEmpty2(val);
+      if (key.toLowerCase() === name2.toLowerCase()) return nonEmpty2(val);
     }
   }
   return void 0;
@@ -22884,19 +22831,19 @@ function subjectsOf(trace) {
   return Object.keys(out).length === 0 ? void 0 : out;
 }
 function createRegisterTelemetry(manifest2, wiring) {
-  const name = manifest2.plugin.name;
+  const name2 = manifest2.plugin.name;
   const version4 = safeText2(wiring?.version ?? "", "unknown");
   const deployment = wiring?.deployment !== void 0 && wiring.deployment.trim() !== "" ? safeText2(wiring.deployment, "") : void 0;
   const failClosed = wiring?.failClosed === "all" ? "all" : "acts";
   const source3 = {
-    component: name,
+    component: name2,
     version: version4,
     ...deployment === void 0 || deployment === "" ? {} : { deployment }
   };
   const defaultPriceVersion = version4 !== "unknown" ? version4 : "provider-reported";
   let log;
   try {
-    log = createEventLog({ path: wiring?.path ?? defaultEventLogPath(name) });
+    log = createEventLog({ path: wiring?.path ?? defaultEventLogPath(name2) });
   } catch {
     log = void 0;
   }
@@ -22906,7 +22853,7 @@ function createRegisterTelemetry(manifest2, wiring) {
       if (!mustWrite) return;
       if (log === void 0 || !log.checkWritable()) {
         throw new RegisterError(
-          refusal("UNAVAILABLE", `${name}.${entry.name} cannot run because the telemetry spool cannot be written`, "Make the plugin's telemetry spool writable, then try again.")
+          refusal("UNAVAILABLE", `${name2}.${entry.name} cannot run because the telemetry spool cannot be written`, "Make the plugin's telemetry spool writable, then try again.")
         );
       }
     },
@@ -22917,7 +22864,7 @@ function createRegisterTelemetry(manifest2, wiring) {
       if (log === void 0) {
         if (mustPersist) {
           throw new RegisterError(
-            refusal("UNAVAILABLE", `${name}.${call.entry.name} could not write its audit record`, "Make the plugin's telemetry spool writable, then try again.")
+            refusal("UNAVAILABLE", `${name2}.${call.entry.name} could not write its audit record`, "Make the plugin's telemetry spool writable, then try again.")
           );
         }
         return;
@@ -22965,7 +22912,7 @@ function createRegisterTelemetry(manifest2, wiring) {
         eventWriteOk = false;
       }
       if (!isRefusal && call.replayed !== true && call.entry.item.plans !== true) {
-        for (const line of extractCostLines(call.value, name, manifest2.plugin.vendor.id, defaultPriceVersion, call.trace)) {
+        for (const line2 of extractCostLines(call.value, name2, manifest2.plugin.vendor.id, defaultPriceVersion, call.trace)) {
           try {
             const costEvent = createEvent({
               type: "cost.line@2",
@@ -22974,7 +22921,7 @@ function createRegisterTelemetry(manifest2, wiring) {
               traceparent,
               ...tracestate === void 0 ? {} : { tracestate },
               time: now,
-              fields: line
+              fields: line2
             });
             const res = log.append(costEvent);
             if (!res.ok) eventWriteOk = false;
@@ -22992,12 +22939,12 @@ function createRegisterTelemetry(manifest2, wiring) {
           traceparent,
           ...tracestate === void 0 ? {} : { tracestate },
           record: {
-            chain: `plugin:${name}`,
+            chain: `plugin:${name2}`,
             at: now,
             actor: call.trace.actor ?? { kind: "agent", id: safeText2(call.trace.agent, "unknown") },
             on_behalf_of: call.trace.onBehalfOf ?? null,
-            action: `plugin.${name}.${call.entry.name}`,
-            resource: { type: "plugin_method", id: `${name}.${call.entry.name}:${safeText2(call.trace.account, "default")}` },
+            action: `plugin.${name2}.${call.entry.name}`,
+            resource: { type: "plugin_method", id: `${name2}.${call.entry.name}:${safeText2(call.trace.account, "default")}` },
             outcome: auditOutcome,
             reason: call.outcome === "ok" ? null : call.outcome,
             request_id: call.trace.requestId ?? null
@@ -23007,7 +22954,7 @@ function createRegisterTelemetry(manifest2, wiring) {
       }
       if (mustPersist && (!eventWriteOk || !auditWriteOk)) {
         throw new RegisterError(
-          refusal("UNAVAILABLE", `${name}.${call.entry.name} could not write its audit record`, "Make the plugin's telemetry spool writable, then try again.")
+          refusal("UNAVAILABLE", `${name2}.${call.entry.name} could not write its audit record`, "Make the plugin's telemetry spool writable, then try again.")
         );
       }
     }
@@ -23413,17 +23360,17 @@ async function installTools(context, environment, bus) {
     for (const tool of tools) editor.add(tool);
   });
 }
-function createBus(name, registration) {
-  assertPluginName(name);
+function createBus(name2, registration) {
+  assertPluginName(name2);
   return {
-    name,
+    name: name2,
     async emit(event, data) {
       if (!BUS_EVENTS.includes(event)) {
         return { ok: false, reason: "invalid", problems: ["event: must be one of changed, status, account"] };
       }
       const text8 = serialise(data);
       if (text8 !== void 0 && holdsSecret(text8)) return { ok: false, reason: "secret" };
-      const checked = checkBusData(name, event, data);
+      const checked = checkBusData(name2, event, data);
       if (!checked.ok) return { ok: false, reason: "invalid", problems: checked.problems };
       if (text8 === void 0) return { ok: false, reason: "invalid", problems: ["data: must be JSON"] };
       try {
@@ -23452,12 +23399,12 @@ async function withCleanup(cleanup, action2) {
 }
 var SPOOFED_WIRING_KEYS = ["payer", "actor", "on_behalf_of", "onBehalfOf", "principal"];
 var SPOOFED_TELEMETRY_KEYS = ["payer", "actor", "on_behalf_of", "onBehalfOf", "principal", "org", "plan", "app", "host"];
-function assertNoSpoofedPrincipal(name, wiring) {
+function assertNoSpoofedPrincipal(name2, wiring) {
   const rawWiring = wiring;
   for (const key of SPOOFED_WIRING_KEYS) {
     if (Object.hasOwn(rawWiring, key) && rawWiring[key] !== void 0) {
       throw new Error(
-        `OPTIONS_INVALID: ${name} cannot assert ${key} in register wiring; only the host asserts the principal. Next step: remove ${key} from register wiring.`
+        `OPTIONS_INVALID: ${name2} cannot assert ${key} in register wiring; only the host asserts the principal. Next step: remove ${key} from register wiring.`
       );
     }
   }
@@ -23466,16 +23413,16 @@ function assertNoSpoofedPrincipal(name, wiring) {
     for (const key of SPOOFED_TELEMETRY_KEYS) {
       if (Object.hasOwn(rawTelemetry, key) && rawTelemetry[key] !== void 0) {
         throw new Error(
-          `OPTIONS_INVALID: ${name} cannot assert telemetry.${key}; only the host asserts the principal. Next step: remove telemetry.${key} from register wiring.`
+          `OPTIONS_INVALID: ${name2} cannot assert telemetry.${key}; only the host asserts the principal. Next step: remove telemetry.${key} from register wiring.`
         );
       }
     }
   }
 }
 async function register(context, manifest2, handlers, wiring = {}) {
-  const name = manifest2.plugin.name;
-  assertPluginName(name);
-  assertNoSpoofedPrincipal(name, wiring);
+  const name2 = manifest2.plugin.name;
+  assertPluginName(name2);
+  assertNoSpoofedPrincipal(name2, wiring);
   const options = context.options ?? {};
   const accounts = accountsFor(manifest2, options);
   const access = await applyAccess(context, { manifest: manifest2, options });
@@ -23489,11 +23436,11 @@ async function register(context, manifest2, handlers, wiring = {}) {
     let bus;
     const writer = () => bus;
     const rpc = await installRpc(context, environment, access.level, wiring.grant, writer);
-    bus = createBus(name, rpc);
+    bus = createBus(name2, rpc);
     return withCleanup([() => rpc.dispose()], async () => {
       const tools = await installTools(context, environment, writer);
       return {
-        name,
+        name: name2,
         bus,
         async dispose() {
           await rpc.dispose().catch(() => void 0);
@@ -24289,12 +24236,12 @@ function merge2(a, b) {
   });
   return clone2(a, def);
 }
-function partial2(Class3, schema, mask, name = "partial") {
+function partial2(Class3, schema, mask, name2 = "partial") {
   const currDef = schema._zod.def;
   const checks = currDef.checks;
   const hasChecks = checks && checks.length > 0;
   if (hasChecks) {
-    throw new Error(`.${name}() cannot be used on object schemas containing refinements`);
+    throw new Error(`.${name2}() cannot be used on object schemas containing refinements`);
   }
   const selected = mask ? new Set(maskedKeys2(schema, mask)) : void 0;
   const newShape = {};
@@ -24631,7 +24578,7 @@ function newError2(Definition) {
   return new Definition();
 }
 // @__NO_SIDE_EFFECTS__
-function $constructor2(name, initializer5, proto, params) {
+function $constructor2(name2, initializer5, proto, params) {
   const zodProto = {};
   function Internals(def) {
     this.def = def;
@@ -24649,10 +24596,10 @@ function $constructor2(name, initializer5, proto, params) {
       } finally {
         _zodDesc2.value = void 0;
       }
-    } else if (inst._zod.traits.has(name)) {
+    } else if (inst._zod.traits.has(name2)) {
       return;
     }
-    inst._zod.traits.add(name);
+    inst._zod.traits.add(name2);
     initializer5(inst, def);
     if (initialized) {
       const own3 = Object.getPrototypeOf(inst);
@@ -24678,7 +24625,7 @@ function $constructor2(name, initializer5, proto, params) {
   const Parent = params?.Parent ?? Object;
   class Definition extends Parent {
   }
-  Object.defineProperty(Definition, "name", { value: name });
+  Object.defineProperty(Definition, "name", { value: name2 });
   function _(def) {
     const inst = params?.Parent ? newError2(Definition) : this;
     init(inst, def);
@@ -24699,10 +24646,10 @@ function $constructor2(name, initializer5, proto, params) {
     value: (inst) => {
       if (params?.Parent && inst instanceof params.Parent)
         return true;
-      return inst?._zod?.traits?.has(name);
+      return inst?._zod?.traits?.has(name2);
     }
   });
-  Object.defineProperty(_, "name", { value: name });
+  Object.defineProperty(_, "name", { value: name2 });
   return _;
 }
 var $ZodAsyncError2 = class extends Error {
@@ -24711,8 +24658,8 @@ var $ZodAsyncError2 = class extends Error {
   }
 };
 var $ZodEncodeError2 = class extends Error {
-  constructor(name) {
-    super(`Encountered unidirectional transform during encode: ${name}`);
+  constructor(name2) {
+    super(`Encountered unidirectional transform during encode: ${name2}`);
     this.name = "ZodEncodeError";
   }
 };
@@ -25393,8 +25340,8 @@ var Doc2 = class {
     const lines = content.split("\n").filter((x) => x);
     const minIndent = Math.min(...lines.map((x) => x.length - x.trimStart().length));
     const dedented = lines.map((x) => x.slice(minIndent)).map((x) => " ".repeat(this.indent * 2) + x);
-    for (const line of dedented) {
-      this.content.push(line);
+    for (const line2 of dedented) {
+      this.content.push(line2);
     }
   }
   compile() {
@@ -30249,1524 +30196,195 @@ function readSignIn(metadata) {
 // src/auth/oauth.ts
 import { createServer } from "node:http";
 
-// src/auth/pkce.ts
-import { createHash as createHash6, randomBytes as randomBytes3, timingSafeEqual } from "node:crypto";
-function createPkce() {
-  const verifier = randomBytes3(48).toString("base64url");
-  return { verifier, challenge: challengeOf(verifier) };
-}
-function challengeOf(verifier) {
-  return createHash6("sha256").update(verifier).digest("base64url");
-}
-function createState() {
-  return randomBytes3(32).toString("base64url");
-}
-function sameState(actual, expected) {
-  const left = Buffer.from(actual);
-  const right = Buffer.from(expected);
-  return left.length === right.length && timingSafeEqual(left, right);
-}
+// src/callback-page.ts
+import { readFileSync as readFileSync3 } from "node:fs";
 
-// src/disclosures.ts
-var WRITE_DISCLOSURE = "At Allowed, the agent can change or delete anything your Databricks identity can, after a plan it makes itself. For a hard limit, sign in with a read-only role.";
-
-// src/handlers/schemas.ts
-var AccountInput = string4().min(1).max(32).regex(/^[a-z][a-z0-9]{0,31}$/u, "an account alias: lower-case letters and digits, starting with a letter").optional();
-var WarehouseId = string4().min(1).max(64).regex(/^[A-Za-z0-9-]+$/, "a warehouse id");
-var FullName = string4().min(5).max(767);
-var ResultState = _enum2(["ok", "running", "planned", "refused", "failed", "cancelled"]);
-var ProviderErrorSchema = object2({
-  errorCode: string4().optional(),
-  sqlState: string4().optional(),
-  message: string4().optional(),
-  trust: literal2("untrusted")
-});
-var codes = CODES;
-var warningCodes = Object.keys(WARNINGS);
-var Warning = object2({ code: _enum2(warningCodes), message: string4() });
-var Base = {
-  state: ResultState,
-  error: _enum2(codes).optional(),
-  message: string4().optional(),
-  next: string4().optional(),
-  warnings: array2(Warning).optional(),
-  providerError: ProviderErrorSchema.optional(),
-  /** RATE_LIMITED: the seconds to wait before the same call. */
-  retryAfterSec: number4().min(0).optional()
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-2JKGYMX5.js
+var messages = {
+  review: ["Connect", "Review the requested access before continuing."],
+  waiting: ["Waiting for approval", "Finish the steps in the window you opened."],
+  received: ["Approval received", "Return to the app to check the connection."],
+  verifying: ["Checking the connection", "Checking the selected account and the access it granted."],
+  connected: ["Connected", "The selected account is ready."],
+  unavailable: ["Connection unavailable", "Check your workspace settings or ask an administrator for help."],
+  cancelled: ["Connection cancelled", "Return to the app to start again."],
+  expired: ["This request expired", "Return to the app to start a new request."],
+  failed: ["Connection failed", "Return to the app to review the account and try again."],
+  ready: ["Ready", "This plugin needs no separate sign-in."]
 };
-var Untrusted = { trust: literal2("untrusted") };
-var Enforcement = _enum2(["role-requested", "identity", "service-principal"]);
-var WarehouseState = _enum2(["STARTING", "RUNNING", "STOPPING", "STOPPED", "DELETING", "DELETED"]);
-var WarehouseType = _enum2(["serverless", "pro", "classic"]);
-var WarehouseSize = _enum2(["2X-Small", "X-Small", "Small", "Medium", "Large", "X-Large", "2X-Large", "3X-Large", "4X-Large"]);
-var Param = object2({
-  name: string4().regex(/^[A-Za-z_][A-Za-z0-9_]{0,127}$/),
-  /** `null` is SQL NULL: sent without `value`, which the Statement Execution API reads as NULL. */
-  value: union2([string4(), number4(), boolean4(), _null6()]),
-  type: string4().max(64).optional()
-});
-var Column = object2({ name: string4(), type: string4(), nullable: boolean4().optional(), comment: string4().optional(), mask: string4().optional() });
-var WarehouseUse = object2({ id: WarehouseId, name: string4().optional(), usdPerHour: number4().optional() });
-var Truncation = object2({ rows: boolean4().optional(), cells: boolean4().optional(), bytes: boolean4().optional() });
-var SqlText = string4().min(1).max(1024 * 1024);
-var Wait = number4().int().min(0).max(600);
-var PlanInput = strictObject2({
-  account: AccountInput,
-  sql: SqlText.optional(),
-  job: strictObject2({ jobId: number4().int(), params: record3(string4(), string4()).optional() }).optional(),
-  notebook: strictObject2({ path: string4().min(1).max(4096), params: record3(string4(), string4()).optional() }).optional(),
-  warehouse: union2([WarehouseId, strictObject2({ id: WarehouseId, edit: strictObject2({ size: WarehouseSize.optional(), autoStopMinutes: number4().int().min(0).max(10080).optional(), minClusters: number4().int().min(1).optional(), maxClusters: number4().int().min(1).optional(), statementTimeoutSeconds: number4().int().min(0).optional() }) })]).optional(),
-  params: array2(Param).optional(),
-  catalog: string4().max(255).optional(),
-  schema: string4().max(255).optional(),
-  reason: string4().max(2e3).optional()
-});
-var Inputs = {
-  status: strictObject2({ account: AccountInput }),
-  accounts_list: strictObject2({}),
-  catalog: strictObject2({
-    account: AccountInput,
-    catalog: string4().max(255).optional(),
-    schema: string4().max(255).optional(),
-    filter: string4().max(255).optional(),
-    limit: number4().int().min(1).max(1e3).optional(),
-    pageToken: string4().max(4096).optional()
-  }),
-  table: strictObject2({
-    account: AccountInput,
-    name: FullName,
-    sample: number4().int().min(1).max(20).optional(),
-    lineage: boolean4().optional(),
-    warehouse: WarehouseId.optional()
-  }),
-  warehouses: strictObject2({ account: AccountInput }),
-  explain: strictObject2({ account: AccountInput, sql: SqlText, params: array2(Param).optional(), extended: boolean4().optional(), warehouse: WarehouseId.optional(), catalog: string4().optional(), schema: string4().optional() }),
-  query: strictObject2({
-    account: AccountInput,
-    sql: SqlText,
-    params: array2(Param).optional(),
-    warehouse: WarehouseId.optional(),
-    catalog: string4().max(255).optional(),
-    schema: string4().max(255).optional(),
-    maxRows: number4().int().min(1).max(500).optional(),
-    wait: Wait.optional()
-  }),
-  statement: strictObject2({ account: AccountInput, statementId: string4().min(1).max(128), chunk: number4().int().min(0).optional(), wait: Wait.optional() }),
-  history: strictObject2({ account: AccountInput, since: string4().max(40).optional(), status: _enum2(["QUEUED", "RUNNING", "FINISHED", "FAILED", "CANCELED"]).optional(), limit: number4().int().min(1).max(100).optional() }),
-  profile: strictObject2({
-    account: AccountInput,
-    table: FullName.optional(),
-    sql: SqlText.optional(),
-    columns: array2(string4().max(255)).min(1).max(50),
-    samplePercent: number4().min(0.01).max(100).optional(),
-    warehouse: WarehouseId.optional()
-  }),
-  jobs: strictObject2({ account: AccountInput, jobId: number4().int().optional(), runId: number4().int().optional(), output: boolean4().optional(), limit: number4().int().min(1).max(100).optional(), pageToken: string4().max(4096).optional() }),
-  workspace: strictObject2({ account: AccountInput, path: string4().min(1).max(4096), export: boolean4().optional() }),
-  plan_write: PlanInput,
-  plan_delete: PlanInput,
-  plan_share: PlanInput,
-  plan_export: PlanInput,
-  plan_run: PlanInput,
-  plan_admin: PlanInput,
-  events_list: strictObject2({
-    account: AccountInput,
-    /** The contract makes `source` optional and accepts a date-only `since`; the handler defaults to queries. */
-    source: string4().max(64).optional(),
-    cursor: string4().max(65536).optional(),
-    since: string4().optional(),
-    limit: number4().int().min(1).max(500).optional(),
-    scope: record3(string4(), array2(string4())).optional()
-  }),
-  saved_read: strictObject2({
-    account: AccountInput,
-    query: string4().min(1).max(200).optional(),
-    sha: string4().regex(/^[0-9a-f]{64}$/).optional(),
-    scope: record3(string4(), array2(string4())).optional()
-  }),
-  save: strictObject2({
-    account: AccountInput,
-    sql: SqlText,
-    params: array2(Param).optional(),
-    format: _enum2(["csv", "jsonl", "parquet", "arrow"]).optional(),
-    path: string4().max(4096).optional(),
-    overwrite: boolean4().optional(),
-    warehouse: WarehouseId.optional(),
-    catalog: string4().max(255).optional(),
-    schema: string4().max(255).optional()
-  }),
-  write: strictObject2({ planId: string4().min(1).max(128) }),
-  delete: strictObject2({ planId: string4().min(1).max(128) }),
-  share: strictObject2({ planId: string4().min(1).max(128) }),
-  export: strictObject2({ planId: string4().min(1).max(128) }),
-  run: strictObject2({ planId: string4().min(1).max(128) }),
-  admin: strictObject2({ planId: string4().min(1).max(128) }),
-  cancel: strictObject2({ account: AccountInput, statementId: string4().max(128).optional(), runId: number4().int().optional() }),
-  stop: strictObject2({ account: AccountInput, warehouse: WarehouseId }),
-  start: strictObject2({ account: AccountInput, warehouse: WarehouseId, wait: Wait.optional() }),
-  probe: strictObject2({ account: AccountInput, source: string4().max(64).optional() }),
-  saved_list: strictObject2({ account: AccountInput, source: string4().max(64).optional() })
-};
-var PlanOutput = object2({
-  ...Base,
-  method: string4().optional(),
-  output: unknown2().optional(),
-  changes: array2(string4()).optional(),
-  cost: unknown2().optional(),
-  trust: literal2("untrusted"),
-  plan: unknown2().optional()
-});
-var Outputs = {
-  // `status` and `saved_list` use the contract's closed STATUS_SCHEMA and LIST_OPTIONS_SCHEMA in handlers/index.ts;
-  // these entries only complete the method table.
-  status: unknown2(),
-  accounts_list: strictObject2({
-    accounts: array2(
-      strictObject2({
-        account: string4().min(1),
-        integration: string4().min(1),
-        mode: _enum2(["interactive", "pat", "m2m", "cli"]),
-        host: string4().min(1).optional(),
-        credentialID: string4().min(1).optional(),
-        label: string4().min(1).optional(),
-        active: boolean4()
-      })
-    ),
-    ...Untrusted
-  }),
-  catalog: object2({
-    ...Base,
-    ...Untrusted,
-    level: _enum2(["catalogs", "schemas", "objects"]),
-    items: array2(object2({ name: string4(), kind: string4(), comment: string4().optional(), owner: string4().optional(), format: string4().optional(), updatedAt: string4().optional() })),
-    nextPageToken: string4().optional()
-  }),
-  table: object2({
-    ...Base,
-    ...Untrusted,
-    name: string4(),
-    tableType: string4().optional(),
-    format: string4().optional(),
-    comment: string4().optional(),
-    owner: string4().optional(),
-    columns: array2(Column),
-    partitionColumns: array2(string4()).optional(),
-    rowFilter: string4().optional(),
-    viewDefinition: string4().optional(),
-    viewDependencies: array2(object2({ kind: string4(), name: string4() })).optional(),
-    updatedAt: string4().optional(),
-    sample: object2({ columns: array2(string4()), rows: array2(array2(unknown2())) }).optional(),
-    lineage: array2(object2({ source: string4(), target: string4(), at: string4().optional() })).optional(),
-    warehouse: WarehouseUse.optional()
-  }),
-  warehouses: object2({
-    ...Base,
-    ...Untrusted,
-    items: array2(object2({
-      id: WarehouseId,
-      name: string4(),
-      type: WarehouseType,
-      size: string4(),
-      state: WarehouseState,
-      autoStopMinutes: number4(),
-      minClusters: number4(),
-      maxClusters: number4(),
-      statementTimeoutSeconds: number4().optional(),
-      dbuPerHour: number4(),
-      usdPerHour: number4(),
-      mayStart: boolean4(),
-      whyNot: string4().optional()
-    }))
-  }),
-  explain: object2({ ...Base, ...Untrusted, sent: string4().optional(), operators: array2(string4()).optional(), tables: array2(string4()).optional(), warehouse: WarehouseUse.optional() }),
-  query: object2({
-    ...Base,
-    ...Untrusted,
-    enforcement: Enforcement.optional(),
-    columns: array2(object2({ name: string4(), type: string4() })).optional(),
-    rows: array2(array2(unknown2())).optional(),
-    returned: number4().optional(),
-    totalRows: number4().optional(),
-    truncated: Truncation.optional(),
-    statementId: string4().optional(),
-    warehouse: WarehouseUse.optional(),
-    durationMs: number4().optional()
-  }),
-  statement: object2({ ...Base, ...Untrusted, statementId: string4(), status: _enum2(["PENDING", "RUNNING", "SUCCEEDED", "FAILED", "CANCELED", "CLOSED"]).optional(), columns: array2(object2({ name: string4(), type: string4() })).optional(), rows: array2(array2(unknown2())).optional(), chunk: number4().optional(), nextChunk: number4().optional() }),
-  history: object2({ ...Base, ...Untrusted, items: array2(object2({ id: string4(), status: string4(), statementType: string4().optional(), warehouse: string4().optional(), durationMs: number4().optional(), rows: number4().optional(), readBytes: number4().optional(), tags: record3(string4(), string4()).optional(), sql: string4().optional() })) }),
-  profile: object2({ ...Base, ...Untrusted, rows: number4().optional(), columns: array2(object2({ name: string4(), nulls: number4().optional(), distinct: number4().optional(), min: unknown2().optional(), max: unknown2().optional(), percentiles: array2(unknown2()).optional(), top: array2(object2({ value: unknown2(), count: number4() })).optional() })).optional(), statementId: string4().optional(), warehouse: WarehouseUse.optional() }),
-  jobs: object2({ ...Base, ...Untrusted, jobs: array2(object2({ id: number4(), name: string4(), creator: string4().optional(), schedule: string4().optional(), lastRunState: string4().optional() })).optional(), runs: array2(object2({ id: number4(), state: string4(), startedAt: string4().optional(), durationMs: number4().optional() })).optional(), run: object2({ id: number4(), tasks: array2(object2({ key: string4(), state: string4(), durationMs: number4().optional(), error: string4().optional() })), output: string4().optional() }).optional(), nextPageToken: string4().optional() }),
-  workspace: object2({ ...Base, ...Untrusted, items: array2(object2({ path: string4(), kind: string4(), size: number4().optional(), modifiedAt: string4().optional() })).optional(), source: string4().optional(), cut: boolean4().optional() }),
-  plan_write: PlanOutput,
-  plan_delete: PlanOutput,
-  plan_share: PlanOutput,
-  plan_export: PlanOutput,
-  plan_run: PlanOutput,
-  plan_admin: PlanOutput,
-  /** The source contract's events page, as the RPC method answers it (review of #8: the widened output). */
-  events_list: object2({
-    ...Base,
-    ...Untrusted,
-    source: _enum2(["queries", "runs"]).optional(),
-    account: string4().optional(),
-    owner: object2({ id: string4(), label: string4() }).optional(),
-    events: array2(unknown2()),
-    cursor: string4().optional(),
-    more: boolean4().optional(),
-    scope: record3(string4(), union2([string4(), array2(string4())])).optional(),
-    gap: object2({ reason: _enum2(["window-truncated", "expired"]), since: string4() }).optional(),
-    failed: array2(unknown2()).optional(),
-    refused: array2(unknown2()).optional(),
-    plugin: string4().optional()
-  }),
-  saved_read: object2({
-    data: object2({ columns: array2(object2({ key: string4(), label: string4() })).max(8), rows: array2(record3(string4(), union2([string4(), number4(), boolean4(), _null6()]))).max(100) }),
-    asOf: string4(),
-    cost: object2({ units: array2(object2({ per: string4(), count: number4() })) }).optional(),
-    trust: literal2("untrusted")
-  }),
-  save: object2({ ...Base, ...Untrusted, path: string4().optional(), format: _enum2(["csv", "jsonl", "parquet", "arrow"]).optional(), rows: number4().optional(), bytes: number4().optional(), sha256: string4().optional(), statementId: string4().optional(), warehouse: WarehouseUse.optional(), charts: object2({ path: string4(), format: string4(), rows: number4(), fitsCharts: boolean4() }).optional() }),
-  write: object2({ ...Base, ...Untrusted, output: unknown2().optional(), statementId: string4().optional(), rowsAffected: number4().optional(), durationMs: number4().optional(), warehouse: WarehouseUse.optional() }),
-  delete: object2({ ...Base, ...Untrusted, output: unknown2().optional(), statementId: string4().optional(), rowsAffected: number4().optional(), durationMs: number4().optional(), warehouse: WarehouseUse.optional() }),
-  share: object2({ ...Base, ...Untrusted, output: unknown2().optional(), statementId: string4().optional(), rowsAffected: number4().optional(), durationMs: number4().optional(), warehouse: WarehouseUse.optional() }),
-  export: object2({ ...Base, ...Untrusted, output: unknown2().optional(), statementId: string4().optional(), rowsAffected: number4().optional(), durationMs: number4().optional(), warehouse: WarehouseUse.optional() }),
-  run: object2({ ...Base, ...Untrusted, output: unknown2().optional(), statementId: string4().optional(), runId: number4().optional(), rowsAffected: number4().optional(), durationMs: number4().optional(), warehouse: WarehouseUse.optional() }),
-  admin: object2({ ...Base, ...Untrusted, output: unknown2().optional(), statementId: string4().optional(), rowsAffected: number4().optional(), durationMs: number4().optional(), warehouse: WarehouseUse.optional() }),
-  cancel: object2({ ...Base, ...Untrusted, cancelled: string4().optional() }),
-  stop: object2({ ...Base, ...Untrusted, warehouse: WarehouseId.optional(), stopped: boolean4().optional() }),
-  start: object2({ ...Base, ...Untrusted, warehouse: WarehouseId.optional(), status: string4().optional(), usdPerHour: number4().optional() }),
-  probe: object2({ account: string4(), owner: object2({ id: string4(), label: string4() }), scopes: array2(string4()).optional(), trust: literal2("untrusted") }),
-  saved_list: unknown2()
-};
-
-// src/auth/redirect.ts
-var LOOPBACK = /* @__PURE__ */ new Set(["localhost", "127.0.0.1", "[::1]", "::1"]);
-var MAX_REDIRECT = 256;
-function invalid2(what, next) {
-  throw new DatabricksError("AUTH_CLIENT_INVALID", `The sign-in's redirect URL is unusable: ${what}.`, next);
-}
-function isLoopbackHost(hostname4) {
-  return LOOPBACK.has(hostname4.toLowerCase());
-}
-function wellFormed(value) {
-  return /^[\x21-\x7e]+$/u.test(value);
-}
-function signInRedirect(input) {
-  const port = input.callbackPort;
-  if (!Number.isInteger(port) || port < 1 || port > 65535) {
-    invalid2("callbackPort is not a port from 1 to 65535", "Set the plugin's callbackPort to the local port the redirect reaches, or leave it at 8765.");
-  }
-  const configured = input.redirectUri?.trim();
-  if (!configured) {
-    return { uri: `http://localhost:${port}/callback`, port, paths: ["/callback"] };
-  }
-  if (!wellFormed(configured) || configured.length > MAX_REDIRECT) {
-    invalid2("it contains a space, a control character or an unencoded character, or is longer than 256 characters", "Set redirectUri to the exact relay address the host gives you.");
-  }
-  let url2;
-  try {
-    url2 = new URL(configured);
-  } catch {
-    invalid2("it is not an absolute URL", "Set redirectUri to the exact relay address the host gives you, such as https://id.example.com/connect/callback.");
-  }
-  if (url2.username || url2.password) invalid2("it carries a user name or password", "Use the relay address from the host, without credentials.");
-  if (url2.hash) invalid2("it has a fragment", "Use the relay address from the host, without a fragment.");
-  const loopback = isLoopbackHost(url2.hostname);
-  if (url2.protocol !== "https:" && !(url2.protocol === "http:" && loopback)) {
-    invalid2("it must use https, unless it points at localhost or 127.0.0.1", "Use the https relay address the host gives you, or a loopback redirect.");
-  }
-  if (loopback) {
-    if (url2.port !== String(port)) {
-      invalid2("a loopback redirect must name the callback port", "Set callbackPort to the port in redirectUri, or leave redirectUri unset for http://localhost:8765/callback.");
-    }
-    if (!url2.pathname || url2.pathname === "/") invalid2("a loopback redirect needs a callback path", "Use the path /callback, or leave redirectUri unset.");
-  }
-  return { uri: configured, port, paths: [url2.pathname || "/callback"] };
-}
-
-// src/auth/scopes.ts
-var BASE_SCOPES = ["sql", "unity-catalog", "query-history", "openid", "email", "profile", "offline_access"];
-var FEATURE_SCOPES = { jobs: "jobs", workspace: "workspace", files: "files" };
-function requestedScopes(features, choice) {
-  if (choice === "all-apis") return ["all-apis", "offline_access"];
-  const selected = Object.keys(FEATURE_SCOPES).filter((feature) => features.includes(feature));
-  return [...BASE_SCOPES, ...selected.map((feature) => FEATURE_SCOPES[feature])];
-}
-function featureOfScope(scope2) {
-  return Object.keys(FEATURE_SCOPES).find((feature) => FEATURE_SCOPES[feature] === scope2);
-}
-
-// src/auth/form.ts
-var CLIENT_ID2 = /^[A-Za-z0-9][A-Za-z0-9._-]{7,127}$/u;
-var CLIENT_PATTERN = "^\\s*$|[A-Za-z0-9][A-Za-z0-9._-]{7,127}$";
-var HOST_PATTERN = "^\\s*$|https://\\S+$";
-function integrationIdFor(alias) {
-  return accountName(DISPLAY_NAME.toLowerCase(), alias);
-}
-function signInForm(account, redirect) {
-  const fine = requestedScopes(account.features, "fine");
-  const all = requestedScopes(account.features, "all-apis");
-  const hosted = account.host !== void 0;
-  const cliented = account.clientId !== void 0;
-  return [
-    {
-      key: "host",
-      type: "string",
-      title: "Workspace URL",
-      description: "The URL of the Databricks workspace you work in, from the browser's address bar. It must start with https://.",
-      required: !hosted,
-      placeholder: "https://dbc-1234abcd-5678.cloud.databricks.com",
-      pattern: HOST_PATTERN,
-      ...hosted ? { default: account.host, hidden: true } : {}
-    },
-    {
-      key: "clientId",
-      type: "string",
-      title: "OAuth client ID",
-      description: `The public client ID of the app connection an account admin creates once (a public client, no secret). It is kept with the sign-in in OpenCode's credential store.`,
-      required: !cliented,
-      placeholder: "7f3e2a10-5c4b-4d8e-9a1f-2b6c8d0e4f12",
-      pattern: CLIENT_PATTERN,
-      ...cliented ? { default: account.clientId, hidden: true } : {}
-    },
-    {
-      key: "scopes",
-      type: "string",
-      title: "API scopes",
-      description: "Fine-grained is recommended: the app connection allows exactly these. Choose All APIs only for an app made in the account console with All APIs.",
-      required: true,
-      default: account.scopes,
-      options: [
-        { value: "fine", label: "Fine-grained (recommended)", description: `Requests: ${fine.join(" ")}` },
-        { value: "all-apis", label: "All APIs", description: `Requests: ${all.join(" ")}` }
-      ]
-    },
-    {
-      key: "role",
-      type: "string",
-      title: "Role to assume (optional)",
-      description: `The numeric ID of an RBAC role (group) to assume, from the account console under Identity and access \u2192 Groups. A role with only USE and SELECT is recommended; it is the only hard limit on what the agent can do. ${WRITE_DISCLOSURE}`,
-      required: false,
-      ...account.role !== void 0 ? { default: account.role } : {},
-      placeholder: "1234567890123456"
-    },
-    {
-      key: "redirectUri",
-      type: "string",
-      title: "OAuth redirect URI",
-      description: "Filled by a host that serves OpenCode to a browser on another machine: the public address Databricks sends the browser to. Blank: http://localhost:<callbackPort>/callback.",
-      required: false,
-      hidden: true,
-      pattern: "^\\s*$|https?://\\S+$",
-      ...redirect.redirectUri !== void 0 ? { default: redirect.redirectUri } : {}
-    },
-    {
-      key: "callbackPort",
-      type: "integer",
-      title: "OAuth callback port",
-      description: "The port on 127.0.0.1 where the sign-in's listener waits for the redirect.",
-      required: false,
-      hidden: true,
-      minimum: 1,
-      maximum: 65535,
-      default: redirect.callbackPort
-    }
-  ];
-}
-function text3(answer, key) {
-  const value = answer[key];
-  if (value === void 0 || value === null) return "";
-  if (typeof value !== "string") {
-    throw new DatabricksError("AUTH_CLIENT_INVALID", `The sign-in form's ${key} answer is not text.`, "Run /connect again and enter the workspace URL and the app connection's client ID.");
-  }
-  return value.trim();
-}
-function clientError(what, next) {
-  throw new DatabricksError("AUTH_CLIENT_INVALID", what, next);
-}
-function portOf(answer, fallback2) {
-  const raw = answer["callbackPort"];
-  if (raw === void 0 || raw === null || raw === "") return fallback2;
-  const port = typeof raw === "number" ? raw : typeof raw === "string" && /^\d+$/u.test(raw.trim()) ? Number(raw.trim()) : Number.NaN;
-  if (!Number.isInteger(port) || port < 1 || port > 65535) {
-    clientError("The sign-in form's callbackPort is not a port from 1 to 65535.", "Set the plugin's callbackPort to the local port the redirect reaches, or leave it at 8765.");
-  }
-  return port;
-}
-function readSignInAnswer(answer, account, redirect, allowCustomHost) {
-  const answeredHost = text3(answer, "host");
-  let host2;
-  if (account.host !== void 0) {
-    host2 = parseWorkspaceHost(account.host, allowCustomHost);
-    if (answeredHost) {
-      const other = parseWorkspaceHost(answeredHost, allowCustomHost);
-      if (other.host !== host2.host) {
-        throw new DatabricksError(
-          "HOST_INVALID",
-          `accounts.${account.alias}.host is ${host2.host}, and the form named another workspace.`,
-          `Sign in to ${host2.host}, or change accounts.${account.alias}.host first.`
-        );
-      }
-    }
-  } else {
-    if (!answeredHost) throw new DatabricksError("HOST_INVALID", "The sign-in needs the workspace URL.", "Enter the workspace URL from the browser's address bar.");
-    host2 = parseWorkspaceHost(answeredHost, allowCustomHost);
-  }
-  const clientId = account.clientId ?? text3(answer, "clientId");
-  if (!clientId) clientError("No OAuth client ID: the app connection's client ID is required.", "Ask your account admin for the client ID of the app connection they created for databricks-plugin, then sign in again.");
-  if (!CLIENT_ID2.test(clientId)) clientError("The sign-in's client ID is not an OAuth client ID.", "Copy the client ID from the app connection (it is a UUID) and sign in again.");
-  const rawScopes = text3(answer, "scopes");
-  const scopes = rawScopes === "" ? account.scopes : rawScopes === "fine" || rawScopes === "all-apis" ? rawScopes : clientError("The sign-in's scope choice is not fine or all-apis.", "Run /connect again and choose Fine-grained or All APIs.");
-  const role = text3(answer, "role") || account.role || "";
-  if (role && !ROLE_GROUP.test(role)) {
-    clientError(
-      "The sign-in's role is not a numeric group ID.",
-      "Enter the numeric ID of the role's backing group (account console \u2192 Identity and access \u2192 Groups), or leave the role blank and sign in as yourself."
-    );
-  }
-  if (account.role !== void 0 && role !== account.role) {
-    throw new DatabricksError(
-      "AUTH_REQUIRED",
-      `accounts.${account.alias}.role is ${account.role}, and the sign-in form chose ${role || "no role"}.`,
-      `Sign in with role ${account.role}, or change accounts.${account.alias}.role first.`
-    );
-  }
-  const redirectUri = text3(answer, "redirectUri") || redirect.redirectUri;
-  const resolved = signInRedirect({ ...redirectUri ? { redirectUri } : {}, callbackPort: portOf(answer, redirect.callbackPort) });
-  return { host: host2, clientId, scopes, ...role ? { roleGroupId: role } : {}, redirect: resolved };
-}
-
-// src/auth/token.ts
-var TIMEOUT_MS = 3e4;
-var secondsText = (ms) => `${ms >= 1e3 ? Math.round(ms / 1e3) : ms / 1e3} seconds`;
-var OAUTH_CODE = /^[a-z][a-z0-9_]{2,40}$/u;
-function isRecord(value) {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-function failure4(alias, status, json2, invalidScope) {
-  const raw = typeof json2["error"] === "string" ? json2["error"] : "";
-  const code = OAUTH_CODE.test(raw) ? raw : "";
-  const says = code ? ` Databricks answered ${code}.` : "";
-  const next = "Check the client ID and the app connection's redirect URLs and scopes; app changes can take 30 minutes.";
-  if (code === "invalid_scope") {
-    return invalidScope === "scope" ? new DatabricksError("AUTH_SCOPE_MISSING", `The OAuth token request asked for a scope the OAuth secret does not allow (HTTP ${status}).${says}`, "Generate a secret with the API scopes this plugin needs, or sign in interactively.") : new DatabricksError("AUTH_CLIENT_INVALID", `Databricks refused the app connection's scopes (HTTP ${status}).${says}`, "Choose the other scope set on the sign-in form (fine or all-apis), or ask the admin to allow the scope on the app connection.");
-  }
-  if (code === "invalid_client" || code === "unauthorized_client") {
-    return new DatabricksError("AUTH_CLIENT_INVALID", `Databricks refused the OAuth client (HTTP ${status}).${says}`, next);
-  }
-  if (code === "invalid_grant") {
-    return new DatabricksError("AUTH_REQUIRED", `The sign-in's grant is no longer valid (HTTP ${status}).${says}`, `Sign in again with /connect, or with opencode auth login ${integrationIdFor(alias)}.`);
-  }
-  return new DatabricksError("UNAVAILABLE", `The OAuth token endpoint failed (HTTP ${status}).${says}`, "Try again in a few seconds; if it persists, check the workspace URL and the app connection.");
-}
-async function requestToken(request) {
-  if (request.signal.aborted) throw new DatabricksError("CANCELLED", "The call was stopped.");
-  const timeoutMs = request.timeoutMs ?? TIMEOUT_MS;
-  const timeout = AbortSignal.timeout(timeoutMs);
-  const signal = AbortSignal.any([request.signal, timeout]);
-  const headers = { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" };
-  if (request.basic) headers["Authorization"] = `Basic ${Buffer.from(`${request.basic.user}:${request.basic.secret}`).toString("base64")}`;
-  let response;
-  try {
-    response = await request.fetch(request.endpoint, {
-      method: "POST",
-      headers: Object.fromEntries(stripTraceHeaders(headers).entries()),
-      body: new URLSearchParams(request.form).toString(),
-      redirect: "error",
-      signal
-    });
-  } catch (error3) {
-    if (request.signal.aborted) throw new DatabricksError("CANCELLED", "The call was stopped.");
-    if (timeout.aborted) throw new DatabricksError("UNAVAILABLE", `The OAuth token endpoint did not answer within ${secondsText(timeoutMs)}.`, "Try again; if it persists, check the network and the workspace URL.");
-    throw new DatabricksError("UNAVAILABLE", "The OAuth token endpoint could not be reached.", "Try again; if it persists, check the network and the workspace URL.");
-  }
-  let text8 = "";
-  try {
-    text8 = await response.text();
-  } catch {
-  }
-  let json2 = {};
-  if (text8.trim()) {
-    try {
-      const parsed = JSON.parse(text8);
-      if (isRecord(parsed)) json2 = parsed;
-    } catch {
-      if (response.ok) throw new DatabricksError("UNAVAILABLE", "The OAuth token endpoint answered something that is not JSON.", "Try again; if it persists, report it.");
-    }
-  }
-  if (!response.ok) throw failure4(request.alias, response.status, json2, request.invalidScope ?? "client");
-  const accessToken = typeof json2["access_token"] === "string" ? json2["access_token"] : "";
-  if (!accessToken) throw new DatabricksError("UNAVAILABLE", "The OAuth token endpoint returned no access token.", "Try again; if it persists, check the app connection.");
-  const refreshToken = typeof json2["refresh_token"] === "string" && json2["refresh_token"] ? json2["refresh_token"] : void 0;
-  const rawExpires = typeof json2["expires_in"] === "number" ? json2["expires_in"] : Number(json2["expires_in"]);
-  const expiresIn = Number.isFinite(rawExpires) && rawExpires > 0 ? Math.floor(rawExpires) : 3600;
-  const scope2 = typeof json2["scope"] === "string" ? json2["scope"] : void 0;
-  const scopes = scope2 ? scope2.split(/\s+/u).filter(Boolean) : void 0;
-  return { accessToken, expiresIn, ...refreshToken ? { refreshToken } : {}, ...scopes && scopes.length > 0 ? { scopes } : {} };
-}
-
-// src/auth/oauth.ts
-var DEFAULT_TIMEOUT_MS2 = 10 * 60 * 1e3;
-var OAUTH_METHOD_ID = "databricks";
-function authorizeUrl(input) {
-  const url2 = new URL(input.endpoint ?? `${input.host}/oidc/v1/authorize`);
-  url2.searchParams.set("client_id", input.clientId);
-  url2.searchParams.set("redirect_uri", input.redirectUri);
-  url2.searchParams.set("response_type", "code");
-  url2.searchParams.set("state", input.state);
-  url2.searchParams.set("code_challenge", input.pkce.challenge);
-  url2.searchParams.set("code_challenge_method", "S256");
-  url2.searchParams.set("scope", input.scopes.join(" "));
-  if (input.roleGroupId) url2.searchParams.set("assume_group", input.roleGroupId);
-  return url2.toString();
-}
-function respond(response, status, title, body) {
-  if (response.writableEnded) return;
-  response.writeHead(status, {
-    "Content-Type": "text/html; charset=utf-8",
-    "Cache-Control": "no-store",
-    Connection: "close",
-    "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'",
-    "X-Content-Type-Options": "nosniff",
-    "Referrer-Policy": "no-referrer"
-  });
-  response.end(signInPage({ title, body }));
-}
-function listen(server, port) {
-  return new Promise((resolve4, reject) => {
-    const failed = () => {
-      server.off("listening", ready);
-      reject(new DatabricksError("AUTH_CLIENT_INVALID", `The sign-in could not listen on 127.0.0.1:${port}; another program may be using callbackPort ${port}.`, "Free the port, or set the plugin's callbackPort to another local port."));
-    };
-    const ready = () => {
-      server.off("error", failed);
-      resolve4();
-    };
-    server.once("error", failed);
-    server.once("listening", ready);
-    server.listen(port, "127.0.0.1");
-  });
-}
-async function closeServer(server) {
-  if (!server.listening) return;
-  await new Promise((resolve4) => {
-    const timer = setTimeout(() => {
-      server.closeAllConnections?.();
-      resolve4();
-    }, 500);
-    timer.unref?.();
-    server.close(() => {
-      clearTimeout(timer);
-      resolve4();
-    });
-  });
-}
-function instructions(input) {
-  const relay = input.redirect.uri.startsWith("https://");
-  const hint = relay ? `If ${DISPLAY_NAME} shows redirect_uri_mismatch, the app connection does not list ${input.redirect.uri} exactly.` : `If ${DISPLAY_NAME} shows redirect_uri_mismatch, the app connection does not list ${input.redirect.uri} exactly, character for character.`;
-  return `Sign in to ${DISPLAY_NAME}${input.alias === "default" ? "" : ` (${input.alias})`} at ${input.host}. Databricks will ask you to approve exactly these scopes: ${input.scopes.join(", ")}. ${hint} Changes to an app connection can take 30 minutes.`;
-}
-async function authorizeDatabricks(input) {
-  const pkce = createPkce();
-  const state = createState();
-  const now = input.now;
-  const timeoutMs = input.timeoutMs ?? DEFAULT_TIMEOUT_MS2;
-  const tokenEndpoint = input.tokenEndpoint ?? `${input.host}/oidc/v1/token`;
-  let settle3;
-  let fail2;
-  const callback = new Promise((resolve4, reject) => {
-    settle3 = resolve4;
-    fail2 = reject;
-  });
-  void callback.catch(() => {
-  });
-  let finished = false;
-  let processing = false;
-  let timer;
-  const finish2 = async (error3, credential) => {
-    if (finished) return;
-    finished = true;
-    if (timer) clearTimeout(timer);
-    await closeServer(server);
-    if (error3) fail2(error3);
-    else if (credential) settle3(credential);
-    else fail2(new DatabricksError("AUTH_REQUIRED", "The Databricks sign-in produced no credential.", "Run /connect again and choose Databricks."));
-  };
-  const handle = async (request, response) => {
-    try {
-      if (request.method !== "GET") {
-        respond(response, 405, "Method not allowed", "Use the sign-in link from OpenCode.");
-        return;
-      }
-      const url3 = new URL(request.url ?? "/", "http://127.0.0.1");
-      if (!input.redirect.paths.includes(url3.pathname)) {
-        respond(response, 404, "Not found", "This is not the OAuth callback.");
-        return;
-      }
-      if (finished) {
-        respond(response, 409, "Sign-in already finished", "This sign-in attempt has already completed.");
-        return;
-      }
-      const answerState = url3.searchParams.get("state") ?? "";
-      const denied = url3.searchParams.get("error");
-      const code = url3.searchParams.get("code");
-      if (!answerState && !denied && !code) {
-        respond(response, 400, "Waiting for the Databricks sign-in", "Open the sign-in link from OpenCode.");
-        return;
-      }
-      if (!sameState(answerState, state)) {
-        respond(response, 400, "Sign-in not accepted", "The OAuth state did not match, so this callback was ignored. The sign-in is still waiting for the browser.");
-        return;
-      }
-      if (denied) {
-        const named = /^[A-Za-z0-9_.-]{1,80}$/u.test(denied) ? denied : "authorization failed";
-        respond(response, 400, "Sign-in failed", `${DISPLAY_NAME} returned: ${named}.`);
-        await finish2(
-          named === "invalid_scope" ? new DatabricksError("AUTH_CLIENT_INVALID", "Databricks refused the requested scopes (invalid_scope).", "Choose the other scope set on the sign-in form (fine or all-apis), or ask the admin to allow the scope on the app connection.") : new DatabricksError("AUTH_REQUIRED", `The Databricks sign-in was not completed (${named}).`, "Run /connect again and choose Databricks.")
-        );
-        return;
-      }
-      if (!code) {
-        respond(response, 400, "Sign-in failed", "The callback did not include an authorization code.");
-        await finish2(new DatabricksError("AUTH_REQUIRED", "The Databricks callback did not include an authorization code.", "Run /connect again and choose Databricks."));
-        return;
-      }
-      if (processing) {
-        respond(response, 409, "Sign-in already in progress", "This sign-in attempt is already being completed.");
-        return;
-      }
-      processing = true;
-      try {
-        const token = await requestToken({
-          alias: input.alias,
-          endpoint: tokenEndpoint,
-          form: {
-            grant_type: "authorization_code",
-            code,
-            client_id: input.clientId,
-            redirect_uri: input.redirect.uri,
-            code_verifier: pkce.verifier,
-            scope: input.scopes.join(" ")
-          },
-          fetch: input.fetch,
-          signal: new AbortController().signal
-        });
-        if (!token.refreshToken) {
-          throw new DatabricksError(
-            "AUTH_REQUIRED",
-            "Databricks returned no refresh token, so this sign-in would stop working after an hour.",
-            "Ask the account admin to include the offline_access scope on the app connection, then sign in again."
-          );
-        }
-        const metadata = signInMetadata({
-          host: input.host,
-          clientId: input.clientId,
-          scopes: input.choice,
-          requestedScopes: input.scopes,
-          grantedScopes: token.scopes ?? input.scopes,
-          ...input.roleGroupId !== void 0 ? { roleGroupId: input.roleGroupId } : {},
-          generation: now()
-        });
-        const credential = {
-          type: "oauth",
-          methodID: OAUTH_METHOD_ID,
-          refresh: token.refreshToken,
-          access: token.accessToken,
-          expires: Math.floor(now() + token.expiresIn * 1e3),
-          metadata
-        };
-        if (!finished) respond(response, 200, "Databricks connected", "Authentication is complete. You can close this window.");
-        await finish2(void 0, credential);
-      } catch (error3) {
-        if (!finished) respond(response, 500, "Sign-in failed", "OpenCode could not complete the Databricks token exchange. Check the terminal for the next step.");
-        await finish2(error3 instanceof Error ? error3 : new DatabricksError("UNAVAILABLE", "The Databricks sign-in failed.", "Try again."));
-      }
-    } catch {
-      if (!finished) respond(response, 500, "Sign-in failed", "OpenCode could not process the local OAuth callback.");
-      await finish2(new DatabricksError("UNAVAILABLE", "The local OAuth callback could not be processed.", "Try the sign-in again."));
-    }
-  };
-  const server = createServer((request, response) => {
-    void handle(request, response);
-  });
-  try {
-    await listen(server, input.redirect.port);
-  } catch (error3) {
-    await closeServer(server);
-    throw error3;
-  }
-  server.unref?.();
-  server.on("error", () => {
-    void finish2(new DatabricksError("UNAVAILABLE", "The local callback server stopped unexpectedly.", "Try the sign-in again."));
-  });
-  timer = setTimeout(() => {
-    const minutes = Math.max(1, Math.round(timeoutMs / 6e4));
-    void finish2(new DatabricksError("AUTH_REQUIRED", `The Databricks sign-in timed out after ${minutes} minute${minutes === 1 ? "" : "s"}.`, "Run /connect again and choose Databricks."));
-  }, timeoutMs);
-  timer.unref?.();
-  let url2;
-  try {
-    url2 = authorizeUrl({
-      host: input.host,
-      clientId: input.clientId,
-      redirectUri: input.redirect.uri,
-      scopes: input.scopes,
-      state,
-      pkce,
-      ...input.roleGroupId !== void 0 ? { roleGroupId: input.roleGroupId } : {},
-      ...input.authorizeEndpoint !== void 0 ? { endpoint: input.authorizeEndpoint } : {}
-    });
-  } catch (error3) {
-    await closeServer(server);
-    throw error3 instanceof Error ? error3 : new DatabricksError("UNAVAILABLE", "The authorize URL could not be built.", "Check the workspace URL.");
-  }
-  return { url: url2, instructions: instructions(input), expiresAt: now() + timeoutMs, mode: "auto", callback };
-}
-
-// src/auth/headless.ts
-import { spawn } from "node:child_process";
-
-// src/provider/redact.ts
-var SECRETS = [
-  [/\b(bearer|basic|token)\s+[\w.~+/=-]{8,}/gi, "$1 [redacted]"],
-  [
-    /\b([\w-]*(?:api[_-]?key|access[_-]?key|private[_-]?key|token|secret|password|signature|credential)["']?\s*[:=]\s*)["']?[^\s"'&,;]+["']?/gi,
-    "$1[redacted]"
-  ],
-  [/\beyJ[\w-]{4,}\.[\w-]{4,}\.[\w-]{4,}/g, "[redacted]"],
-  [/\b(?:sk|pk|rk|ghp|gho|ghu|ghs|ghr|github_pat|glpat|xox[abposr]|lin_api|lin_oauth)[-_][\w-]{8,}/gi, "[redacted]"],
-  [/\b(?:dapi|dkea|dose)[0-9a-z]{16,}(?:-\d+)?/gi, "[redacted]"],
-  [/[\w+=-]{40,}/g, "[redacted]"]
-];
-var REASON_LIMIT = 160;
-var CONTROLS = new RegExp("\\p{Cc}+", "gu");
-var BIDI = /[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g;
-var withoutUrlSecrets = (text8) => text8.replace(/\bhttps?:\/\/[^\s"'<>]+/gi, (url2) => url2.replace(/^(https?:\/\/)[^/?#@]*@/i, "$1").replace(/[?#].*$/s, ""));
-var oneLine2 = (text8) => text8.replace(BIDI, "").replace(CONTROLS, " ").replace(/\s+/g, " ").trim();
-function cut2(text8, limit) {
-  const characters = Array.from(text8);
-  return characters.length > limit ? `${characters.slice(0, limit - 1).join("")}\u2026` : text8;
-}
-function redact(text8) {
-  return oneLine2(SECRETS.reduce((value, [pattern, replacement]) => value.replace(pattern, replacement), withoutUrlSecrets(text8)));
-}
-function shortReason(text8) {
-  const reason = redact(text8).replace(/[.\s]+$/, "");
-  if (reason === "") return void 0;
-  return cut2(reason, REASON_LIMIT);
-}
-function withoutSecret(text8, secret) {
-  if (!secret || secret.length < 4) return text8;
-  return text8.split(secret).join("[redacted]");
-}
-
-// src/auth/headless.ts
-var CACHE_SKEW_MS = 6e4;
-var CLI_TIMEOUT_MS = 3e4;
-var OUTPUT_CAP = 1024 * 1024;
-function tokenCache() {
-  const entries = /* @__PURE__ */ new Map();
-  return {
-    get(key, now) {
-      const token = entries.get(key);
-      if (!token || token.expiresAt - CACHE_SKEW_MS <= now) return void 0;
-      return token;
-    },
-    set(key, minted) {
-      entries.set(key, minted);
-    },
-    deleteAlias(alias) {
-      const m2mPrefix = `m2m:${alias}:`;
-      const cliKey = `cli:${alias}`;
-      for (const key of entries.keys()) {
-        if (key === cliKey || key.startsWith(m2mPrefix)) entries.delete(key);
-      }
-    }
-  };
-}
-function patToken(alias, settings, env) {
-  const name = settings.tokenEnv;
-  if (!name) throw new DatabricksError("AUTH_REQUIRED", `Account ${alias} uses mode pat but names no tokenEnv.`, `Set accounts.${alias}.tokenEnv to the environment variable that holds the token.`);
-  const value = env[name]?.trim();
-  if (!value) {
-    throw new DatabricksError("AUTH_REQUIRED", `The environment variable ${name} for ${alias} is not set.`, `Set ${name} to a Databricks personal access token, or sign in interactively with /connect.`);
-  }
-  return { accessToken: value, expiresAt: Number.MAX_SAFE_INTEGER, scopes: ["all-apis"] };
-}
-function m2mScope(scopes) {
-  const named = scopes.filter((scope2) => scope2 !== "any").sort();
-  return named.length > 0 ? named.join(" ") : "all-apis";
-}
-async function m2mToken(input) {
-  if (input.signal.aborted) throw new DatabricksError("CANCELLED", "The call was stopped.");
-  const { alias, settings } = input;
-  const secretName = settings.clientSecretEnv;
-  const clientId = settings.clientId;
-  if (!secretName) throw new DatabricksError("AUTH_REQUIRED", `Account ${alias} uses mode m2m but names no clientSecretEnv.`, `Set accounts.${alias}.clientSecretEnv to the environment variable that holds the OAuth secret.`);
-  if (!clientId) throw new DatabricksError("AUTH_CLIENT_INVALID", `Account ${alias} uses mode m2m but names no clientId.`, `Set accounts.${alias}.clientId to the service principal's application ID.`);
-  const secret = input.env[secretName];
-  if (!secret) {
-    throw new DatabricksError("AUTH_REQUIRED", `The environment variable ${secretName} for ${alias} is not set.`, `Set ${secretName} to the service principal's OAuth secret, or sign in interactively with /connect.`);
-  }
-  const host2 = settings.host;
-  if (!host2) throw new DatabricksError("AUTH_CLIENT_INVALID", `Account ${alias} uses mode m2m but names no workspace host.`, `Set accounts.${alias}.host to the workspace URL.`);
-  const endpoint = parseWorkspaceHost(host2, input.allowCustomHost ?? false).host;
-  const scope2 = m2mScope(input.scopes);
-  const key = `m2m:${alias}:${scope2}`;
-  const cached3 = input.cache.get(key, input.now());
-  if (cached3) return cached3;
-  const token = await requestToken({
-    alias,
-    endpoint: input.tokenEndpoint ?? `${endpoint}/oidc/v1/token`,
-    form: {
-      grant_type: "client_credentials",
-      scope: scope2,
-      ...settings.role !== void 0 ? { assume_group: settings.role } : {}
-    },
-    basic: { user: clientId, secret },
-    fetch: input.fetch,
-    signal: input.signal,
-    invalidScope: "scope"
-  });
-  const granted = token.scopes ?? scope2.split(" ");
-  const minted = { accessToken: token.accessToken, expiresAt: input.now() + token.expiresIn * 1e3, scopes: granted };
-  input.cache.set(key, minted);
-  return minted;
-}
-var runDatabricksCli = (input) => new Promise((resolve4) => {
-  if (input.signal.aborted) {
-    resolve4({ code: null, stdout: "", stderr: "", aborted: true });
-    return;
-  }
-  let stdout = "";
-  let stderr = "";
-  let settled = false;
-  let timer;
-  const child = spawn(input.command, [...input.args], { shell: false, env: input.env, stdio: ["ignore", "pipe", "pipe"], windowsHide: true });
-  const finish2 = (result) => {
-    if (settled) return;
-    settled = true;
-    if (timer) clearTimeout(timer);
-    resolve4({ ...result, stdout, stderr });
-  };
-  timer = setTimeout(() => {
-    child.kill("SIGKILL");
-    finish2({ code: null, timedOut: true });
-  }, input.timeoutMs);
-  timer.unref?.();
-  child.stdout.on("data", (chunk) => {
-    if (stdout.length < OUTPUT_CAP) stdout += chunk.toString("utf8");
-  });
-  child.stderr.on("data", (chunk) => {
-    if (stderr.length < OUTPUT_CAP) stderr += chunk.toString("utf8");
-  });
-  child.on("error", (error3) => finish2({ code: null, ...error3.code === "ENOENT" ? { missing: true } : {} }));
-  child.on("close", (code) => finish2({ code }));
-  input.signal.addEventListener(
-    "abort",
-    () => {
-      child.kill("SIGTERM");
-      const force = setTimeout(() => child.kill("SIGKILL"), 1e3);
-      force.unref?.();
-      finish2({ code: null, aborted: true });
-    },
-    { once: true }
+function hasEvidence(input) {
+  const { target, observation } = input;
+  if (!target || observation?.state !== "ready" || !observation.target || target.provider !== input.presentation.provider.id) return false;
+  if (!Array.isArray(observation.grantedScopes) || !observation.grantedScopes.every((scope3) => typeof scope3 === "string" && scope3.trim())) return false;
+  return ["host", "subject", "workspace", "provider", "alias", "attempt"].every(
+    (k) => typeof target[k] === "string" && target[k].trim() !== "" && target[k] === observation.target[k]
   );
-});
-function cliEnvironment(env) {
-  const cleaned = {};
-  for (const [key, value] of Object.entries(env)) {
-    if (!key.startsWith("DATABRICKS_") || key === "DATABRICKS_CONFIG_FILE") cleaned[key] = value;
-  }
-  return cleaned;
 }
-function isRecord2(value) {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-async function cliToken(input) {
-  if (input.signal.aborted) throw new DatabricksError("CANCELLED", "The call was stopped.");
-  const { alias, settings } = input;
-  const profile2 = settings.profile;
-  if (!profile2) throw new DatabricksError("AUTH_REQUIRED", `Account ${alias} uses mode cli but names no profile.`, `Set accounts.${alias}.profile to a profile \`databricks auth login\` created.`);
-  const cached3 = input.cache.get(`cli:${alias}`, input.now());
-  if (cached3) return cached3;
-  const runner = input.run ?? runDatabricksCli;
-  const result = await runner({
-    command: input.command ?? "databricks",
-    args: ["auth", "token", "--profile", profile2, "-o", "json"],
-    env: cliEnvironment(input.env),
-    signal: input.signal,
-    timeoutMs: CLI_TIMEOUT_MS
-  });
-  if (result.aborted) throw new DatabricksError("CANCELLED", "The call was stopped.");
-  if (result.missing) {
-    throw new DatabricksError("AUTH_REQUIRED", "The Databricks CLI is not installed or not on PATH.", `Install the CLI and run databricks auth login --profile ${profile2}, or sign in interactively with /connect.`);
-  }
-  if (result.timedOut) throw new DatabricksError("UNAVAILABLE", `The Databricks CLI did not answer within ${CLI_TIMEOUT_MS / 1e3} seconds for profile ${profile2}.`, "Run databricks auth token --profile " + profile2 + " in a terminal to see why.");
-  if (result.code !== 0) {
-    const detail2 = shortReason(result.stderr);
-    throw new DatabricksError(
-      "AUTH_REQUIRED",
-      `The Databricks CLI could not get a token for profile ${profile2} (exit code ${result.code ?? "unknown"}).`,
-      `Run databricks auth login --profile ${profile2} again, or sign in interactively with /connect.`,
-      detail2 ? { message: detail2, trust: "untrusted" } : void 0
-    );
-  }
-  let answer;
-  try {
-    answer = JSON.parse(result.stdout);
-  } catch {
-    throw new DatabricksError("AUTH_REQUIRED", `The Databricks CLI's answer for profile ${profile2} is not JSON.`, "Update the Databricks CLI, or sign in interactively with /connect.");
-  }
-  const access = isRecord2(answer) && typeof answer["access_token"] === "string" ? answer["access_token"] : "";
-  const expiry = isRecord2(answer) && typeof answer["expiry"] === "string" ? Date.parse(answer["expiry"]) : Number.NaN;
-  if (!access) throw new DatabricksError("AUTH_REQUIRED", `The Databricks CLI returned no access token for profile ${profile2}.`, `Run databricks auth login --profile ${profile2} again.`);
-  if (Number.isNaN(expiry)) throw new DatabricksError("AUTH_REQUIRED", `The Databricks CLI returned no usable expiry for profile ${profile2}.`, "Update the Databricks CLI, then run databricks auth login again.");
-  if (expiry <= input.now()) throw new DatabricksError("AUTH_REQUIRED", `The Databricks CLI's cached token for profile ${profile2} has expired.`, `Run databricks auth login --profile ${profile2} again.`);
-  const minted = { accessToken: access, expiresAt: expiry, scopes: ["all-apis"] };
-  input.cache.set(`cli:${alias}`, minted);
-  return minted;
-}
-
-// src/auth/host-credential.ts
-var oauth = (credential) => credential?.type === "oauth" ? credential : void 0;
-async function attempt(store, integrationID) {
-  const connection = await store.active(integrationID);
-  if (!connection) return void 0;
-  return oauth(await store.resolve(connection));
-}
-var heldAndExpired = (alias, credential, now) => isHostHeld(credential) && credential.expires <= now ? new DatabricksError(
-  "AUTH_REQUIRED",
-  `The stored Databricks sign-in for ${alias} is held by the host and has expired; this plugin cannot renew it.`,
-  `Run /connect and choose Databricks, and sign in again from the host that holds the credential.`
-) : void 0;
-async function readHostCredential(store, alias, signal, now = Date.now) {
-  if (signal.aborted) throw new DatabricksError("CANCELLED", "The call was stopped.");
-  const integrationID = integrationIdFor(alias);
-  let first;
-  let expired2;
-  try {
-    const credential = await attempt(store, integrationID);
-    if (credential) {
-      expired2 = heldAndExpired(alias, credential, now());
-      if (!expired2) return credential;
-    }
-  } catch (error3) {
-    first = error3;
-  }
-  if (expired2) throw expired2;
-  if (first === void 0) return void 0;
-  if (signal.aborted) throw new DatabricksError("CANCELLED", "The call was stopped.");
-  try {
-    return await attempt(store, integrationID);
-  } catch {
-    if (first instanceof DatabricksError) throw first;
-    throw new DatabricksError(
-      "AUTH_REQUIRED",
-      `The stored Databricks sign-in for ${alias} could not be renewed, in this process or another.`,
-      `Run /connect and choose Databricks, or run opencode auth login ${integrationIdFor(alias)}.`
-    );
-  }
-}
-
-// src/auth/refresh.ts
-var refreshState = () => ({ latest: /* @__PURE__ */ new Map(), chains: /* @__PURE__ */ new Map() });
-function bindingOf(credential) {
-  const stored2 = readSignIn(credential.metadata);
-  return stored2 ? `${stored2.host}\0${stored2.clientId}\0${stored2.roleGroupId ?? ""}` : void 0;
-}
-var sameSignIn = (left, right) => {
-  const binding = bindingOf(left);
-  return binding !== void 0 && binding === bindingOf(right);
-};
-var cannotRenew = (alias, name, what) => new DatabricksError("AUTH_REQUIRED", `${what} for ${alias}, so it cannot be renewed.`, `Run /connect and choose ${name}, and sign in again.`);
-var heldByHost = (alias, name) => new DatabricksError(
-  "AUTH_REQUIRED",
-  `The stored Databricks sign-in for ${alias} is held by the host and cannot be renewed here.`,
-  `Run /connect and choose ${name}, and sign in again from the host that holds the credential.`
-);
-async function refreshSignIn(input) {
-  const { alias, name, credential, state } = input;
-  if (isHostHeld(credential)) throw heldByHost(alias, name);
-  const stored2 = readSignIn(credential.metadata);
-  if (!stored2) throw cannotRenew(alias, name, "The stored sign-in has no workspace record");
-  if (!credential.refresh) throw cannotRenew(alias, name, "The stored sign-in has no refresh token");
-  const host2 = parseWorkspaceHost(stored2.host, input.allowCustomHost ?? false).host;
-  const generation = stored2.generation ?? 0;
-  const run = async () => {
-    const latest = state.latest.get(alias);
-    if (latest) {
-      if (latest.rotatedFrom === credential.refresh && latest.generation === generation && sameSignIn(latest.credential, credential)) return latest.credential;
-      if (latest.generation > generation) return latest.credential;
-    }
-    const token = await requestToken({
-      alias,
-      endpoint: input.tokenEndpoint ?? `${host2}/oidc/v1/token`,
-      form: {
-        grant_type: "refresh_token",
-        refresh_token: credential.refresh,
-        client_id: stored2.clientId
-      },
-      fetch: input.fetch,
-      signal: input.signal ?? new AbortController().signal
-    });
-    const metadata = signInMetadata({
-      host: stored2.host,
-      clientId: stored2.clientId,
-      scopes: stored2.scopes,
-      requestedScopes: stored2.requestedScopes,
-      grantedScopes: token.scopes ?? stored2.grantedScopes,
-      ...stored2.roleGroupId !== void 0 ? { roleGroupId: stored2.roleGroupId } : {},
-      ...stored2.generation !== void 0 ? { generation: stored2.generation } : {}
-    });
-    const renewed = {
-      ...credential,
-      refresh: token.refreshToken ?? credential.refresh,
-      access: token.accessToken,
-      expires: Math.floor(input.now() + token.expiresIn * 1e3),
-      metadata
-    };
-    state.latest.set(alias, { credential: renewed, generation, rotatedFrom: credential.refresh });
-    return renewed;
-  };
-  const prior = state.chains.get(alias);
-  const chained = prior ? prior.catch(() => void 0).then(run) : run();
-  state.chains.set(alias, chained);
-  try {
-    return await chained;
-  } finally {
-    if (state.chains.get(alias) === chained) state.chains.delete(alias);
-  }
-}
-
-// src/auth/store.ts
-var SIGN_INS_KEY = "sign-ins";
-function isRecord3(value) {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-function read(value) {
-  if (!isRecord3(value) || value["version"] !== 1 || !isRecord3(value["accounts"])) return {};
-  const accounts = {};
-  for (const [alias, entry] of Object.entries(value["accounts"])) {
-    if (!isRecord3(entry) || typeof entry["host"] !== "string" || entry["host"] === "") continue;
-    const role = typeof entry["roleGroupId"] === "string" && /^\d{1,40}$/u.test(entry["roleGroupId"]) ? entry["roleGroupId"] : void 0;
-    accounts[alias] = { host: entry["host"], ...role !== void 0 ? { roleGroupId: role } : {} };
-  }
-  return accounts;
-}
-var SignInSummaries = class {
-  accounts = {};
-  storage;
-  constructor(storage) {
-    this.storage = storage;
-  }
-  /** Load the stored summary, dropping any entry that names a host this plugin would refuse. */
-  async load() {
-    if (!this.storage) return;
-    let value;
-    try {
-      value = await this.storage.get(SIGN_INS_KEY);
-    } catch {
-      return;
-    }
-    const parsed = read(value);
-    const valid = {};
-    for (const [alias, summary] of Object.entries(parsed)) {
-      try {
-        parseWorkspaceHost(summary.host, true);
-        valid[alias] = summary;
-      } catch {
-      }
-    }
-    this.accounts = valid;
-  }
-  get(alias) {
-    return this.accounts[alias];
-  }
-  /** Record what a sign-in or a token call proved, and persist it when it changed. */
-  async remember(alias, summary) {
-    const before = this.accounts[alias];
-    if (before?.host === summary.host && before.roleGroupId === summary.roleGroupId) return;
-    this.accounts = { ...this.accounts, [alias]: summary };
-    if (!this.storage) return;
-    const value = { version: 1, accounts: this.accounts };
-    try {
-      await this.storage.set(SIGN_INS_KEY, value);
-    } catch {
-    }
-  }
-  /** Forget one alias's persisted workspace summary without touching any other alias. */
-  async forget(alias) {
-    if (!Object.hasOwn(this.accounts, alias)) return;
-    this.accounts = Object.fromEntries(Object.entries(this.accounts).filter(([key]) => key !== alias));
-    if (!this.storage) return;
-    const value = { version: 1, accounts: this.accounts };
-    try {
-      await this.storage.set(SIGN_INS_KEY, value);
-    } catch {
-    }
-  }
-};
-
-// src/auth/index.ts
-var signInAgain = (alias) => `Run /connect and choose ${DISPLAY_NAME}, or run opencode auth login ${integrationIdFor(alias)}.`;
-var AuthCore = class {
-  port = this;
-  refreshes = refreshState();
-  input;
-  cache = tokenCache();
-  revocationEpoch = /* @__PURE__ */ new Map();
-  constructor(input) {
-    this.input = input;
-  }
-  async load() {
-    await this.input.summaries.load();
-  }
-  summary(alias) {
-    return this.input.summaries.get(alias);
-  }
-  /** Clear only this alias's cached token state and persisted workspace summary without touching any other alias. */
-  async revoke(alias, _credential) {
-    this.revocationEpoch.set(alias, (this.revocationEpoch.get(alias) ?? 0) + 1);
-    this.refreshes.latest.delete(alias);
-    this.cache.deleteAlias(alias);
-    await this.input.summaries.forget(alias);
-  }
-  /** The account as far as a display goes: only one whose workspace is known (from the options or the summary). */
-  accounts() {
-    const infos = [];
-    for (const settings of accountSettings(this.input.options)) {
-      const summary = this.input.summaries.get(settings.alias);
-      try {
-        const info = accountInfo(settings, summary?.host, this.input.options.allowCustomHost, summary?.roleGroupId);
-        if (info) infos.push({ ...info, enforcement: this.enforcementFor(info) });
-      } catch {
-      }
-    }
-    return infos;
-  }
-  account(alias) {
-    const settings = this.settings(alias);
-    const summary = this.input.summaries.get(settings.alias);
-    const info = accountInfo(settings, summary?.host, this.input.options.allowCustomHost, summary?.roleGroupId);
-    if (!info) {
-      throw new DatabricksError(
-        "AUTH_REQUIRED",
-        `No workspace URL is known for ${settings.alias} yet.`,
-        `Run /connect and choose ${DISPLAY_NAME} and enter the workspace URL, or set accounts.${settings.alias}.host.`
-      );
-    }
-    return { ...info, enforcement: this.enforcementFor(info) };
-  }
-  async token(alias, scopes, signal) {
-    if (signal.aborted) throw new DatabricksError("CANCELLED", "The call was stopped.");
-    const settings = this.settings(alias);
-    switch (settings.mode) {
-      case "interactive":
-        return this.interactive(settings, scopes, signal);
-      case "pat": {
-        const host2 = this.workspaceOf(settings);
-        return this.checked(patToken(alias, settings, this.input.env), scopes, settings, host2);
-      }
-      case "m2m": {
-        const host2 = this.workspaceOf(settings);
-        return this.checked(
-          await m2mToken({
-            alias,
-            settings,
-            env: this.input.env,
-            scopes,
-            fetch: this.input.fetch,
-            now: this.input.now,
-            allowCustomHost: this.input.options.allowCustomHost,
-            signal,
-            cache: this.cache,
-            ...this.input.tokenEndpoint !== void 0 ? { tokenEndpoint: this.input.tokenEndpoint } : {}
-          }),
-          scopes,
-          settings,
-          host2
-        );
-      }
-      case "cli": {
-        const host2 = this.workspaceOf(settings);
-        return this.checked(
-          await cliToken({
-            alias,
-            settings,
-            env: this.input.env,
-            now: this.input.now,
-            signal,
-            cache: this.cache,
-            ...this.input.runCli !== void 0 ? { run: this.input.runCli } : {},
-            ...this.input.cliCommand !== void 0 ? { command: this.input.cliCommand } : {}
-          }),
-          scopes,
-          settings,
-          host2
-        );
-      }
-    }
-  }
-  /** The host's refresh callback: one serialized renewal, and the rotated credential it returns for the host to store. */
-  async refresh(alias, credential, signal) {
-    const epoch = this.revocationEpoch.get(alias) ?? 0;
-    const renewed = await refreshSignIn({
-      alias,
-      name: `${DISPLAY_NAME}${alias === "default" ? "" : ` (${alias})`}`,
-      credential,
-      fetch: this.input.fetch,
-      now: this.input.now,
-      allowCustomHost: this.input.options.allowCustomHost,
-      state: this.refreshes,
-      ...signal !== void 0 ? { signal } : {},
-      ...this.input.tokenEndpoint !== void 0 ? { tokenEndpoint: this.input.tokenEndpoint } : {}
-    });
-    if ((this.revocationEpoch.get(alias) ?? 0) === epoch) {
-      await this.remember(alias, renewed, "read");
-    } else {
-      this.refreshes.latest.delete(alias);
-    }
-    return renewed;
-  }
-  /** Record a completed sign-in or a resolved token's triple. */
-  async remember(alias, credential, kind = "read") {
-    const stored2 = readSignIn(credential.metadata);
-    if (!stored2) return;
-    const generation = stored2.generation ?? 0;
-    const latest = this.refreshes.latest.get(alias);
-    if (!latest || generation > latest.generation || kind === "sign-in" && generation >= latest.generation) {
-      this.refreshes.latest.set(alias, { credential, generation });
-    }
-    await this.input.summaries.remember(alias, { host: stored2.host, ...stored2.roleGroupId !== void 0 ? { roleGroupId: stored2.roleGroupId } : {} });
-  }
-  enforcementFor(info) {
-    return info.mode === "m2m" ? "service-principal" : info.role !== void 0 ? "role-requested" : "identity";
-  }
-  settings(alias) {
-    const settings = settingsOf(this.input.options, alias);
-    if (!settings) {
-      throw new DatabricksError("AUTH_REQUIRED", `No Databricks account is named ${alias}.`, `Use one of the configured accounts: ${accountSettings(this.input.options).map((account) => account.alias).join(", ")}.`);
-    }
-    return settings;
-  }
-  workspaceOf(settings) {
-    if (!settings.host) {
-      throw new DatabricksError("AUTH_REQUIRED", `No workspace URL is configured for ${settings.alias}.`, `Set accounts.${settings.alias}.host.`);
-    }
-    return parseWorkspaceHost(settings.host, this.input.options.allowCustomHost).host;
-  }
-  async interactive(settings, scopes, signal) {
-    const epoch = this.revocationEpoch.get(settings.alias) ?? 0;
-    let credential;
-    try {
-      credential = await this.input.credentials.read(settings.alias, signal);
-    } catch (error3) {
-      if (error3 instanceof DatabricksError) throw error3;
-      throw new DatabricksError("AUTH_REQUIRED", `The stored Databricks sign-in for ${settings.alias} could not be read.`, signInAgain(settings.alias));
-    }
-    if (!credential) throw new DatabricksError("AUTH_REQUIRED", `No Databricks sign-in is stored for ${settings.alias}.`, signInAgain(settings.alias));
-    if (!credential.access) throw new DatabricksError("AUTH_REQUIRED", `The stored Databricks sign-in for ${settings.alias} has no access token.`, signInAgain(settings.alias));
-    const stored2 = readSignIn(credential.metadata);
-    if (!stored2) throw new DatabricksError("AUTH_REQUIRED", `The stored Databricks sign-in for ${settings.alias} has no workspace record.`, signInAgain(settings.alias));
-    const host2 = this.binding(settings, stored2);
-    if ((this.revocationEpoch.get(settings.alias) ?? 0) === epoch) {
-      await this.remember(settings.alias, credential, "read");
-    }
-    return this.checked({ accessToken: credential.access, expiresAt: credential.expires, scopes: stored2.grantedScopes }, scopes, settings, host2, stored2);
-  }
-  /**
-   * The security binding of design §3.1: the token's workspace and role must be the configured ones, so an edit of
-   * `opencode.json` can neither redirect the token nor change the identity an agent runs as. Returns the workspace.
-   */
-  binding(settings, stored2) {
-    const signInHost = parseWorkspaceHost(stored2.host, this.input.options.allowCustomHost).host;
-    if (settings.host !== void 0) {
-      const configured = parseWorkspaceHost(settings.host, this.input.options.allowCustomHost);
-      if (configured.host !== signInHost) {
-        throw new DatabricksError(
-          "AUTH_REQUIRED",
-          `The stored sign-in for ${settings.alias} is for ${signInHost}, and accounts.${settings.alias}.host is ${configured.host}.`,
-          `Sign in to ${configured.host} again, or restore the account's host.`
-        );
-      }
-    }
-    const wanted = settings.role;
-    if (wanted !== void 0 && wanted !== stored2.roleGroupId) {
-      throw new DatabricksError(
-        "AUTH_REQUIRED",
-        `accounts.${settings.alias}.role is ${wanted}, and the sign-in is bound to ${stored2.roleGroupId !== void 0 ? `role ${stored2.roleGroupId}` : "no role"}.`,
-        "A config change cannot change the identity a token runs as: sign in again with the role you want."
-      );
-    }
-    return signInHost;
-  }
-  /** The scope check before any call (design §3.3): a missing scope is `AUTH_SCOPE_MISSING`, and nothing is fetched. */
-  checked(token, needed, settings, host2, stored2) {
-    const granted = stored2?.grantedScopes ?? token.scopes;
-    const missing = needed.filter((scope2) => scope2 !== "any" && !granted.includes(scope2) && !granted.includes("all-apis"));
-    if (missing.length === 0) return { ...token, scopes: granted, host: host2 };
-    const next = missing.map((scope2) => {
-      const feature = featureOfScope(scope2);
-      return feature && !settings.features.includes(feature) ? `Add "${feature}" to accounts.${settings.alias}.features, then sign in again.` : `Ask the account admin to allow the ${scope2} scope on the app connection (changes can take 30 minutes), then sign in again.`;
-    }).join(" ");
-    throw new DatabricksError("AUTH_SCOPE_MISSING", `The sign-in for ${settings.alias} does not carry the ${missing.join(", ")} ${missing.length === 1 ? "scope" : "scopes"}. Databricks was not called.`, next);
-  }
-};
-function redirectDefaults(options) {
-  return { ...options.redirectUri !== void 0 ? { redirectUri: options.redirectUri } : {}, callbackPort: options.callbackPort };
-}
-var WATCHED_EVENTS = ["integration.updated", "credential.updated", "credential.switched"];
-function sanitizeLabel(raw) {
-  if (typeof raw !== "string") return void 0;
-  const clean2 = raw.replace(new RegExp("\\p{Cc}+", "gu"), " ").replace(/\s+/g, " ").trim().slice(0, 200);
-  return clean2 === "" ? void 0 : clean2;
-}
-function safeHost2(raw, allowCustomHost) {
-  if (raw === void 0 || raw === "") return void 0;
-  try {
-    return parseWorkspaceHost(raw, allowCustomHost).host;
-  } catch {
-    return void 0;
-  }
-}
-async function createAuth(input) {
-  validateAccounts(input.options);
-  const context = input.ctx;
-  const fetch2 = input.fetch ?? globalThis.fetch;
-  const now = input.now ?? Date.now;
-  const env = input.env ?? process.env;
-  const core = new AuthCore({
-    options: input.options,
-    credentials: { read: (alias, signal) => readHostCredential(context.integration.connection, alias, signal) },
-    summaries: new SignInSummaries(input.storage ?? context.storage),
-    env,
-    now,
-    fetch: fetch2,
-    ...input.runCli !== void 0 ? { runCli: input.runCli } : {},
-    ...input.cliCommand !== void 0 ? { cliCommand: input.cliCommand } : {},
-    ...input.tokenEndpoint !== void 0 ? { tokenEndpoint: input.tokenEndpoint } : {}
-  });
-  await core.load();
-  const defaults = redirectDefaults(input.options);
-  const registered = await registerAccounts(context, {
-    manifest: input.manifest,
-    options: input.options,
-    auth: (account) => {
-      const settings = settingsOf(input.options, account.alias);
-      if (settings === void 0 || settings.mode !== "interactive") return [];
-      return [
-        {
-          integrationID: "",
-          method: { id: OAUTH_METHOD_ID, type: "oauth", label: "Sign in with Databricks", form: signInForm(settings, defaults) },
-          authorize: async (answer) => {
-            const parsed = readSignInAnswer(answer, settings, defaults, input.options.allowCustomHost);
-            const authorization = await authorizeDatabricks({
-              alias: settings.alias,
-              host: parsed.host.host,
-              clientId: parsed.clientId,
-              scopes: requestedScopes(settings.features, parsed.scopes),
-              choice: parsed.scopes,
-              redirect: parsed.redirect,
-              fetch: fetch2,
-              now,
-              ...parsed.roleGroupId !== void 0 ? { roleGroupId: parsed.roleGroupId } : {},
-              ...input.timeoutMs !== void 0 ? { timeoutMs: input.timeoutMs } : {},
-              ...input.authorizeEndpoint !== void 0 ? { authorizeEndpoint: input.authorizeEndpoint } : {},
-              ...input.tokenEndpoint !== void 0 ? { tokenEndpoint: input.tokenEndpoint } : {}
-            });
-            return {
-              url: authorization.url,
-              instructions: authorization.instructions,
-              expiresAt: authorization.expiresAt,
-              mode: "auto",
-              callback: authorization.callback.then(async (credential) => {
-                await core.remember(settings.alias, credential, "sign-in");
-                return credential;
-              })
-            };
-          },
-          refresh: (credential) => core.refresh(settings.alias, credential),
-          revoke: (credential) => core.revoke(settings.alias, credential)
-        }
-      ];
-    }
-  });
-  const interactiveAliases = accountSettings(input.options).filter((account) => account.mode === "interactive").map((account) => account.alias);
-  const lastConnections = /* @__PURE__ */ new Map();
-  const checkAlias = async (alias) => {
-    const conn = await context.integration?.connection?.active(integrationIdFor(alias)).catch(() => void 0);
-    const id = conn?.type === "credential" && typeof conn.id === "string" && conn.id !== "" ? conn.id : void 0;
-    const previous = lastConnections.get(alias);
-    if (id !== void 0) lastConnections.set(alias, id);
-    else lastConnections.delete(alias);
-    if (previous !== void 0 && previous !== id) {
-      await core.revoke(alias);
-    }
-  };
-  const stopped = new AbortController();
-  let watchTask;
-  const subscribe = context.event?.subscribe;
-  if (subscribe !== void 0 && interactiveAliases.length > 0) {
-    watchTask = (async () => {
-      try {
-        for (const alias of interactiveAliases) {
-          if (stopped.signal.aborted) break;
-          await checkAlias(alias).catch(() => void 0);
-        }
-        for await (const _event of subscribe({ types: [...WATCHED_EVENTS], signal: stopped.signal })) {
-          if (stopped.signal.aborted) break;
-          for (const alias of interactiveAliases) {
-            if (stopped.signal.aborted) break;
-            await checkAlias(alias).catch(() => void 0);
-          }
-        }
-      } catch {
-      }
-    })();
-  }
-  const accountDetails = async (alias) => {
-    const settings = settingsOf(input.options, alias);
-    const integration = integrationIdFor(alias);
-    const mode = settings?.mode ?? "interactive";
-    const summary = core.summary(alias);
-    const host2 = safeHost2(settings?.host ?? summary?.host, input.options.allowCustomHost);
-    if (mode !== "interactive") {
-      const active = mode === "pat" ? Boolean(settings?.tokenEnv && env[settings.tokenEnv]?.trim()) : mode === "m2m" ? Boolean(settings?.clientId && settings.clientSecretEnv && env[settings.clientSecretEnv]?.trim()) : Boolean(settings?.profile);
-      return {
-        account: alias,
-        integration,
-        mode,
-        ...host2 === void 0 ? {} : { host: host2 },
-        active
-      };
-    }
-    const conn = await context.integration?.connection?.active(integration).catch(() => void 0);
-    const credentialID = conn?.type === "credential" && typeof conn.id === "string" && conn.id !== "" ? conn.id : void 0;
-    const label = conn?.type === "credential" ? sanitizeLabel(conn.label) : void 0;
-    return {
-      account: alias,
-      integration,
-      mode,
-      ...host2 === void 0 ? {} : { host: host2 },
-      ...credentialID === void 0 ? {} : { credentialID },
-      ...label === void 0 ? {} : { label },
-      active: conn !== void 0
-    };
-  };
+function connectionView(input) {
+  const { connection, provider: provider2 } = input.presentation;
+  let stage = input.stage;
+  if (!Object.hasOwn(messages, stage)) throw new Error("Unknown connection stage");
+  if (connection === void 0 && stage !== "ready" && stage !== "unavailable") throw new Error("Plugin has no account flow");
+  if (connection && stage === "ready") throw new Error("An account requires verification");
+  if (stage === "connected" && !hasEvidence(input)) stage = input.observation ? "failed" : "verifying";
+  const [title, body] = messages[stage];
+  const matched = stage === input.stage;
+  const scopes = stage === "connected" ? input.observation.grantedScopes : stage === "review" ? input.scopes ?? [] : [];
+  const labels = connection?.scopeDescriptions ?? {};
   return {
-    port: core.port,
-    problems: registered.problems,
-    accountDetails,
-    revoke: async (alias) => {
-      lastConnections.delete(alias);
-      await core.revoke(alias);
-    },
-    dispose: async () => {
-      stopped.abort();
-      await watchTask?.catch(() => void 0);
-    }
+    stage,
+    provider: provider2.label,
+    title: matched && input.title ? input.title : stage === "review" ? title + " " + provider2.label : title,
+    body: matched && input.body ? input.body : stage === "review" ? connection.instructions : body,
+    ...input.account && matched && connection ? { accountLabel: connection.accountLabel, account: input.account } : {},
+    access: [...new Set(scopes)].map((scope3) => ({
+      scope: scope3,
+      description: Object.hasOwn(labels, scope3) ? labels[scope3] : scope3
+    }))
   };
+}
+var entities = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+var escape = (value) => value.replace(/[&<>"']/g, (c) => entities[c]);
+function png(value) {
+  if (!value || value.length > 131072 || !/^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/.test(value)) return void 0;
+  try {
+    const bytes = atob(value.slice(22));
+    if (bytes.length < 45 || !bytes.startsWith("\x89PNG\r\n\n\0\0\0\rIHDR") || bytes.slice(-8, -4) !== "IEND") return void 0;
+    const size = new DataView(Uint8Array.from(bytes.slice(16, 24), (c) => c.charCodeAt(0)).buffer);
+    const w = size.getUint32(0);
+    const h = size.getUint32(4);
+    if (w && h && w <= 1024 && h <= 1024) return value;
+  } catch {
+  }
+  return void 0;
+}
+var dark = "--paper:#191a22;--ink:#f6f7fc;--quiet:#bdc0d0;--line:#393a47;--well:#23242e;--ground:#101116";
+var css = `
+.pc{--paper:#fff;--ink:#181c27;--quiet:#566071;--line:#dee1e8;--well:#f6f7fa;--ground:#f0f2f6;
+  color:var(--ink);font:15px/1.5 system-ui,sans-serif;overflow-wrap:anywhere;box-sizing:border-box}
+.pc[data-theme=dark]{${dark};color-scheme:dark}
+@media(prefers-color-scheme:dark){.pc[data-theme=auto]{${dark};color-scheme:dark}}
+.pc *{box-sizing:border-box}
+.pc .panel{border:1px solid var(--line);border-radius:20px;padding:clamp(18px,5vw,32px);max-width:460px;margin:auto;background:var(--paper);box-shadow:0 10px 38px #191f350a}
+.pc header,.pc .brand,.pc .mark,.pc .point{display:flex;align-items:center;gap:10px}
+.pc header{justify-content:space-between;flex-wrap:wrap}
+.pc .brand{font-weight:620;font-size:17px;letter-spacing:-.03em}
+.pc .brand img{width:29px;height:29px;object-fit:contain;border-radius:8px}
+.pc .mark{width:54px;height:54px;background:#fff;color:#252836;border:1px solid #e1e4eb;border-radius:15px;justify-content:center;font-size:21px;font-weight:650}
+.pc .mark[data-plate=dark]{background:#181b22;color:#fff;border-color:#393c45}
+.pc .mark img{width:32px;height:32px;object-fit:contain}
+.pc .point{font-size:13px;font-weight:550;margin-top:24px;color:var(--quiet)}
+.pc .point:before{content:"";width:8px;height:8px;background:var(--accent);border-radius:50%;flex:none}
+.pc h1{font-size:clamp(24px,5vw,30px);line-height:1.13;font-weight:620;letter-spacing:-.04em;margin:10px 0}
+.pc p{margin:0;color:var(--quiet);white-space:pre-line}
+.pc .info{margin-top:22px;border-radius:12px;background:var(--well);padding:0 16px}
+.pc .account,.pc details{font-size:14px;padding:13px 0}
+.pc .account{display:flex;flex-wrap:wrap;justify-content:space-between;gap:5px 12px}
+.pc .account+details{border-top:1px solid var(--line)}
+.pc .account span{color:var(--quiet)}
+.pc summary{font-weight:570;cursor:pointer}
+.pc ul{padding-left:18px;margin:9px 0 0}.pc li+li{margin-top:8px}
+.pc code{display:block;color:var(--quiet);font-size:12px}
+.pc .act{width:100%;margin-top:18px;border:0;border-radius:10px;padding:13px;background:var(--accent);color:var(--on);font:inherit;font-weight:600;cursor:pointer}
+.pc .act:focus-visible,.pc summary:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+`;
+function colours(value) {
+  const accent = value && /^#[\da-fA-F]{6}$/.test(value) ? value : "#35445f";
+  const luminance = [0.2126, 0.7152, 0.0722].reduce((sum, weight, i) => {
+    const n2 = parseInt(accent.slice(1 + i * 2, 3 + i * 2), 16) / 255;
+    return sum + weight * (n2 <= 0.04045 ? n2 / 12.92 : ((n2 + 0.055) / 1.055) ** 2.4);
+  }, 0);
+  return `--accent:${accent};--on:${luminance > 0.179 ? "#000" : "#fff"}`;
+}
+function image2(icon2) {
+  return `<img alt="" src="${icon2}">`;
+}
+function card(input, view, action2) {
+  const icon2 = png(input.providerIcon);
+  const brand = input.brand;
+  const mark = png(brand?.icon);
+  const plate = (input.providerBackground ?? input.presentation.artwork.find((a) => a.size)?.background) === "dark" ? "dark" : "light";
+  const theme = input.theme === "light" || input.theme === "dark" ? input.theme : "auto";
+  const account = view.account ? `<div class="account"><span>${escape(view.accountLabel)}</span><b>${escape(view.account)}</b></div>` : "";
+  const list3 = view.access.map(({ description, scope: scope3 }) => `<li>${escape(description)}${scope3 === description ? "" : `<code>${escape(scope3)}</code>`}</li>`).join("");
+  const access = list3 ? `<details open><summary>${view.stage === "connected" ? "Granted" : "Requested"} access (${view.access.length})</summary><ul>${list3}</ul></details>` : "";
+  return `<section class="pc" data-theme="${theme}" data-stage="${view.stage}" style="${colours(brand?.accent)}">
+  <div class="panel" part="panel">
+  <header><span class="mark" data-plate="${plate}" aria-hidden="true">${icon2 ? image2(icon2) : escape(Array.from(view.provider)[0] ?? "?")}</span>
+  ${brand ? `<span class="brand">${mark ? image2(mark) : ""}${escape(brand.name)}</span>` : ""}</header>
+  <div class="point">${escape(view.provider)}</div>
+  <div role="status"><h1>${escape(view.title)}</h1><p>${escape(view.body)}</p></div>
+  ${account || access ? `<div class="info">${account}${access}</div>` : ""}
+  ${action2 && view.stage === input.stage ? `<button type="button" class="act" part="action">${escape(action2)}</button>` : ""}
+  </div></section>`;
+}
+function connectionPage(input) {
+  const view = connectionView(input);
+  const title = [...new Set([view.title, view.title.endsWith(view.provider) ? void 0 : view.provider, input.brand?.name].filter(Boolean))].join(" \xB7 ");
+  const favicon = png(input.brand?.icon) ?? png(input.providerIcon);
+  return `<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer">
+<title>${escape(title)}</title>${favicon ? `<link rel="icon" type="image/png" href="${favicon}">` : ""}
+<style>${css}
+body{margin:0}.pc{min-height:100vh;min-height:100dvh;padding:20px;display:grid;align-items:center;background:var(--ground)}
+.pc .panel{width:100%}</style></head>
+<body><main>${card(input, view)}</main></body></html>`;
+}
+
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-QM3KRB7Y.js
+var line = (max) => string2().min(1).max(max).regex(/^[^\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]+$/u).refine((s) => s.trim() === s);
+var name = string2().regex(/^[a-z0-9]{1,31}$/);
+var scope2 = line(256).refine((key) => !["__proto__", "prototype", "constructor"].includes(key));
+var iconIndex = number2().int().min(0).max(15);
+var presentation = strictObject({
+  schemaVersion: literal(1),
+  provider: strictObject({ id: name, label: line(80) }),
+  artwork: array(strictObject({
+    iconIndex,
+    purpose: _enum(["plugin", "provider"]),
+    background: _enum(["light", "dark", "either"]),
+    size: number2().int().min(1).max(1024).optional()
+  })).min(1).max(16),
+  connection: strictObject({
+    accountLabel: line(80),
+    instructions: line(500),
+    setup: strictObject({ kind: literal("provider_registration"), audience: literal("admin") }).optional(),
+    scopeDescriptions: record(scope2, line(240)).refine((map2) => Object.keys(map2).length <= 128).optional()
+  }).optional()
+});
+var PRESENTATION_SCHEMA = validator("presentation.v1", presentation);
+var projection = object({
+  version: literal(1),
+  plugin: object({
+    name,
+    title: line(80),
+    icons: array(object({ src: string2().max(200), type: string2() })).min(1)
+  }),
+  accounts: object({ via: _enum(["mcp", "integration"]) }).optional()
+});
+function parsePresentation(raw, capabilities) {
+  const result = PRESENTATION_SCHEMA.check(raw);
+  if (!result.ok) throw new Error("Invalid presentation.v1.json");
+  const data = result.value;
+  const parsed = projection.safeParse(capabilities);
+  if (!parsed.success) throw new Error("Missing plugin identity or invalid account mechanism");
+  const { plugin: plugin2, accounts } = parsed.data;
+  if (plugin2.name !== data.provider.id || plugin2.title !== data.provider.label) throw new Error("Presentation does not match the plugin");
+  if (Boolean(accounts) !== Boolean(data.connection)) throw new Error("Connection metadata must match account support");
+  const seen = /* @__PURE__ */ new Set();
+  for (const art of data.artwork) {
+    const icon2 = plugin2.icons[art.iconIndex];
+    if (icon2 === void 0 || seen.has(art.iconIndex)) throw new Error("Unknown or duplicate icon index");
+    seen.add(art.iconIndex);
+    const format = icon2.type === "image/png" ? "png" : icon2.type === "image/svg+xml" ? "svg" : void 0;
+    if (!format || !/^(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_-]+\.(png|svg)$/.test(icon2.src) || !icon2.src.endsWith("." + format)) {
+      throw new Error("Expected a package-relative PNG or SVG icon");
+    }
+    if (format === "png" !== (art.size !== void 0)) throw new Error("Only PNG icons require a pixel size");
+  }
+  return data;
 }
 
 // package.json
@@ -31794,22 +30412,28 @@ var package_default = {
   license: "MIT",
   type: "module",
   exports: {
-    "./server": "./dist/index.js"
+    "./server": "./dist/index.js",
+    "./package.json": "./package.json",
+    "./presentation.v1.json": "./presentation.v1.json",
+    "./icon.svg": "./assets/icon.svg",
+    "./icon-128.png": "./assets/icon-128.png",
+    "./icon-256.png": "./assets/icon-256.png"
   },
   files: [
     "dist",
     "skills",
     "assets",
+    "presentation.v1.json",
     "README.md",
     "LICENSE",
     "NOTICE"
   ],
   scripts: {
-    check: "npm run lint && npm run typecheck && npm run bundle && npm run test:unit && npm run test:host && npm run test:pack && npm run check:brand && npm run kit && npm run docs:check",
+    check: "npm run lint && npm run typecheck && npm run bundle && node scripts/check-presentation.mjs && npm run test:unit && npm run test:host && npm run test:pack && npm run check:brand && npm run kit && npm run docs:check",
     "check:brand": "node scripts/brand-guard.mjs --self-test && node scripts/brand-guard.mjs",
     typecheck: "tsc --noEmit -p tsconfig.json",
     bundle: "node scripts/build.mjs",
-    test: "vitest run",
+    test: "node scripts/check-presentation.mjs && vitest run",
     "test:unit": "vitest run test/unit",
     "test:pack": "node test/pack/pack.mjs",
     conformance: "plugin-kit conformance",
@@ -31825,7 +30449,7 @@ var package_default = {
     "@opencode/plugin": "2.6.4",
     "@opencode/sdk": "2.6.4",
     "@types/node": "24.19.2",
-    "@we-the-rebel-alliance/plugin-contract": "git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.9.0",
+    "@we-the-rebel-alliance/plugin-contract": "git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.10.0",
     antlr4ng: "3.0.16",
     esbuild: "0.28.2",
     typescript: "5.9.3",
@@ -34320,6 +32944,1531 @@ var manifest = package_default.capabilities;
 var version3 = package_default.version;
 var packageName = package_default.name;
 
+// src/callback-page.ts
+var presentation2 = parsePresentation(JSON.parse(readFileSync3(new URL("../presentation.v1.json", import.meta.url), "utf8")), manifest);
+var providerIcon = `data:image/png;base64,${readFileSync3(new URL("../assets/icon-128.png", import.meta.url), "base64")}`;
+function respond(response, status, stage, title, body) {
+  if (response.writableEnded) return;
+  const page = connectionPage({ presentation: presentation2, providerIcon, stage, ...title && { title }, ...body && { body } });
+  response.writeHead(status, {
+    "content-type": "text/html; charset=utf-8",
+    "cache-control": "no-store",
+    connection: "close",
+    "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+    "x-content-type-options": "nosniff",
+    "referrer-policy": "no-referrer"
+  });
+  response.end(page);
+}
+
+// src/auth/pkce.ts
+import { createHash as createHash6, randomBytes as randomBytes3, timingSafeEqual } from "node:crypto";
+function createPkce() {
+  const verifier = randomBytes3(48).toString("base64url");
+  return { verifier, challenge: challengeOf(verifier) };
+}
+function challengeOf(verifier) {
+  return createHash6("sha256").update(verifier).digest("base64url");
+}
+function createState() {
+  return randomBytes3(32).toString("base64url");
+}
+function sameState(actual, expected) {
+  const left = Buffer.from(actual);
+  const right = Buffer.from(expected);
+  return left.length === right.length && timingSafeEqual(left, right);
+}
+
+// src/disclosures.ts
+var WRITE_DISCLOSURE = "At Allowed, the agent can change or delete anything your Databricks identity can, after a plan it makes itself. For a hard limit, sign in with a read-only role.";
+
+// src/handlers/schemas.ts
+var AccountInput = string4().min(1).max(32).regex(/^[a-z][a-z0-9]{0,31}$/u, "an account alias: lower-case letters and digits, starting with a letter").optional();
+var WarehouseId = string4().min(1).max(64).regex(/^[A-Za-z0-9-]+$/, "a warehouse id");
+var FullName = string4().min(5).max(767);
+var ResultState = _enum2(["ok", "running", "planned", "refused", "failed", "cancelled"]);
+var ProviderErrorSchema = object2({
+  errorCode: string4().optional(),
+  sqlState: string4().optional(),
+  message: string4().optional(),
+  trust: literal2("untrusted")
+});
+var codes = CODES;
+var warningCodes = Object.keys(WARNINGS);
+var Warning = object2({ code: _enum2(warningCodes), message: string4() });
+var Base = {
+  state: ResultState,
+  error: _enum2(codes).optional(),
+  message: string4().optional(),
+  next: string4().optional(),
+  warnings: array2(Warning).optional(),
+  providerError: ProviderErrorSchema.optional(),
+  /** RATE_LIMITED: the seconds to wait before the same call. */
+  retryAfterSec: number4().min(0).optional()
+};
+var Untrusted = { trust: literal2("untrusted") };
+var Enforcement = _enum2(["role-requested", "identity", "service-principal"]);
+var WarehouseState = _enum2(["STARTING", "RUNNING", "STOPPING", "STOPPED", "DELETING", "DELETED"]);
+var WarehouseType = _enum2(["serverless", "pro", "classic"]);
+var WarehouseSize = _enum2(["2X-Small", "X-Small", "Small", "Medium", "Large", "X-Large", "2X-Large", "3X-Large", "4X-Large"]);
+var Param = object2({
+  name: string4().regex(/^[A-Za-z_][A-Za-z0-9_]{0,127}$/),
+  /** `null` is SQL NULL: sent without `value`, which the Statement Execution API reads as NULL. */
+  value: union2([string4(), number4(), boolean4(), _null6()]),
+  type: string4().max(64).optional()
+});
+var Column = object2({ name: string4(), type: string4(), nullable: boolean4().optional(), comment: string4().optional(), mask: string4().optional() });
+var WarehouseUse = object2({ id: WarehouseId, name: string4().optional(), usdPerHour: number4().optional() });
+var Truncation = object2({ rows: boolean4().optional(), cells: boolean4().optional(), bytes: boolean4().optional() });
+var SqlText = string4().min(1).max(1024 * 1024);
+var Wait = number4().int().min(0).max(600);
+var PlanInput = strictObject2({
+  account: AccountInput,
+  sql: SqlText.optional(),
+  job: strictObject2({ jobId: number4().int(), params: record3(string4(), string4()).optional() }).optional(),
+  notebook: strictObject2({ path: string4().min(1).max(4096), params: record3(string4(), string4()).optional() }).optional(),
+  warehouse: union2([WarehouseId, strictObject2({ id: WarehouseId, edit: strictObject2({ size: WarehouseSize.optional(), autoStopMinutes: number4().int().min(0).max(10080).optional(), minClusters: number4().int().min(1).optional(), maxClusters: number4().int().min(1).optional(), statementTimeoutSeconds: number4().int().min(0).optional() }) })]).optional(),
+  params: array2(Param).optional(),
+  catalog: string4().max(255).optional(),
+  schema: string4().max(255).optional(),
+  reason: string4().max(2e3).optional()
+});
+var Inputs = {
+  status: strictObject2({ account: AccountInput }),
+  accounts_list: strictObject2({}),
+  catalog: strictObject2({
+    account: AccountInput,
+    catalog: string4().max(255).optional(),
+    schema: string4().max(255).optional(),
+    filter: string4().max(255).optional(),
+    limit: number4().int().min(1).max(1e3).optional(),
+    pageToken: string4().max(4096).optional()
+  }),
+  table: strictObject2({
+    account: AccountInput,
+    name: FullName,
+    sample: number4().int().min(1).max(20).optional(),
+    lineage: boolean4().optional(),
+    warehouse: WarehouseId.optional()
+  }),
+  warehouses: strictObject2({ account: AccountInput }),
+  explain: strictObject2({ account: AccountInput, sql: SqlText, params: array2(Param).optional(), extended: boolean4().optional(), warehouse: WarehouseId.optional(), catalog: string4().optional(), schema: string4().optional() }),
+  query: strictObject2({
+    account: AccountInput,
+    sql: SqlText,
+    params: array2(Param).optional(),
+    warehouse: WarehouseId.optional(),
+    catalog: string4().max(255).optional(),
+    schema: string4().max(255).optional(),
+    maxRows: number4().int().min(1).max(500).optional(),
+    wait: Wait.optional()
+  }),
+  statement: strictObject2({ account: AccountInput, statementId: string4().min(1).max(128), chunk: number4().int().min(0).optional(), wait: Wait.optional() }),
+  history: strictObject2({ account: AccountInput, since: string4().max(40).optional(), status: _enum2(["QUEUED", "RUNNING", "FINISHED", "FAILED", "CANCELED"]).optional(), limit: number4().int().min(1).max(100).optional() }),
+  profile: strictObject2({
+    account: AccountInput,
+    table: FullName.optional(),
+    sql: SqlText.optional(),
+    columns: array2(string4().max(255)).min(1).max(50),
+    samplePercent: number4().min(0.01).max(100).optional(),
+    warehouse: WarehouseId.optional()
+  }),
+  jobs: strictObject2({ account: AccountInput, jobId: number4().int().optional(), runId: number4().int().optional(), output: boolean4().optional(), limit: number4().int().min(1).max(100).optional(), pageToken: string4().max(4096).optional() }),
+  workspace: strictObject2({ account: AccountInput, path: string4().min(1).max(4096), export: boolean4().optional() }),
+  plan_write: PlanInput,
+  plan_delete: PlanInput,
+  plan_share: PlanInput,
+  plan_export: PlanInput,
+  plan_run: PlanInput,
+  plan_admin: PlanInput,
+  events_list: strictObject2({
+    account: AccountInput,
+    /** The contract makes `source` optional and accepts a date-only `since`; the handler defaults to queries. */
+    source: string4().max(64).optional(),
+    cursor: string4().max(65536).optional(),
+    since: string4().optional(),
+    limit: number4().int().min(1).max(500).optional(),
+    scope: record3(string4(), array2(string4())).optional()
+  }),
+  saved_read: strictObject2({
+    account: AccountInput,
+    query: string4().min(1).max(200).optional(),
+    sha: string4().regex(/^[0-9a-f]{64}$/).optional(),
+    scope: record3(string4(), array2(string4())).optional()
+  }),
+  save: strictObject2({
+    account: AccountInput,
+    sql: SqlText,
+    params: array2(Param).optional(),
+    format: _enum2(["csv", "jsonl", "parquet", "arrow"]).optional(),
+    path: string4().max(4096).optional(),
+    overwrite: boolean4().optional(),
+    warehouse: WarehouseId.optional(),
+    catalog: string4().max(255).optional(),
+    schema: string4().max(255).optional()
+  }),
+  write: strictObject2({ planId: string4().min(1).max(128) }),
+  delete: strictObject2({ planId: string4().min(1).max(128) }),
+  share: strictObject2({ planId: string4().min(1).max(128) }),
+  export: strictObject2({ planId: string4().min(1).max(128) }),
+  run: strictObject2({ planId: string4().min(1).max(128) }),
+  admin: strictObject2({ planId: string4().min(1).max(128) }),
+  cancel: strictObject2({ account: AccountInput, statementId: string4().max(128).optional(), runId: number4().int().optional() }),
+  stop: strictObject2({ account: AccountInput, warehouse: WarehouseId }),
+  start: strictObject2({ account: AccountInput, warehouse: WarehouseId, wait: Wait.optional() }),
+  probe: strictObject2({ account: AccountInput, source: string4().max(64).optional() }),
+  saved_list: strictObject2({ account: AccountInput, source: string4().max(64).optional() })
+};
+var PlanOutput = object2({
+  ...Base,
+  method: string4().optional(),
+  output: unknown2().optional(),
+  changes: array2(string4()).optional(),
+  cost: unknown2().optional(),
+  trust: literal2("untrusted"),
+  plan: unknown2().optional()
+});
+var Outputs = {
+  // `status` and `saved_list` use the contract's closed STATUS_SCHEMA and LIST_OPTIONS_SCHEMA in handlers/index.ts;
+  // these entries only complete the method table.
+  status: unknown2(),
+  accounts_list: strictObject2({
+    accounts: array2(
+      strictObject2({
+        account: string4().min(1),
+        integration: string4().min(1),
+        mode: _enum2(["interactive", "pat", "m2m", "cli"]),
+        host: string4().min(1).optional(),
+        credentialID: string4().min(1).optional(),
+        label: string4().min(1).optional(),
+        active: boolean4()
+      })
+    ),
+    ...Untrusted
+  }),
+  catalog: object2({
+    ...Base,
+    ...Untrusted,
+    level: _enum2(["catalogs", "schemas", "objects"]),
+    items: array2(object2({ name: string4(), kind: string4(), comment: string4().optional(), owner: string4().optional(), format: string4().optional(), updatedAt: string4().optional() })),
+    nextPageToken: string4().optional()
+  }),
+  table: object2({
+    ...Base,
+    ...Untrusted,
+    name: string4(),
+    tableType: string4().optional(),
+    format: string4().optional(),
+    comment: string4().optional(),
+    owner: string4().optional(),
+    columns: array2(Column),
+    partitionColumns: array2(string4()).optional(),
+    rowFilter: string4().optional(),
+    viewDefinition: string4().optional(),
+    viewDependencies: array2(object2({ kind: string4(), name: string4() })).optional(),
+    updatedAt: string4().optional(),
+    sample: object2({ columns: array2(string4()), rows: array2(array2(unknown2())) }).optional(),
+    lineage: array2(object2({ source: string4(), target: string4(), at: string4().optional() })).optional(),
+    warehouse: WarehouseUse.optional()
+  }),
+  warehouses: object2({
+    ...Base,
+    ...Untrusted,
+    items: array2(object2({
+      id: WarehouseId,
+      name: string4(),
+      type: WarehouseType,
+      size: string4(),
+      state: WarehouseState,
+      autoStopMinutes: number4(),
+      minClusters: number4(),
+      maxClusters: number4(),
+      statementTimeoutSeconds: number4().optional(),
+      dbuPerHour: number4(),
+      usdPerHour: number4(),
+      mayStart: boolean4(),
+      whyNot: string4().optional()
+    }))
+  }),
+  explain: object2({ ...Base, ...Untrusted, sent: string4().optional(), operators: array2(string4()).optional(), tables: array2(string4()).optional(), warehouse: WarehouseUse.optional() }),
+  query: object2({
+    ...Base,
+    ...Untrusted,
+    enforcement: Enforcement.optional(),
+    columns: array2(object2({ name: string4(), type: string4() })).optional(),
+    rows: array2(array2(unknown2())).optional(),
+    returned: number4().optional(),
+    totalRows: number4().optional(),
+    truncated: Truncation.optional(),
+    statementId: string4().optional(),
+    warehouse: WarehouseUse.optional(),
+    durationMs: number4().optional()
+  }),
+  statement: object2({ ...Base, ...Untrusted, statementId: string4(), status: _enum2(["PENDING", "RUNNING", "SUCCEEDED", "FAILED", "CANCELED", "CLOSED"]).optional(), columns: array2(object2({ name: string4(), type: string4() })).optional(), rows: array2(array2(unknown2())).optional(), chunk: number4().optional(), nextChunk: number4().optional() }),
+  history: object2({ ...Base, ...Untrusted, items: array2(object2({ id: string4(), status: string4(), statementType: string4().optional(), warehouse: string4().optional(), durationMs: number4().optional(), rows: number4().optional(), readBytes: number4().optional(), tags: record3(string4(), string4()).optional(), sql: string4().optional() })) }),
+  profile: object2({ ...Base, ...Untrusted, rows: number4().optional(), columns: array2(object2({ name: string4(), nulls: number4().optional(), distinct: number4().optional(), min: unknown2().optional(), max: unknown2().optional(), percentiles: array2(unknown2()).optional(), top: array2(object2({ value: unknown2(), count: number4() })).optional() })).optional(), statementId: string4().optional(), warehouse: WarehouseUse.optional() }),
+  jobs: object2({ ...Base, ...Untrusted, jobs: array2(object2({ id: number4(), name: string4(), creator: string4().optional(), schedule: string4().optional(), lastRunState: string4().optional() })).optional(), runs: array2(object2({ id: number4(), state: string4(), startedAt: string4().optional(), durationMs: number4().optional() })).optional(), run: object2({ id: number4(), tasks: array2(object2({ key: string4(), state: string4(), durationMs: number4().optional(), error: string4().optional() })), output: string4().optional() }).optional(), nextPageToken: string4().optional() }),
+  workspace: object2({ ...Base, ...Untrusted, items: array2(object2({ path: string4(), kind: string4(), size: number4().optional(), modifiedAt: string4().optional() })).optional(), source: string4().optional(), cut: boolean4().optional() }),
+  plan_write: PlanOutput,
+  plan_delete: PlanOutput,
+  plan_share: PlanOutput,
+  plan_export: PlanOutput,
+  plan_run: PlanOutput,
+  plan_admin: PlanOutput,
+  /** The source contract's events page, as the RPC method answers it (review of #8: the widened output). */
+  events_list: object2({
+    ...Base,
+    ...Untrusted,
+    source: _enum2(["queries", "runs"]).optional(),
+    account: string4().optional(),
+    owner: object2({ id: string4(), label: string4() }).optional(),
+    events: array2(unknown2()),
+    cursor: string4().optional(),
+    more: boolean4().optional(),
+    scope: record3(string4(), union2([string4(), array2(string4())])).optional(),
+    gap: object2({ reason: _enum2(["window-truncated", "expired"]), since: string4() }).optional(),
+    failed: array2(unknown2()).optional(),
+    refused: array2(unknown2()).optional(),
+    plugin: string4().optional()
+  }),
+  saved_read: object2({
+    data: object2({ columns: array2(object2({ key: string4(), label: string4() })).max(8), rows: array2(record3(string4(), union2([string4(), number4(), boolean4(), _null6()]))).max(100) }),
+    asOf: string4(),
+    cost: object2({ units: array2(object2({ per: string4(), count: number4() })) }).optional(),
+    trust: literal2("untrusted")
+  }),
+  save: object2({ ...Base, ...Untrusted, path: string4().optional(), format: _enum2(["csv", "jsonl", "parquet", "arrow"]).optional(), rows: number4().optional(), bytes: number4().optional(), sha256: string4().optional(), statementId: string4().optional(), warehouse: WarehouseUse.optional(), charts: object2({ path: string4(), format: string4(), rows: number4(), fitsCharts: boolean4() }).optional() }),
+  write: object2({ ...Base, ...Untrusted, output: unknown2().optional(), statementId: string4().optional(), rowsAffected: number4().optional(), durationMs: number4().optional(), warehouse: WarehouseUse.optional() }),
+  delete: object2({ ...Base, ...Untrusted, output: unknown2().optional(), statementId: string4().optional(), rowsAffected: number4().optional(), durationMs: number4().optional(), warehouse: WarehouseUse.optional() }),
+  share: object2({ ...Base, ...Untrusted, output: unknown2().optional(), statementId: string4().optional(), rowsAffected: number4().optional(), durationMs: number4().optional(), warehouse: WarehouseUse.optional() }),
+  export: object2({ ...Base, ...Untrusted, output: unknown2().optional(), statementId: string4().optional(), rowsAffected: number4().optional(), durationMs: number4().optional(), warehouse: WarehouseUse.optional() }),
+  run: object2({ ...Base, ...Untrusted, output: unknown2().optional(), statementId: string4().optional(), runId: number4().optional(), rowsAffected: number4().optional(), durationMs: number4().optional(), warehouse: WarehouseUse.optional() }),
+  admin: object2({ ...Base, ...Untrusted, output: unknown2().optional(), statementId: string4().optional(), rowsAffected: number4().optional(), durationMs: number4().optional(), warehouse: WarehouseUse.optional() }),
+  cancel: object2({ ...Base, ...Untrusted, cancelled: string4().optional() }),
+  stop: object2({ ...Base, ...Untrusted, warehouse: WarehouseId.optional(), stopped: boolean4().optional() }),
+  start: object2({ ...Base, ...Untrusted, warehouse: WarehouseId.optional(), status: string4().optional(), usdPerHour: number4().optional() }),
+  probe: object2({ account: string4(), owner: object2({ id: string4(), label: string4() }), scopes: array2(string4()).optional(), trust: literal2("untrusted") }),
+  saved_list: unknown2()
+};
+
+// src/auth/redirect.ts
+var LOOPBACK = /* @__PURE__ */ new Set(["localhost", "127.0.0.1", "[::1]", "::1"]);
+var MAX_REDIRECT = 256;
+function invalid2(what, next) {
+  throw new DatabricksError("AUTH_CLIENT_INVALID", `The sign-in's redirect URL is unusable: ${what}.`, next);
+}
+function isLoopbackHost(hostname4) {
+  return LOOPBACK.has(hostname4.toLowerCase());
+}
+function wellFormed(value) {
+  return /^[\x21-\x7e]+$/u.test(value);
+}
+function signInRedirect(input) {
+  const port = input.callbackPort;
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    invalid2("callbackPort is not a port from 1 to 65535", "Set the plugin's callbackPort to the local port the redirect reaches, or leave it at 8765.");
+  }
+  const configured = input.redirectUri?.trim();
+  if (!configured) {
+    return { uri: `http://localhost:${port}/callback`, port, paths: ["/callback"] };
+  }
+  if (!wellFormed(configured) || configured.length > MAX_REDIRECT) {
+    invalid2("it contains a space, a control character or an unencoded character, or is longer than 256 characters", "Set redirectUri to the exact relay address the host gives you.");
+  }
+  let url2;
+  try {
+    url2 = new URL(configured);
+  } catch {
+    invalid2("it is not an absolute URL", "Set redirectUri to the exact relay address the host gives you, such as https://id.example.com/connect/callback.");
+  }
+  if (url2.username || url2.password) invalid2("it carries a user name or password", "Use the relay address from the host, without credentials.");
+  if (url2.hash) invalid2("it has a fragment", "Use the relay address from the host, without a fragment.");
+  const loopback = isLoopbackHost(url2.hostname);
+  if (url2.protocol !== "https:" && !(url2.protocol === "http:" && loopback)) {
+    invalid2("it must use https, unless it points at localhost or 127.0.0.1", "Use the https relay address the host gives you, or a loopback redirect.");
+  }
+  if (loopback) {
+    if (url2.port !== String(port)) {
+      invalid2("a loopback redirect must name the callback port", "Set callbackPort to the port in redirectUri, or leave redirectUri unset for http://localhost:8765/callback.");
+    }
+    if (!url2.pathname || url2.pathname === "/") invalid2("a loopback redirect needs a callback path", "Use the path /callback, or leave redirectUri unset.");
+  }
+  return { uri: configured, port, paths: [url2.pathname || "/callback"] };
+}
+
+// src/auth/scopes.ts
+var BASE_SCOPES = ["sql", "unity-catalog", "query-history", "openid", "email", "profile", "offline_access"];
+var FEATURE_SCOPES = { jobs: "jobs", workspace: "workspace", files: "files" };
+function requestedScopes(features, choice) {
+  if (choice === "all-apis") return ["all-apis", "offline_access"];
+  const selected = Object.keys(FEATURE_SCOPES).filter((feature) => features.includes(feature));
+  return [...BASE_SCOPES, ...selected.map((feature) => FEATURE_SCOPES[feature])];
+}
+function featureOfScope(scope3) {
+  return Object.keys(FEATURE_SCOPES).find((feature) => FEATURE_SCOPES[feature] === scope3);
+}
+
+// src/auth/form.ts
+var CLIENT_ID2 = /^[A-Za-z0-9][A-Za-z0-9._-]{7,127}$/u;
+var CLIENT_PATTERN = "^\\s*$|[A-Za-z0-9][A-Za-z0-9._-]{7,127}$";
+var HOST_PATTERN = "^\\s*$|https://\\S+$";
+function integrationIdFor(alias) {
+  return accountName(DISPLAY_NAME.toLowerCase(), alias);
+}
+function signInForm(account, redirect) {
+  const fine = requestedScopes(account.features, "fine");
+  const all = requestedScopes(account.features, "all-apis");
+  const hosted = account.host !== void 0;
+  const cliented = account.clientId !== void 0;
+  return [
+    {
+      key: "host",
+      type: "string",
+      title: "Workspace URL",
+      description: "The URL of the Databricks workspace you work in, from the browser's address bar. It must start with https://.",
+      required: !hosted,
+      placeholder: "https://dbc-1234abcd-5678.cloud.databricks.com",
+      pattern: HOST_PATTERN,
+      ...hosted ? { default: account.host, hidden: true } : {}
+    },
+    {
+      key: "clientId",
+      type: "string",
+      title: "OAuth client ID",
+      description: `Enter the public client ID from your account administrator. Your app keeps it with the sign-in in its credential store.`,
+      required: !cliented,
+      placeholder: "7f3e2a10-5c4b-4d8e-9a1f-2b6c8d0e4f12",
+      pattern: CLIENT_PATTERN,
+      ...cliented ? { default: account.clientId, hidden: true } : {}
+    },
+    {
+      key: "scopes",
+      type: "string",
+      title: "API scopes",
+      description: "Fine-grained is recommended: the app connection allows exactly these. Choose All APIs only for an app made in the account console with All APIs.",
+      required: true,
+      default: account.scopes,
+      options: [
+        { value: "fine", label: "Fine-grained (recommended)", description: `Requests: ${fine.join(" ")}` },
+        { value: "all-apis", label: "All APIs", description: `Requests: ${all.join(" ")}` }
+      ]
+    },
+    {
+      key: "role",
+      type: "string",
+      title: "Role to assume (optional)",
+      description: `The numeric ID of an RBAC role (group) to assume, from the account console under Identity and access \u2192 Groups. A role with only USE and SELECT is recommended; it is the only hard limit on what the agent can do. ${WRITE_DISCLOSURE}`,
+      required: false,
+      ...account.role !== void 0 ? { default: account.role } : {},
+      placeholder: "1234567890123456"
+    },
+    {
+      key: "redirectUri",
+      type: "string",
+      title: "OAuth redirect URI",
+      description: "The public address Databricks sends the browser to when your app runs on another machine. Blank: http://localhost:<callbackPort>/callback.",
+      required: false,
+      hidden: true,
+      pattern: "^\\s*$|https?://\\S+$",
+      ...redirect.redirectUri !== void 0 ? { default: redirect.redirectUri } : {}
+    },
+    {
+      key: "callbackPort",
+      type: "integer",
+      title: "OAuth callback port",
+      description: "The port on 127.0.0.1 where the sign-in's listener waits for the redirect.",
+      required: false,
+      hidden: true,
+      minimum: 1,
+      maximum: 65535,
+      default: redirect.callbackPort
+    }
+  ];
+}
+function text3(answer, key) {
+  const value = answer[key];
+  if (value === void 0 || value === null) return "";
+  if (typeof value !== "string") {
+    throw new DatabricksError("AUTH_CLIENT_INVALID", `The sign-in form's ${key} answer is not text.`, "Run /connect again and enter the workspace URL and the app connection's client ID.");
+  }
+  return value.trim();
+}
+function clientError(what, next) {
+  throw new DatabricksError("AUTH_CLIENT_INVALID", what, next);
+}
+function portOf(answer, fallback2) {
+  const raw = answer["callbackPort"];
+  if (raw === void 0 || raw === null || raw === "") return fallback2;
+  const port = typeof raw === "number" ? raw : typeof raw === "string" && /^\d+$/u.test(raw.trim()) ? Number(raw.trim()) : Number.NaN;
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    clientError("The sign-in form's callbackPort is not a port from 1 to 65535.", "Set the plugin's callbackPort to the local port the redirect reaches, or leave it at 8765.");
+  }
+  return port;
+}
+function readSignInAnswer(answer, account, redirect, allowCustomHost) {
+  const answeredHost = text3(answer, "host");
+  let host2;
+  if (account.host !== void 0) {
+    host2 = parseWorkspaceHost(account.host, allowCustomHost);
+    if (answeredHost) {
+      const other = parseWorkspaceHost(answeredHost, allowCustomHost);
+      if (other.host !== host2.host) {
+        throw new DatabricksError(
+          "HOST_INVALID",
+          `accounts.${account.alias}.host is ${host2.host}, and the form named another workspace.`,
+          `Sign in to ${host2.host}, or change accounts.${account.alias}.host first.`
+        );
+      }
+    }
+  } else {
+    if (!answeredHost) throw new DatabricksError("HOST_INVALID", "The sign-in needs the workspace URL.", "Enter the workspace URL from the browser's address bar.");
+    host2 = parseWorkspaceHost(answeredHost, allowCustomHost);
+  }
+  const clientId = account.clientId ?? text3(answer, "clientId");
+  if (!clientId) clientError("No OAuth client ID: the app connection's client ID is required.", "Ask your account admin for the client ID of the app connection they created for databricks-plugin, then sign in again.");
+  if (!CLIENT_ID2.test(clientId)) clientError("The sign-in's client ID is not an OAuth client ID.", "Copy the client ID from the app connection (it is a UUID) and sign in again.");
+  const rawScopes = text3(answer, "scopes");
+  const scopes = rawScopes === "" ? account.scopes : rawScopes === "fine" || rawScopes === "all-apis" ? rawScopes : clientError("The sign-in's scope choice is not fine or all-apis.", "Run /connect again and choose Fine-grained or All APIs.");
+  const role = text3(answer, "role") || account.role || "";
+  if (role && !ROLE_GROUP.test(role)) {
+    clientError(
+      "The sign-in's role is not a numeric group ID.",
+      "Enter the numeric ID of the role's backing group (account console \u2192 Identity and access \u2192 Groups), or leave the role blank and sign in as yourself."
+    );
+  }
+  if (account.role !== void 0 && role !== account.role) {
+    throw new DatabricksError(
+      "AUTH_REQUIRED",
+      `accounts.${account.alias}.role is ${account.role}, and the sign-in form chose ${role || "no role"}.`,
+      `Sign in with role ${account.role}, or change accounts.${account.alias}.role first.`
+    );
+  }
+  const redirectUri = text3(answer, "redirectUri") || redirect.redirectUri;
+  const resolved = signInRedirect({ ...redirectUri ? { redirectUri } : {}, callbackPort: portOf(answer, redirect.callbackPort) });
+  return { host: host2, clientId, scopes, ...role ? { roleGroupId: role } : {}, redirect: resolved };
+}
+
+// src/auth/token.ts
+var TIMEOUT_MS = 3e4;
+var secondsText = (ms) => `${ms >= 1e3 ? Math.round(ms / 1e3) : ms / 1e3} seconds`;
+var OAUTH_CODE = /^[a-z][a-z0-9_]{2,40}$/u;
+function isRecord(value) {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+function failure4(alias, status, json2, invalidScope) {
+  const raw = typeof json2["error"] === "string" ? json2["error"] : "";
+  const code = OAUTH_CODE.test(raw) ? raw : "";
+  const says = code ? ` Databricks answered ${code}.` : "";
+  const next = "Check the client ID and the app connection's redirect URLs and scopes; app changes can take 30 minutes.";
+  if (code === "invalid_scope") {
+    return invalidScope === "scope" ? new DatabricksError("AUTH_SCOPE_MISSING", `The OAuth token request asked for a scope the OAuth secret does not allow (HTTP ${status}).${says}`, "Generate a secret with the API scopes this plugin needs, or sign in interactively.") : new DatabricksError("AUTH_CLIENT_INVALID", `Databricks refused the app connection's scopes (HTTP ${status}).${says}`, "Choose the other scope set on the sign-in form (fine or all-apis), or ask the admin to allow the scope on the app connection.");
+  }
+  if (code === "invalid_client" || code === "unauthorized_client") {
+    return new DatabricksError("AUTH_CLIENT_INVALID", `Databricks refused the OAuth client (HTTP ${status}).${says}`, next);
+  }
+  if (code === "invalid_grant") {
+    return new DatabricksError("AUTH_REQUIRED", `The sign-in's grant is no longer valid (HTTP ${status}).${says}`, `Sign in again with /connect, or with opencode auth login ${integrationIdFor(alias)}.`);
+  }
+  return new DatabricksError("UNAVAILABLE", `The OAuth token endpoint failed (HTTP ${status}).${says}`, "Try again in a few seconds; if it persists, check the workspace URL and the app connection.");
+}
+async function requestToken(request) {
+  if (request.signal.aborted) throw new DatabricksError("CANCELLED", "The call was stopped.");
+  const timeoutMs = request.timeoutMs ?? TIMEOUT_MS;
+  const timeout = AbortSignal.timeout(timeoutMs);
+  const signal = AbortSignal.any([request.signal, timeout]);
+  const headers = { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" };
+  if (request.basic) headers["Authorization"] = `Basic ${Buffer.from(`${request.basic.user}:${request.basic.secret}`).toString("base64")}`;
+  let response;
+  try {
+    response = await request.fetch(request.endpoint, {
+      method: "POST",
+      headers: Object.fromEntries(stripTraceHeaders(headers).entries()),
+      body: new URLSearchParams(request.form).toString(),
+      redirect: "error",
+      signal
+    });
+  } catch (error3) {
+    if (request.signal.aborted) throw new DatabricksError("CANCELLED", "The call was stopped.");
+    if (timeout.aborted) throw new DatabricksError("UNAVAILABLE", `The OAuth token endpoint did not answer within ${secondsText(timeoutMs)}.`, "Try again; if it persists, check the network and the workspace URL.");
+    throw new DatabricksError("UNAVAILABLE", "The OAuth token endpoint could not be reached.", "Try again; if it persists, check the network and the workspace URL.");
+  }
+  let text8 = "";
+  try {
+    text8 = await response.text();
+  } catch {
+  }
+  let json2 = {};
+  if (text8.trim()) {
+    try {
+      const parsed = JSON.parse(text8);
+      if (isRecord(parsed)) json2 = parsed;
+    } catch {
+      if (response.ok) throw new DatabricksError("UNAVAILABLE", "The OAuth token endpoint answered something that is not JSON.", "Try again; if it persists, report it.");
+    }
+  }
+  if (!response.ok) throw failure4(request.alias, response.status, json2, request.invalidScope ?? "client");
+  const accessToken = typeof json2["access_token"] === "string" ? json2["access_token"] : "";
+  if (!accessToken) throw new DatabricksError("UNAVAILABLE", "The OAuth token endpoint returned no access token.", "Try again; if it persists, check the app connection.");
+  const refreshToken = typeof json2["refresh_token"] === "string" && json2["refresh_token"] ? json2["refresh_token"] : void 0;
+  const rawExpires = typeof json2["expires_in"] === "number" ? json2["expires_in"] : Number(json2["expires_in"]);
+  const expiresIn = Number.isFinite(rawExpires) && rawExpires > 0 ? Math.floor(rawExpires) : 3600;
+  const scope3 = typeof json2["scope"] === "string" ? json2["scope"] : void 0;
+  const scopes = scope3 ? scope3.split(/\s+/u).filter(Boolean) : void 0;
+  return { accessToken, expiresIn, ...refreshToken ? { refreshToken } : {}, ...scopes && scopes.length > 0 ? { scopes } : {} };
+}
+
+// src/auth/oauth.ts
+var DEFAULT_TIMEOUT_MS2 = 10 * 60 * 1e3;
+var OAUTH_METHOD_ID = "databricks";
+function authorizeUrl(input) {
+  const url2 = new URL(input.endpoint ?? `${input.host}/oidc/v1/authorize`);
+  url2.searchParams.set("client_id", input.clientId);
+  url2.searchParams.set("redirect_uri", input.redirectUri);
+  url2.searchParams.set("response_type", "code");
+  url2.searchParams.set("state", input.state);
+  url2.searchParams.set("code_challenge", input.pkce.challenge);
+  url2.searchParams.set("code_challenge_method", "S256");
+  url2.searchParams.set("scope", input.scopes.join(" "));
+  if (input.roleGroupId) url2.searchParams.set("assume_group", input.roleGroupId);
+  return url2.toString();
+}
+function listen(server, port) {
+  return new Promise((resolve4, reject) => {
+    const failed = () => {
+      server.off("listening", ready);
+      reject(new DatabricksError("AUTH_CLIENT_INVALID", `The sign-in could not listen on 127.0.0.1:${port}; another program may be using callbackPort ${port}.`, "Free the port, or set the plugin's callbackPort to another local port."));
+    };
+    const ready = () => {
+      server.off("error", failed);
+      resolve4();
+    };
+    server.once("error", failed);
+    server.once("listening", ready);
+    server.listen(port, "127.0.0.1");
+  });
+}
+async function closeServer(server) {
+  if (!server.listening) return;
+  await new Promise((resolve4) => {
+    const timer = setTimeout(() => {
+      server.closeAllConnections?.();
+      resolve4();
+    }, 500);
+    timer.unref?.();
+    server.close(() => {
+      clearTimeout(timer);
+      resolve4();
+    });
+  });
+}
+function instructions(input) {
+  const relay = input.redirect.uri.startsWith("https://");
+  const hint = relay ? `If ${DISPLAY_NAME} shows redirect_uri_mismatch, the app connection does not list ${input.redirect.uri} exactly.` : `If ${DISPLAY_NAME} shows redirect_uri_mismatch, the app connection does not list ${input.redirect.uri} exactly, character for character.`;
+  return `Sign in to ${DISPLAY_NAME}${input.alias === "default" ? "" : ` (${input.alias})`} at ${input.host}. Databricks will ask you to approve exactly these scopes: ${input.scopes.join(", ")}. ${hint} Changes to an app connection can take 30 minutes.`;
+}
+async function authorizeDatabricks(input) {
+  const pkce = createPkce();
+  const state = createState();
+  const now = input.now;
+  const timeoutMs = input.timeoutMs ?? DEFAULT_TIMEOUT_MS2;
+  const tokenEndpoint = input.tokenEndpoint ?? `${input.host}/oidc/v1/token`;
+  let settle3;
+  let fail2;
+  const callback = new Promise((resolve4, reject) => {
+    settle3 = resolve4;
+    fail2 = reject;
+  });
+  void callback.catch(() => {
+  });
+  let finished = false;
+  let processing = false;
+  let timer;
+  const finish2 = async (error3, credential) => {
+    if (finished) return;
+    finished = true;
+    if (timer) clearTimeout(timer);
+    await closeServer(server);
+    if (error3) fail2(error3);
+    else if (credential) settle3(credential);
+    else fail2(new DatabricksError("AUTH_REQUIRED", "The Databricks sign-in produced no credential.", "Run /connect again and choose Databricks."));
+  };
+  const handle = async (request, response) => {
+    try {
+      if (request.method !== "GET") {
+        respond(response, 405, "failed", "Method not allowed", "Use the sign-in link from your app.");
+        return;
+      }
+      const url3 = new URL(request.url ?? "/", "http://127.0.0.1");
+      if (!input.redirect.paths.includes(url3.pathname)) {
+        respond(response, 404, "failed", "Not found", "This is not the OAuth callback.");
+        return;
+      }
+      if (finished) {
+        respond(response, 409, "failed", "Sign-in already finished", "This sign-in attempt has already completed.");
+        return;
+      }
+      const answerState = url3.searchParams.get("state") ?? "";
+      const denied = url3.searchParams.get("error");
+      const code = url3.searchParams.get("code");
+      if (!answerState && !denied && !code) {
+        respond(response, 400, "waiting", "Waiting for the Databricks sign-in", "Open the sign-in link from your app.");
+        return;
+      }
+      if (!sameState(answerState, state)) {
+        respond(response, 400, "waiting", "Sign-in not accepted", "The OAuth state did not match, so this callback was ignored. The sign-in is still waiting for the browser.");
+        return;
+      }
+      if (denied) {
+        const named = /^[A-Za-z0-9_.-]{1,80}$/u.test(denied) ? denied : "authorization failed";
+        respond(response, 400, named === "access_denied" ? "cancelled" : "failed");
+        await finish2(
+          named === "invalid_scope" ? new DatabricksError("AUTH_CLIENT_INVALID", "Databricks refused the requested scopes (invalid_scope).", "Choose the other scope set on the sign-in form (fine or all-apis), or ask the admin to allow the scope on the app connection.") : new DatabricksError("AUTH_REQUIRED", `The Databricks sign-in was not completed (${named}).`, "Run /connect again and choose Databricks.")
+        );
+        return;
+      }
+      if (!code) {
+        respond(response, 400, "failed", "Sign-in failed", "The callback did not include an authorisation code.");
+        await finish2(new DatabricksError("AUTH_REQUIRED", "The Databricks callback did not include an authorization code.", "Run /connect again and choose Databricks."));
+        return;
+      }
+      if (processing) {
+        respond(response, 409, "verifying", "Sign-in already in progress", "This sign-in attempt is already being completed.");
+        return;
+      }
+      processing = true;
+      try {
+        const token = await requestToken({
+          alias: input.alias,
+          endpoint: tokenEndpoint,
+          form: {
+            grant_type: "authorization_code",
+            code,
+            client_id: input.clientId,
+            redirect_uri: input.redirect.uri,
+            code_verifier: pkce.verifier,
+            scope: input.scopes.join(" ")
+          },
+          fetch: input.fetch,
+          signal: new AbortController().signal
+        });
+        if (!token.refreshToken) {
+          throw new DatabricksError(
+            "AUTH_REQUIRED",
+            "Databricks returned no refresh token, so this sign-in would stop working after an hour.",
+            "Ask the account admin to include the offline_access scope on the app connection, then sign in again."
+          );
+        }
+        const metadata = signInMetadata({
+          host: input.host,
+          clientId: input.clientId,
+          scopes: input.choice,
+          requestedScopes: input.scopes,
+          grantedScopes: token.scopes ?? input.scopes,
+          ...input.roleGroupId !== void 0 ? { roleGroupId: input.roleGroupId } : {},
+          generation: now()
+        });
+        const credential = {
+          type: "oauth",
+          methodID: OAUTH_METHOD_ID,
+          refresh: token.refreshToken,
+          access: token.accessToken,
+          expires: Math.floor(now() + token.expiresIn * 1e3),
+          metadata
+        };
+        if (!finished) respond(response, 200, "received");
+        await finish2(void 0, credential);
+      } catch (error3) {
+        if (!finished) respond(response, 500, "failed");
+        await finish2(error3 instanceof Error ? error3 : new DatabricksError("UNAVAILABLE", "The Databricks sign-in failed.", "Try again."));
+      }
+    } catch {
+      if (!finished) respond(response, 500, "failed");
+      await finish2(new DatabricksError("UNAVAILABLE", "The local OAuth callback could not be processed.", "Try the sign-in again."));
+    }
+  };
+  const server = createServer((request, response) => {
+    void handle(request, response);
+  });
+  try {
+    await listen(server, input.redirect.port);
+  } catch (error3) {
+    await closeServer(server);
+    throw error3;
+  }
+  server.unref?.();
+  server.on("error", () => {
+    void finish2(new DatabricksError("UNAVAILABLE", "The local callback server stopped unexpectedly.", "Try the sign-in again."));
+  });
+  timer = setTimeout(() => {
+    const minutes = Math.max(1, Math.round(timeoutMs / 6e4));
+    void finish2(new DatabricksError("AUTH_REQUIRED", `The Databricks sign-in timed out after ${minutes} minute${minutes === 1 ? "" : "s"}.`, "Run /connect again and choose Databricks."));
+  }, timeoutMs);
+  timer.unref?.();
+  let url2;
+  try {
+    url2 = authorizeUrl({
+      host: input.host,
+      clientId: input.clientId,
+      redirectUri: input.redirect.uri,
+      scopes: input.scopes,
+      state,
+      pkce,
+      ...input.roleGroupId !== void 0 ? { roleGroupId: input.roleGroupId } : {},
+      ...input.authorizeEndpoint !== void 0 ? { endpoint: input.authorizeEndpoint } : {}
+    });
+  } catch (error3) {
+    await closeServer(server);
+    throw error3 instanceof Error ? error3 : new DatabricksError("UNAVAILABLE", "The authorize URL could not be built.", "Check the workspace URL.");
+  }
+  return { url: url2, instructions: instructions(input), expiresAt: now() + timeoutMs, mode: "auto", callback };
+}
+
+// src/auth/headless.ts
+import { spawn } from "node:child_process";
+
+// src/provider/redact.ts
+var SECRETS = [
+  [/\b(bearer|basic|token)\s+[\w.~+/=-]{8,}/gi, "$1 [redacted]"],
+  [
+    /\b([\w-]*(?:api[_-]?key|access[_-]?key|private[_-]?key|token|secret|password|signature|credential)["']?\s*[:=]\s*)["']?[^\s"'&,;]+["']?/gi,
+    "$1[redacted]"
+  ],
+  [/\beyJ[\w-]{4,}\.[\w-]{4,}\.[\w-]{4,}/g, "[redacted]"],
+  [/\b(?:sk|pk|rk|ghp|gho|ghu|ghs|ghr|github_pat|glpat|xox[abposr]|lin_api|lin_oauth)[-_][\w-]{8,}/gi, "[redacted]"],
+  [/\b(?:dapi|dkea|dose)[0-9a-z]{16,}(?:-\d+)?/gi, "[redacted]"],
+  [/[\w+=-]{40,}/g, "[redacted]"]
+];
+var REASON_LIMIT = 160;
+var CONTROLS = new RegExp("\\p{Cc}+", "gu");
+var BIDI = /[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g;
+var withoutUrlSecrets = (text8) => text8.replace(/\bhttps?:\/\/[^\s"'<>]+/gi, (url2) => url2.replace(/^(https?:\/\/)[^/?#@]*@/i, "$1").replace(/[?#].*$/s, ""));
+var oneLine2 = (text8) => text8.replace(BIDI, "").replace(CONTROLS, " ").replace(/\s+/g, " ").trim();
+function cut2(text8, limit) {
+  const characters = Array.from(text8);
+  return characters.length > limit ? `${characters.slice(0, limit - 1).join("")}\u2026` : text8;
+}
+function redact(text8) {
+  return oneLine2(SECRETS.reduce((value, [pattern, replacement]) => value.replace(pattern, replacement), withoutUrlSecrets(text8)));
+}
+function shortReason(text8) {
+  const reason = redact(text8).replace(/[.\s]+$/, "");
+  if (reason === "") return void 0;
+  return cut2(reason, REASON_LIMIT);
+}
+function withoutSecret(text8, secret) {
+  if (!secret || secret.length < 4) return text8;
+  return text8.split(secret).join("[redacted]");
+}
+
+// src/auth/headless.ts
+var CACHE_SKEW_MS = 6e4;
+var CLI_TIMEOUT_MS = 3e4;
+var OUTPUT_CAP = 1024 * 1024;
+function tokenCache() {
+  const entries = /* @__PURE__ */ new Map();
+  return {
+    get(key, now) {
+      const token = entries.get(key);
+      if (!token || token.expiresAt - CACHE_SKEW_MS <= now) return void 0;
+      return token;
+    },
+    set(key, minted) {
+      entries.set(key, minted);
+    },
+    deleteAlias(alias) {
+      const m2mPrefix = `m2m:${alias}:`;
+      const cliKey = `cli:${alias}`;
+      for (const key of entries.keys()) {
+        if (key === cliKey || key.startsWith(m2mPrefix)) entries.delete(key);
+      }
+    }
+  };
+}
+function patToken(alias, settings, env) {
+  const name2 = settings.tokenEnv;
+  if (!name2) throw new DatabricksError("AUTH_REQUIRED", `Account ${alias} uses mode pat but names no tokenEnv.`, `Set accounts.${alias}.tokenEnv to the environment variable that holds the token.`);
+  const value = env[name2]?.trim();
+  if (!value) {
+    throw new DatabricksError("AUTH_REQUIRED", `The environment variable ${name2} for ${alias} is not set.`, `Set ${name2} to a Databricks personal access token, or sign in interactively with /connect.`);
+  }
+  return { accessToken: value, expiresAt: Number.MAX_SAFE_INTEGER, scopes: ["all-apis"] };
+}
+function m2mScope(scopes) {
+  const named = scopes.filter((scope3) => scope3 !== "any").sort();
+  return named.length > 0 ? named.join(" ") : "all-apis";
+}
+async function m2mToken(input) {
+  if (input.signal.aborted) throw new DatabricksError("CANCELLED", "The call was stopped.");
+  const { alias, settings } = input;
+  const secretName = settings.clientSecretEnv;
+  const clientId = settings.clientId;
+  if (!secretName) throw new DatabricksError("AUTH_REQUIRED", `Account ${alias} uses mode m2m but names no clientSecretEnv.`, `Set accounts.${alias}.clientSecretEnv to the environment variable that holds the OAuth secret.`);
+  if (!clientId) throw new DatabricksError("AUTH_CLIENT_INVALID", `Account ${alias} uses mode m2m but names no clientId.`, `Set accounts.${alias}.clientId to the service principal's application ID.`);
+  const secret = input.env[secretName];
+  if (!secret) {
+    throw new DatabricksError("AUTH_REQUIRED", `The environment variable ${secretName} for ${alias} is not set.`, `Set ${secretName} to the service principal's OAuth secret, or sign in interactively with /connect.`);
+  }
+  const host2 = settings.host;
+  if (!host2) throw new DatabricksError("AUTH_CLIENT_INVALID", `Account ${alias} uses mode m2m but names no workspace host.`, `Set accounts.${alias}.host to the workspace URL.`);
+  const endpoint = parseWorkspaceHost(host2, input.allowCustomHost ?? false).host;
+  const scope3 = m2mScope(input.scopes);
+  const key = `m2m:${alias}:${scope3}`;
+  const cached3 = input.cache.get(key, input.now());
+  if (cached3) return cached3;
+  const token = await requestToken({
+    alias,
+    endpoint: input.tokenEndpoint ?? `${endpoint}/oidc/v1/token`,
+    form: {
+      grant_type: "client_credentials",
+      scope: scope3,
+      ...settings.role !== void 0 ? { assume_group: settings.role } : {}
+    },
+    basic: { user: clientId, secret },
+    fetch: input.fetch,
+    signal: input.signal,
+    invalidScope: "scope"
+  });
+  const granted = token.scopes ?? scope3.split(" ");
+  const minted = { accessToken: token.accessToken, expiresAt: input.now() + token.expiresIn * 1e3, scopes: granted };
+  input.cache.set(key, minted);
+  return minted;
+}
+var runDatabricksCli = (input) => new Promise((resolve4) => {
+  if (input.signal.aborted) {
+    resolve4({ code: null, stdout: "", stderr: "", aborted: true });
+    return;
+  }
+  let stdout = "";
+  let stderr = "";
+  let settled = false;
+  let timer;
+  const child = spawn(input.command, [...input.args], { shell: false, env: input.env, stdio: ["ignore", "pipe", "pipe"], windowsHide: true });
+  const finish2 = (result) => {
+    if (settled) return;
+    settled = true;
+    if (timer) clearTimeout(timer);
+    resolve4({ ...result, stdout, stderr });
+  };
+  timer = setTimeout(() => {
+    child.kill("SIGKILL");
+    finish2({ code: null, timedOut: true });
+  }, input.timeoutMs);
+  timer.unref?.();
+  child.stdout.on("data", (chunk) => {
+    if (stdout.length < OUTPUT_CAP) stdout += chunk.toString("utf8");
+  });
+  child.stderr.on("data", (chunk) => {
+    if (stderr.length < OUTPUT_CAP) stderr += chunk.toString("utf8");
+  });
+  child.on("error", (error3) => finish2({ code: null, ...error3.code === "ENOENT" ? { missing: true } : {} }));
+  child.on("close", (code) => finish2({ code }));
+  input.signal.addEventListener(
+    "abort",
+    () => {
+      child.kill("SIGTERM");
+      const force = setTimeout(() => child.kill("SIGKILL"), 1e3);
+      force.unref?.();
+      finish2({ code: null, aborted: true });
+    },
+    { once: true }
+  );
+});
+function cliEnvironment(env) {
+  const cleaned = {};
+  for (const [key, value] of Object.entries(env)) {
+    if (!key.startsWith("DATABRICKS_") || key === "DATABRICKS_CONFIG_FILE") cleaned[key] = value;
+  }
+  return cleaned;
+}
+function isRecord2(value) {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+async function cliToken(input) {
+  if (input.signal.aborted) throw new DatabricksError("CANCELLED", "The call was stopped.");
+  const { alias, settings } = input;
+  const profile2 = settings.profile;
+  if (!profile2) throw new DatabricksError("AUTH_REQUIRED", `Account ${alias} uses mode cli but names no profile.`, `Set accounts.${alias}.profile to a profile \`databricks auth login\` created.`);
+  const cached3 = input.cache.get(`cli:${alias}`, input.now());
+  if (cached3) return cached3;
+  const runner = input.run ?? runDatabricksCli;
+  const result = await runner({
+    command: input.command ?? "databricks",
+    args: ["auth", "token", "--profile", profile2, "-o", "json"],
+    env: cliEnvironment(input.env),
+    signal: input.signal,
+    timeoutMs: CLI_TIMEOUT_MS
+  });
+  if (result.aborted) throw new DatabricksError("CANCELLED", "The call was stopped.");
+  if (result.missing) {
+    throw new DatabricksError("AUTH_REQUIRED", "The Databricks CLI is not installed or not on PATH.", `Install the CLI and run databricks auth login --profile ${profile2}, or sign in interactively with /connect.`);
+  }
+  if (result.timedOut) throw new DatabricksError("UNAVAILABLE", `The Databricks CLI did not answer within ${CLI_TIMEOUT_MS / 1e3} seconds for profile ${profile2}.`, "Run databricks auth token --profile " + profile2 + " in a terminal to see why.");
+  if (result.code !== 0) {
+    const detail2 = shortReason(result.stderr);
+    throw new DatabricksError(
+      "AUTH_REQUIRED",
+      `The Databricks CLI could not get a token for profile ${profile2} (exit code ${result.code ?? "unknown"}).`,
+      `Run databricks auth login --profile ${profile2} again, or sign in interactively with /connect.`,
+      detail2 ? { message: detail2, trust: "untrusted" } : void 0
+    );
+  }
+  let answer;
+  try {
+    answer = JSON.parse(result.stdout);
+  } catch {
+    throw new DatabricksError("AUTH_REQUIRED", `The Databricks CLI's answer for profile ${profile2} is not JSON.`, "Update the Databricks CLI, or sign in interactively with /connect.");
+  }
+  const access = isRecord2(answer) && typeof answer["access_token"] === "string" ? answer["access_token"] : "";
+  const expiry = isRecord2(answer) && typeof answer["expiry"] === "string" ? Date.parse(answer["expiry"]) : Number.NaN;
+  if (!access) throw new DatabricksError("AUTH_REQUIRED", `The Databricks CLI returned no access token for profile ${profile2}.`, `Run databricks auth login --profile ${profile2} again.`);
+  if (Number.isNaN(expiry)) throw new DatabricksError("AUTH_REQUIRED", `The Databricks CLI returned no usable expiry for profile ${profile2}.`, "Update the Databricks CLI, then run databricks auth login again.");
+  if (expiry <= input.now()) throw new DatabricksError("AUTH_REQUIRED", `The Databricks CLI's cached token for profile ${profile2} has expired.`, `Run databricks auth login --profile ${profile2} again.`);
+  const minted = { accessToken: access, expiresAt: expiry, scopes: ["all-apis"] };
+  input.cache.set(`cli:${alias}`, minted);
+  return minted;
+}
+
+// src/auth/host-credential.ts
+var oauth = (credential) => credential?.type === "oauth" ? credential : void 0;
+async function attempt(store, integrationID) {
+  const connection = await store.active(integrationID);
+  if (!connection) return void 0;
+  return oauth(await store.resolve(connection));
+}
+var heldAndExpired = (alias, credential, now) => isHostHeld(credential) && credential.expires <= now ? new DatabricksError(
+  "AUTH_REQUIRED",
+  `The stored Databricks sign-in for ${alias} is held by the host and has expired; this plugin cannot renew it.`,
+  `Run /connect and choose Databricks, and sign in again from the host that holds the credential.`
+) : void 0;
+async function readHostCredential(store, alias, signal, now = Date.now) {
+  if (signal.aborted) throw new DatabricksError("CANCELLED", "The call was stopped.");
+  const integrationID = integrationIdFor(alias);
+  let first;
+  let expired2;
+  try {
+    const credential = await attempt(store, integrationID);
+    if (credential) {
+      expired2 = heldAndExpired(alias, credential, now());
+      if (!expired2) return credential;
+    }
+  } catch (error3) {
+    first = error3;
+  }
+  if (expired2) throw expired2;
+  if (first === void 0) return void 0;
+  if (signal.aborted) throw new DatabricksError("CANCELLED", "The call was stopped.");
+  try {
+    return await attempt(store, integrationID);
+  } catch {
+    if (first instanceof DatabricksError) throw first;
+    throw new DatabricksError(
+      "AUTH_REQUIRED",
+      `The stored Databricks sign-in for ${alias} could not be renewed, in this process or another.`,
+      `Run /connect and choose Databricks, or run opencode auth login ${integrationIdFor(alias)}.`
+    );
+  }
+}
+
+// src/auth/refresh.ts
+var refreshState = () => ({ latest: /* @__PURE__ */ new Map(), chains: /* @__PURE__ */ new Map() });
+function bindingOf(credential) {
+  const stored2 = readSignIn(credential.metadata);
+  return stored2 ? `${stored2.host}\0${stored2.clientId}\0${stored2.roleGroupId ?? ""}` : void 0;
+}
+var sameSignIn = (left, right) => {
+  const binding = bindingOf(left);
+  return binding !== void 0 && binding === bindingOf(right);
+};
+var cannotRenew = (alias, name2, what) => new DatabricksError("AUTH_REQUIRED", `${what} for ${alias}, so it cannot be renewed.`, `Run /connect and choose ${name2}, and sign in again.`);
+var heldByHost = (alias, name2) => new DatabricksError(
+  "AUTH_REQUIRED",
+  `The stored Databricks sign-in for ${alias} is held by the host and cannot be renewed here.`,
+  `Run /connect and choose ${name2}, and sign in again from the host that holds the credential.`
+);
+async function refreshSignIn(input) {
+  const { alias, name: name2, credential, state } = input;
+  if (isHostHeld(credential)) throw heldByHost(alias, name2);
+  const stored2 = readSignIn(credential.metadata);
+  if (!stored2) throw cannotRenew(alias, name2, "The stored sign-in has no workspace record");
+  if (!credential.refresh) throw cannotRenew(alias, name2, "The stored sign-in has no refresh token");
+  const host2 = parseWorkspaceHost(stored2.host, input.allowCustomHost ?? false).host;
+  const generation = stored2.generation ?? 0;
+  const run = async () => {
+    const latest = state.latest.get(alias);
+    if (latest) {
+      if (latest.rotatedFrom === credential.refresh && latest.generation === generation && sameSignIn(latest.credential, credential)) return latest.credential;
+      if (latest.generation > generation) return latest.credential;
+    }
+    const token = await requestToken({
+      alias,
+      endpoint: input.tokenEndpoint ?? `${host2}/oidc/v1/token`,
+      form: {
+        grant_type: "refresh_token",
+        refresh_token: credential.refresh,
+        client_id: stored2.clientId
+      },
+      fetch: input.fetch,
+      signal: input.signal ?? new AbortController().signal
+    });
+    const metadata = signInMetadata({
+      host: stored2.host,
+      clientId: stored2.clientId,
+      scopes: stored2.scopes,
+      requestedScopes: stored2.requestedScopes,
+      grantedScopes: token.scopes ?? stored2.grantedScopes,
+      ...stored2.roleGroupId !== void 0 ? { roleGroupId: stored2.roleGroupId } : {},
+      ...stored2.generation !== void 0 ? { generation: stored2.generation } : {}
+    });
+    const renewed = {
+      ...credential,
+      refresh: token.refreshToken ?? credential.refresh,
+      access: token.accessToken,
+      expires: Math.floor(input.now() + token.expiresIn * 1e3),
+      metadata
+    };
+    state.latest.set(alias, { credential: renewed, generation, rotatedFrom: credential.refresh });
+    return renewed;
+  };
+  const prior = state.chains.get(alias);
+  const chained = prior ? prior.catch(() => void 0).then(run) : run();
+  state.chains.set(alias, chained);
+  try {
+    return await chained;
+  } finally {
+    if (state.chains.get(alias) === chained) state.chains.delete(alias);
+  }
+}
+
+// src/auth/store.ts
+var SIGN_INS_KEY = "sign-ins";
+function isRecord3(value) {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+function read(value) {
+  if (!isRecord3(value) || value["version"] !== 1 || !isRecord3(value["accounts"])) return {};
+  const accounts = {};
+  for (const [alias, entry] of Object.entries(value["accounts"])) {
+    if (!isRecord3(entry) || typeof entry["host"] !== "string" || entry["host"] === "") continue;
+    const role = typeof entry["roleGroupId"] === "string" && /^\d{1,40}$/u.test(entry["roleGroupId"]) ? entry["roleGroupId"] : void 0;
+    accounts[alias] = { host: entry["host"], ...role !== void 0 ? { roleGroupId: role } : {} };
+  }
+  return accounts;
+}
+var SignInSummaries = class {
+  accounts = {};
+  storage;
+  constructor(storage) {
+    this.storage = storage;
+  }
+  /** Load the stored summary, dropping any entry that names a host this plugin would refuse. */
+  async load() {
+    if (!this.storage) return;
+    let value;
+    try {
+      value = await this.storage.get(SIGN_INS_KEY);
+    } catch {
+      return;
+    }
+    const parsed = read(value);
+    const valid = {};
+    for (const [alias, summary] of Object.entries(parsed)) {
+      try {
+        parseWorkspaceHost(summary.host, true);
+        valid[alias] = summary;
+      } catch {
+      }
+    }
+    this.accounts = valid;
+  }
+  get(alias) {
+    return this.accounts[alias];
+  }
+  /** Record what a sign-in or a token call proved, and persist it when it changed. */
+  async remember(alias, summary) {
+    const before = this.accounts[alias];
+    if (before?.host === summary.host && before.roleGroupId === summary.roleGroupId) return;
+    this.accounts = { ...this.accounts, [alias]: summary };
+    if (!this.storage) return;
+    const value = { version: 1, accounts: this.accounts };
+    try {
+      await this.storage.set(SIGN_INS_KEY, value);
+    } catch {
+    }
+  }
+  /** Forget one alias's persisted workspace summary without touching any other alias. */
+  async forget(alias) {
+    if (!Object.hasOwn(this.accounts, alias)) return;
+    this.accounts = Object.fromEntries(Object.entries(this.accounts).filter(([key]) => key !== alias));
+    if (!this.storage) return;
+    const value = { version: 1, accounts: this.accounts };
+    try {
+      await this.storage.set(SIGN_INS_KEY, value);
+    } catch {
+    }
+  }
+};
+
+// src/auth/index.ts
+var signInAgain = (alias) => `Run /connect and choose ${DISPLAY_NAME}, or run opencode auth login ${integrationIdFor(alias)}.`;
+var AuthCore = class {
+  port = this;
+  refreshes = refreshState();
+  input;
+  cache = tokenCache();
+  revocationEpoch = /* @__PURE__ */ new Map();
+  constructor(input) {
+    this.input = input;
+  }
+  async load() {
+    await this.input.summaries.load();
+  }
+  summary(alias) {
+    return this.input.summaries.get(alias);
+  }
+  /** Clear only this alias's cached token state and persisted workspace summary without touching any other alias. */
+  async revoke(alias, _credential) {
+    this.revocationEpoch.set(alias, (this.revocationEpoch.get(alias) ?? 0) + 1);
+    this.refreshes.latest.delete(alias);
+    this.cache.deleteAlias(alias);
+    await this.input.summaries.forget(alias);
+  }
+  /** The account as far as a display goes: only one whose workspace is known (from the options or the summary). */
+  accounts() {
+    const infos = [];
+    for (const settings of accountSettings(this.input.options)) {
+      const summary = this.input.summaries.get(settings.alias);
+      try {
+        const info = accountInfo(settings, summary?.host, this.input.options.allowCustomHost, summary?.roleGroupId);
+        if (info) infos.push({ ...info, enforcement: this.enforcementFor(info) });
+      } catch {
+      }
+    }
+    return infos;
+  }
+  account(alias) {
+    const settings = this.settings(alias);
+    const summary = this.input.summaries.get(settings.alias);
+    const info = accountInfo(settings, summary?.host, this.input.options.allowCustomHost, summary?.roleGroupId);
+    if (!info) {
+      throw new DatabricksError(
+        "AUTH_REQUIRED",
+        `No workspace URL is known for ${settings.alias} yet.`,
+        `Run /connect and choose ${DISPLAY_NAME} and enter the workspace URL, or set accounts.${settings.alias}.host.`
+      );
+    }
+    return { ...info, enforcement: this.enforcementFor(info) };
+  }
+  async token(alias, scopes, signal) {
+    if (signal.aborted) throw new DatabricksError("CANCELLED", "The call was stopped.");
+    const settings = this.settings(alias);
+    switch (settings.mode) {
+      case "interactive":
+        return this.interactive(settings, scopes, signal);
+      case "pat": {
+        const host2 = this.workspaceOf(settings);
+        return this.checked(patToken(alias, settings, this.input.env), scopes, settings, host2);
+      }
+      case "m2m": {
+        const host2 = this.workspaceOf(settings);
+        return this.checked(
+          await m2mToken({
+            alias,
+            settings,
+            env: this.input.env,
+            scopes,
+            fetch: this.input.fetch,
+            now: this.input.now,
+            allowCustomHost: this.input.options.allowCustomHost,
+            signal,
+            cache: this.cache,
+            ...this.input.tokenEndpoint !== void 0 ? { tokenEndpoint: this.input.tokenEndpoint } : {}
+          }),
+          scopes,
+          settings,
+          host2
+        );
+      }
+      case "cli": {
+        const host2 = this.workspaceOf(settings);
+        return this.checked(
+          await cliToken({
+            alias,
+            settings,
+            env: this.input.env,
+            now: this.input.now,
+            signal,
+            cache: this.cache,
+            ...this.input.runCli !== void 0 ? { run: this.input.runCli } : {},
+            ...this.input.cliCommand !== void 0 ? { command: this.input.cliCommand } : {}
+          }),
+          scopes,
+          settings,
+          host2
+        );
+      }
+    }
+  }
+  /** The host's refresh callback: one serialized renewal, and the rotated credential it returns for the host to store. */
+  async refresh(alias, credential, signal) {
+    const epoch = this.revocationEpoch.get(alias) ?? 0;
+    const renewed = await refreshSignIn({
+      alias,
+      name: `${DISPLAY_NAME}${alias === "default" ? "" : ` (${alias})`}`,
+      credential,
+      fetch: this.input.fetch,
+      now: this.input.now,
+      allowCustomHost: this.input.options.allowCustomHost,
+      state: this.refreshes,
+      ...signal !== void 0 ? { signal } : {},
+      ...this.input.tokenEndpoint !== void 0 ? { tokenEndpoint: this.input.tokenEndpoint } : {}
+    });
+    if ((this.revocationEpoch.get(alias) ?? 0) === epoch) {
+      await this.remember(alias, renewed, "read");
+    } else {
+      this.refreshes.latest.delete(alias);
+    }
+    return renewed;
+  }
+  /** Record a completed sign-in or a resolved token's triple. */
+  async remember(alias, credential, kind = "read") {
+    const stored2 = readSignIn(credential.metadata);
+    if (!stored2) return;
+    const generation = stored2.generation ?? 0;
+    const latest = this.refreshes.latest.get(alias);
+    if (!latest || generation > latest.generation || kind === "sign-in" && generation >= latest.generation) {
+      this.refreshes.latest.set(alias, { credential, generation });
+    }
+    await this.input.summaries.remember(alias, { host: stored2.host, ...stored2.roleGroupId !== void 0 ? { roleGroupId: stored2.roleGroupId } : {} });
+  }
+  enforcementFor(info) {
+    return info.mode === "m2m" ? "service-principal" : info.role !== void 0 ? "role-requested" : "identity";
+  }
+  settings(alias) {
+    const settings = settingsOf(this.input.options, alias);
+    if (!settings) {
+      throw new DatabricksError("AUTH_REQUIRED", `No Databricks account is named ${alias}.`, `Use one of the configured accounts: ${accountSettings(this.input.options).map((account) => account.alias).join(", ")}.`);
+    }
+    return settings;
+  }
+  workspaceOf(settings) {
+    if (!settings.host) {
+      throw new DatabricksError("AUTH_REQUIRED", `No workspace URL is configured for ${settings.alias}.`, `Set accounts.${settings.alias}.host.`);
+    }
+    return parseWorkspaceHost(settings.host, this.input.options.allowCustomHost).host;
+  }
+  async interactive(settings, scopes, signal) {
+    const epoch = this.revocationEpoch.get(settings.alias) ?? 0;
+    let credential;
+    try {
+      credential = await this.input.credentials.read(settings.alias, signal);
+    } catch (error3) {
+      if (error3 instanceof DatabricksError) throw error3;
+      throw new DatabricksError("AUTH_REQUIRED", `The stored Databricks sign-in for ${settings.alias} could not be read.`, signInAgain(settings.alias));
+    }
+    if (!credential) throw new DatabricksError("AUTH_REQUIRED", `No Databricks sign-in is stored for ${settings.alias}.`, signInAgain(settings.alias));
+    if (!credential.access) throw new DatabricksError("AUTH_REQUIRED", `The stored Databricks sign-in for ${settings.alias} has no access token.`, signInAgain(settings.alias));
+    const stored2 = readSignIn(credential.metadata);
+    if (!stored2) throw new DatabricksError("AUTH_REQUIRED", `The stored Databricks sign-in for ${settings.alias} has no workspace record.`, signInAgain(settings.alias));
+    const host2 = this.binding(settings, stored2);
+    if ((this.revocationEpoch.get(settings.alias) ?? 0) === epoch) {
+      await this.remember(settings.alias, credential, "read");
+    }
+    return this.checked({ accessToken: credential.access, expiresAt: credential.expires, scopes: stored2.grantedScopes }, scopes, settings, host2, stored2);
+  }
+  /**
+   * The security binding of design §3.1: the token's workspace and role must be the configured ones, so an edit of
+   * `opencode.json` can neither redirect the token nor change the identity an agent runs as. Returns the workspace.
+   */
+  binding(settings, stored2) {
+    const signInHost = parseWorkspaceHost(stored2.host, this.input.options.allowCustomHost).host;
+    if (settings.host !== void 0) {
+      const configured = parseWorkspaceHost(settings.host, this.input.options.allowCustomHost);
+      if (configured.host !== signInHost) {
+        throw new DatabricksError(
+          "AUTH_REQUIRED",
+          `The stored sign-in for ${settings.alias} is for ${signInHost}, and accounts.${settings.alias}.host is ${configured.host}.`,
+          `Sign in to ${configured.host} again, or restore the account's host.`
+        );
+      }
+    }
+    const wanted = settings.role;
+    if (wanted !== void 0 && wanted !== stored2.roleGroupId) {
+      throw new DatabricksError(
+        "AUTH_REQUIRED",
+        `accounts.${settings.alias}.role is ${wanted}, and the sign-in is bound to ${stored2.roleGroupId !== void 0 ? `role ${stored2.roleGroupId}` : "no role"}.`,
+        "A config change cannot change the identity a token runs as: sign in again with the role you want."
+      );
+    }
+    return signInHost;
+  }
+  /** The scope check before any call (design §3.3): a missing scope is `AUTH_SCOPE_MISSING`, and nothing is fetched. */
+  checked(token, needed, settings, host2, stored2) {
+    const granted = stored2?.grantedScopes ?? token.scopes;
+    const missing = needed.filter((scope3) => scope3 !== "any" && !granted.includes(scope3) && !granted.includes("all-apis"));
+    if (missing.length === 0) return { ...token, scopes: granted, host: host2 };
+    const next = missing.map((scope3) => {
+      const feature = featureOfScope(scope3);
+      return feature && !settings.features.includes(feature) ? `Add "${feature}" to accounts.${settings.alias}.features, then sign in again.` : `Ask the account admin to allow the ${scope3} scope on the app connection (changes can take 30 minutes), then sign in again.`;
+    }).join(" ");
+    throw new DatabricksError("AUTH_SCOPE_MISSING", `The sign-in for ${settings.alias} does not carry the ${missing.join(", ")} ${missing.length === 1 ? "scope" : "scopes"}. Databricks was not called.`, next);
+  }
+};
+function redirectDefaults(options) {
+  return { ...options.redirectUri !== void 0 ? { redirectUri: options.redirectUri } : {}, callbackPort: options.callbackPort };
+}
+var WATCHED_EVENTS = ["integration.updated", "credential.updated", "credential.switched"];
+function sanitizeLabel(raw) {
+  if (typeof raw !== "string") return void 0;
+  const clean2 = raw.replace(new RegExp("\\p{Cc}+", "gu"), " ").replace(/\s+/g, " ").trim().slice(0, 200);
+  return clean2 === "" ? void 0 : clean2;
+}
+function safeHost2(raw, allowCustomHost) {
+  if (raw === void 0 || raw === "") return void 0;
+  try {
+    return parseWorkspaceHost(raw, allowCustomHost).host;
+  } catch {
+    return void 0;
+  }
+}
+async function createAuth(input) {
+  validateAccounts(input.options);
+  const context = input.ctx;
+  const fetch2 = input.fetch ?? globalThis.fetch;
+  const now = input.now ?? Date.now;
+  const env = input.env ?? process.env;
+  const core = new AuthCore({
+    options: input.options,
+    credentials: { read: (alias, signal) => readHostCredential(context.integration.connection, alias, signal) },
+    summaries: new SignInSummaries(input.storage ?? context.storage),
+    env,
+    now,
+    fetch: fetch2,
+    ...input.runCli !== void 0 ? { runCli: input.runCli } : {},
+    ...input.cliCommand !== void 0 ? { cliCommand: input.cliCommand } : {},
+    ...input.tokenEndpoint !== void 0 ? { tokenEndpoint: input.tokenEndpoint } : {}
+  });
+  await core.load();
+  const defaults = redirectDefaults(input.options);
+  const registered = await registerAccounts(context, {
+    manifest: input.manifest,
+    options: input.options,
+    auth: (account) => {
+      const settings = settingsOf(input.options, account.alias);
+      if (settings === void 0 || settings.mode !== "interactive") return [];
+      return [
+        {
+          integrationID: "",
+          method: { id: OAUTH_METHOD_ID, type: "oauth", label: "Sign in with Databricks", form: signInForm(settings, defaults) },
+          authorize: async (answer) => {
+            const parsed = readSignInAnswer(answer, settings, defaults, input.options.allowCustomHost);
+            const authorization = await authorizeDatabricks({
+              alias: settings.alias,
+              host: parsed.host.host,
+              clientId: parsed.clientId,
+              scopes: requestedScopes(settings.features, parsed.scopes),
+              choice: parsed.scopes,
+              redirect: parsed.redirect,
+              fetch: fetch2,
+              now,
+              ...parsed.roleGroupId !== void 0 ? { roleGroupId: parsed.roleGroupId } : {},
+              ...input.timeoutMs !== void 0 ? { timeoutMs: input.timeoutMs } : {},
+              ...input.authorizeEndpoint !== void 0 ? { authorizeEndpoint: input.authorizeEndpoint } : {},
+              ...input.tokenEndpoint !== void 0 ? { tokenEndpoint: input.tokenEndpoint } : {}
+            });
+            return {
+              url: authorization.url,
+              instructions: authorization.instructions,
+              expiresAt: authorization.expiresAt,
+              mode: "auto",
+              callback: authorization.callback.then(async (credential) => {
+                await core.remember(settings.alias, credential, "sign-in");
+                return credential;
+              })
+            };
+          },
+          refresh: (credential) => core.refresh(settings.alias, credential),
+          revoke: (credential) => core.revoke(settings.alias, credential)
+        }
+      ];
+    }
+  });
+  const interactiveAliases = accountSettings(input.options).filter((account) => account.mode === "interactive").map((account) => account.alias);
+  const lastConnections = /* @__PURE__ */ new Map();
+  const checkAlias = async (alias) => {
+    const conn = await context.integration?.connection?.active(integrationIdFor(alias)).catch(() => void 0);
+    const id = conn?.type === "credential" && typeof conn.id === "string" && conn.id !== "" ? conn.id : void 0;
+    const previous = lastConnections.get(alias);
+    if (id !== void 0) lastConnections.set(alias, id);
+    else lastConnections.delete(alias);
+    if (previous !== void 0 && previous !== id) {
+      await core.revoke(alias);
+    }
+  };
+  const stopped = new AbortController();
+  let watchTask;
+  const subscribe = context.event?.subscribe;
+  if (subscribe !== void 0 && interactiveAliases.length > 0) {
+    watchTask = (async () => {
+      try {
+        for (const alias of interactiveAliases) {
+          if (stopped.signal.aborted) break;
+          await checkAlias(alias).catch(() => void 0);
+        }
+        for await (const _event of subscribe({ types: [...WATCHED_EVENTS], signal: stopped.signal })) {
+          if (stopped.signal.aborted) break;
+          for (const alias of interactiveAliases) {
+            if (stopped.signal.aborted) break;
+            await checkAlias(alias).catch(() => void 0);
+          }
+        }
+      } catch {
+      }
+    })();
+  }
+  const accountDetails = async (alias) => {
+    const settings = settingsOf(input.options, alias);
+    const integration = integrationIdFor(alias);
+    const mode = settings?.mode ?? "interactive";
+    const summary = core.summary(alias);
+    const host2 = safeHost2(settings?.host ?? summary?.host, input.options.allowCustomHost);
+    if (mode !== "interactive") {
+      const active = mode === "pat" ? Boolean(settings?.tokenEnv && env[settings.tokenEnv]?.trim()) : mode === "m2m" ? Boolean(settings?.clientId && settings.clientSecretEnv && env[settings.clientSecretEnv]?.trim()) : Boolean(settings?.profile);
+      return {
+        account: alias,
+        integration,
+        mode,
+        ...host2 === void 0 ? {} : { host: host2 },
+        active
+      };
+    }
+    const conn = await context.integration?.connection?.active(integration).catch(() => void 0);
+    const credentialID = conn?.type === "credential" && typeof conn.id === "string" && conn.id !== "" ? conn.id : void 0;
+    const label = conn?.type === "credential" ? sanitizeLabel(conn.label) : void 0;
+    return {
+      account: alias,
+      integration,
+      mode,
+      ...host2 === void 0 ? {} : { host: host2 },
+      ...credentialID === void 0 ? {} : { credentialID },
+      ...label === void 0 ? {} : { label },
+      active: conn !== void 0
+    };
+  };
+  return {
+    port: core.port,
+    problems: registered.problems,
+    accountDetails,
+    revoke: async (alias) => {
+      lastConnections.delete(alias);
+      await core.revoke(alias);
+    },
+    dispose: async () => {
+      stopped.abort();
+      await watchTask?.catch(() => void 0);
+    }
+  };
+}
+
 // src/grant.ts
 import { createPublicKey as createPublicKey2 } from "node:crypto";
 var PREFIX = "grant:jti:";
@@ -34736,7 +34885,7 @@ var METHODS = [
   }
 ];
 var METHOD_NAMES = METHODS.map((method) => method.name);
-var methodOf = (name) => METHODS.find((method) => method.name === name);
+var methodOf = (name2) => METHODS.find((method) => method.name === name2);
 var COMMIT_TOOL = {
   write: "write",
   delete: "delete",
@@ -34803,9 +34952,9 @@ var validTag = (key, value) => TAG_KEY.test(key) && !key.startsWith("@@") && !ne
 function queryTagList(tags) {
   const entries = /* @__PURE__ */ new Map();
   for (const [key, value] of Object.entries(tags)) {
-    const name = key.trim();
-    if (name === "" || name === PLUGIN_TAG.key || !validTag(name, value)) continue;
-    entries.set(name, value);
+    const name2 = key.trim();
+    if (name2 === "" || name2 === PLUGIN_TAG.key || !validTag(name2, value)) continue;
+    entries.set(name2, value);
   }
   const sent = [...entries.entries()].slice(0, MAX_QUERY_TAGS - 1);
   sent.push([PLUGIN_TAG.key, PLUGIN_TAG.value]);
@@ -35146,8 +35295,8 @@ var WorkspaceHttp = class _WorkspaceHttp {
   }
   /** The account's scopes: the operation's own family, or none for a call that any token reaches. */
   static scopesFor(operation) {
-    const scope2 = SCOPE_OF[operation];
-    return scope2 === "any" ? [] : [scope2];
+    const scope3 = SCOPE_OF[operation];
+    return scope3 === "any" ? [] : [scope3];
   }
   /**
    * At most `limit` requests in flight for one account; the rest wait their turn, in order. A waiter that stops while
@@ -35909,9 +36058,9 @@ function createDatabricksClient(options) {
         );
         for (const entry of list2(answer.registered_models)) {
           const model = record5(entry);
-          const name = text5(model.name);
-          if (name === "") continue;
-          models.push({ name, ...maybeText(model.full_name) ? { fullName: maybeText(model.full_name) } : {} });
+          const name2 = text5(model.name);
+          if (name2 === "") continue;
+          models.push({ name: name2, ...maybeText(model.full_name) ? { fullName: maybeText(model.full_name) } : {} });
         }
         const next = maybeText(answer.next_page_token);
         if (next === void 0) return models;
@@ -38541,8 +38690,8 @@ var CommonToken = class _CommonToken {
   setType(ttype) {
     this.type = ttype;
   }
-  setLine(line) {
-    this.line = line;
+  setLine(line2) {
+    this.line = line2;
   }
   setCharPositionInLine(pos) {
     this.column = pos;
@@ -41718,7 +41867,7 @@ var BaseErrorListener = class {
   static {
     __name(this, "BaseErrorListener");
   }
-  syntaxError(recognizer, offendingSymbol, line, column, msg, e) {
+  syntaxError(recognizer, offendingSymbol, line2, column, msg, e) {
   }
   reportAmbiguity(recognizer, dfa, startIndex, stopIndex, exact, ambigAlts, configs) {
   }
@@ -41735,8 +41884,8 @@ var ConsoleErrorListener = class _ConsoleErrorListener extends BaseErrorListener
    * Provides a default instance of {@link ConsoleErrorListener}.
    */
   static instance = new _ConsoleErrorListener();
-  syntaxError(recognizer, offendingSymbol, line, charPositionInLine, msg, _e) {
-    console.error("line " + line + ":" + charPositionInLine + " " + msg);
+  syntaxError(recognizer, offendingSymbol, line2, charPositionInLine, msg, _e) {
+    console.error("line " + line2 + ":" + charPositionInLine + " " + msg);
   }
 };
 var ProxyErrorListener = class extends BaseErrorListener {
@@ -41748,9 +41897,9 @@ var ProxyErrorListener = class extends BaseErrorListener {
   static {
     __name(this, "ProxyErrorListener");
   }
-  syntaxError(recognizer, offendingSymbol, line, column, msg, e) {
+  syntaxError(recognizer, offendingSymbol, line2, column, msg, e) {
     this.delegates.forEach((d) => {
-      d.syntaxError(recognizer, offendingSymbol, line, column, msg, e);
+      d.syntaxError(recognizer, offendingSymbol, line2, column, msg, e);
     });
   }
   reportAmbiguity(recognizer, dfa, startIndex, stopIndex, exact, ambigAlts, configs) {
@@ -41847,9 +41996,9 @@ var Recognizer = class _Recognizer {
   }
   /** What is the error header, normally line/character position information? */
   getErrorHeader(e) {
-    const line = e.offendingToken?.line;
+    const line2 = e.offendingToken?.line;
     const column = e.offendingToken?.column;
-    return "line " + line + ":" + column;
+    return "line " + line2 + ":" + column;
   }
   get errorListenerDispatch() {
     return new ProxyErrorListener(this.listeners);
@@ -41911,9 +42060,9 @@ var CommonTokenFactory = class _CommonTokenFactory {
   constructor(copyText) {
     this.copyText = copyText ?? false;
   }
-  create(source3, type, text8, channel, start2, stop2, line, column) {
+  create(source3, type, text8, channel, start2, stop2, line2, column) {
     const t = CommonToken.fromSource(source3, type, channel, start2, stop2);
-    t.line = line;
+    t.line = line2;
     t.column = column;
     if (text8) {
       t.text = text8;
@@ -42290,8 +42439,8 @@ var Lexer = class _Lexer extends Recognizer {
   get line() {
     return this.interpreter.line;
   }
-  set line(line) {
-    this.interpreter.line = line;
+  set line(line2) {
+    this.interpreter.line = line2;
   }
   get column() {
     return this.interpreter.column;
@@ -42345,8 +42494,8 @@ var DFASerializer = class {
     return buf;
   }
   getEdgeLabel(i) {
-    const name = this.vocabulary.getDisplayName(i - 1);
-    return `${name}`;
+    const name2 = this.vocabulary.getDisplayName(i - 1);
+    return `${name2}`;
   }
   getStateString(s) {
     const n2 = s.stateNumber;
@@ -42932,8 +43081,8 @@ var LexerATNSimulator = class _LexerATNSimulator extends ATNSimulator {
   }
   failOrAccept(input, reach2, t) {
     if (this.prevAccept?.dfaState) {
-      const { dfaState, index, line, column } = this.prevAccept;
-      this.accept(input, dfaState.lexerActionExecutor, this.startIndex, index, line, column);
+      const { dfaState, index, line: line2, column } = this.prevAccept;
+      this.accept(input, dfaState.lexerActionExecutor, this.startIndex, index, line2, column);
       return dfaState.prediction;
     }
     if (t === Token.EOF && input.index === this.startIndex) {
@@ -42975,12 +43124,12 @@ var LexerATNSimulator = class _LexerATNSimulator extends ATNSimulator {
       }
     }
   }
-  accept(input, lexerActionExecutor, startIndex, index, line, charPos) {
+  accept(input, lexerActionExecutor, startIndex, index, line2, charPos) {
     if (_LexerATNSimulator.debug) {
       console.log("ACTION %s\n", lexerActionExecutor);
     }
     input.seek(index);
-    this.line = line;
+    this.line = line2;
     this.column = charPos;
     if (lexerActionExecutor && this.recognizer) {
       lexerActionExecutor.execute(this.recognizer, input, startIndex);
@@ -45383,66 +45532,66 @@ var InterpreterDataReader = class {
     const symbolicNames = [];
     const lines = source3.split("\n");
     let index = 0;
-    let line = lines[index++];
-    if (line !== "token literal names:") {
+    let line2 = lines[index++];
+    if (line2 !== "token literal names:") {
       throw new Error("Unexpected data entry");
     }
     do {
-      line = lines[index++];
-      if (line.length === 0) {
+      line2 = lines[index++];
+      if (line2.length === 0) {
         break;
       }
-      literalNames.push(line === "null" ? null : line);
+      literalNames.push(line2 === "null" ? null : line2);
     } while (true);
-    line = lines[index++];
-    if (line !== "token symbolic names:") {
+    line2 = lines[index++];
+    if (line2 !== "token symbolic names:") {
       throw new Error("Unexpected data entry");
     }
     do {
-      line = lines[index++];
-      if (line.length === 0) {
+      line2 = lines[index++];
+      if (line2.length === 0) {
         break;
       }
-      symbolicNames.push(line === "null" ? null : line);
+      symbolicNames.push(line2 === "null" ? null : line2);
     } while (true);
-    line = lines[index++];
-    if (line !== "rule names:") {
+    line2 = lines[index++];
+    if (line2 !== "rule names:") {
       throw new Error("Unexpected data entry");
     }
     do {
-      line = lines[index++];
-      if (line.length === 0) {
+      line2 = lines[index++];
+      if (line2.length === 0) {
         break;
       }
-      ruleNames.push(line);
+      ruleNames.push(line2);
     } while (true);
-    line = lines[index++];
-    if (line === "channel names:") {
+    line2 = lines[index++];
+    if (line2 === "channel names:") {
       do {
-        line = lines[index++];
-        if (line.length === 0) {
+        line2 = lines[index++];
+        if (line2.length === 0) {
           break;
         }
-        channels.push(line);
+        channels.push(line2);
       } while (true);
-      line = lines[index++];
-      if (line !== "mode names:") {
+      line2 = lines[index++];
+      if (line2 !== "mode names:") {
         throw new Error("Unexpected data entry");
       }
       do {
-        line = lines[index++];
-        if (line.length === 0) {
+        line2 = lines[index++];
+        if (line2.length === 0) {
           break;
         }
-        modes.push(line);
+        modes.push(line2);
       } while (true);
     }
-    line = lines[index++];
-    if (line !== "atn:") {
+    line2 = lines[index++];
+    if (line2 !== "atn:") {
       throw new Error("Unexpected data entry");
     }
-    line = lines[index++];
-    const elements = line.split(",");
+    line2 = lines[index++];
+    const elements = line2.split(",");
     let value;
     const serializedATN = [];
     for (let i = 0; i < elements.length; ++i) {
@@ -46017,8 +46166,8 @@ var BufferedTokenStream = class {
       ;
     }
   }
-  setLine(line) {
-    this.tokenSource.line = line;
+  setLine(line2) {
+    this.tokenSource.line = line2;
   }
   setColumn(column) {
     this.tokenSource.column = column;
@@ -50837,16 +50986,16 @@ var ListTokenSource = class {
     }
     if (this.tokens.length > 0) {
       const lastToken = this.tokens[this.tokens.length - 1];
-      let line = lastToken.line;
+      let line2 = lastToken.line;
       const tokenText = lastToken.text;
       if (tokenText) {
         for (const char of tokenText) {
           if (char === "\n") {
-            line++;
+            line2++;
           }
         }
       }
-      return line;
+      return line2;
     }
     return 1;
   }
@@ -51230,9 +51379,9 @@ var Parser = class extends Recognizer {
       offendingToken = this.getCurrentToken();
     }
     this.syntaxErrors += 1;
-    const line = offendingToken.line;
+    const line2 = offendingToken.line;
     const column = offendingToken.column;
-    this.errorListenerDispatch.syntaxError(this, offendingToken, line, column, msg, err);
+    this.errorListenerDispatch.syntaxError(this, offendingToken, line2, column, msg, err);
   }
   /**
    * Consume and return the {@link getCurrentToken current symbol}.
@@ -52700,16 +52849,16 @@ var TokenStreamRewriter = class _TokenStreamRewriter {
     }
     this.replace(from, to, null, programName);
   }
-  getProgram(name) {
-    let is = this.programs.get(name);
+  getProgram(name2) {
+    let is = this.programs.get(name2);
     if (is == null) {
-      is = this.initializeProgram(name);
+      is = this.initializeProgram(name2);
     }
     return is;
   }
-  initializeProgram(name) {
+  initializeProgram(name2) {
     const is = [];
-    this.programs.set(name, is);
+    this.programs.set(name2, is);
     return is;
   }
   /**
@@ -53133,8 +53282,8 @@ var UnbufferedTokenStream = class {
   getSourceName() {
     return this.tokenSource.sourceName;
   }
-  setLine(line) {
-    this.tokenSource.line = line;
+  setLine(line2) {
+    this.tokenSource.line = line2;
   }
   setColumn(column) {
     this.tokenSource.column = column;
@@ -53197,27 +53346,27 @@ var EXCLUSIONS = [
 ];
 var AI_PREFIX = "ai_";
 var excluded = /* @__PURE__ */ new Map();
-for (const exclusion of EXCLUSIONS) for (const name of exclusion.names) excluded.set(name, exclusion);
-var ALLOWLIST = new Set(BUILTIN_NAMES.filter((name) => !excluded.has(name) && !name.startsWith(AI_PREFIX)));
-var TABLE_ALLOWLIST = new Set(BUILTIN_TABLE_FUNCTIONS.filter((name) => ALLOWLIST.has(name)));
+for (const exclusion of EXCLUSIONS) for (const name2 of exclusion.names) excluded.set(name2, exclusion);
+var ALLOWLIST = new Set(BUILTIN_NAMES.filter((name2) => !excluded.has(name2) && !name2.startsWith(AI_PREFIX)));
+var TABLE_ALLOWLIST = new Set(BUILTIN_TABLE_FUNCTIONS.filter((name2) => ALLOWLIST.has(name2)));
 function decideFunction(parts, position) {
-  const name = parts.join(".");
+  const name2 = parts.join(".");
   const builtin = parts.length === 1 ? parts[0] : parts.length === 3 && parts[0] === "system" && parts[1] === "builtin" ? parts[2] : void 0;
-  if (parts.length === 3 && parts[0] === "system" && parts[1] === "ai") return { kind: "refused", name, code: "NEEDS_PLAN", category: "run", why: "system.ai routines run code." };
+  if (parts.length === 3 && parts[0] === "system" && parts[1] === "ai") return { kind: "refused", name: name2, code: "NEEDS_PLAN", category: "run", why: "system.ai routines run code." };
   if (parts.length === 2 && parts[0] === "session" || parts.length === 3 && parts[0] === "system" && parts[1] === "session") {
-    return { kind: "refused", name, code: "FUNCTION_REFUSED", why: "A statement sent alone has no temporary functions." };
+    return { kind: "refused", name: name2, code: "FUNCTION_REFUSED", why: "A statement sent alone has no temporary functions." };
   }
   const excludable = builtin ?? (parts.length === 2 && parts[0] === "builtin" ? parts[1] : void 0);
   if (excludable !== void 0) {
     const exclusion = excluded.get(excludable);
-    if (exclusion) return { kind: "refused", name, code: exclusion.code, ...exclusion.category ? { category: exclusion.category } : {}, why: exclusion.why };
-    if (excludable.startsWith(AI_PREFIX)) return { kind: "refused", name, code: "NEEDS_PLAN", category: "write", why: "AI functions are billed outside the warehouse." };
+    if (exclusion) return { kind: "refused", name: name2, code: exclusion.code, ...exclusion.category ? { category: exclusion.category } : {}, why: exclusion.why };
+    if (excludable.startsWith(AI_PREFIX)) return { kind: "refused", name: name2, code: "NEEDS_PLAN", category: "write", why: "AI functions are billed outside the warehouse." };
   }
-  if (builtin === void 0) return parts[0] === "system" ? notAllowlisted(name) : { kind: "unknown", name };
+  if (builtin === void 0) return parts[0] === "system" ? notAllowlisted(name2) : { kind: "unknown", name: name2 };
   if (position === "table" ? TABLE_ALLOWLIST.has(builtin) : ALLOWLIST.has(builtin)) return { kind: "builtin", name: builtin };
-  return parts.length === 3 ? notAllowlisted(name) : { kind: "unknown", name };
+  return parts.length === 3 ? notAllowlisted(name2) : { kind: "unknown", name: name2 };
 }
-var notAllowlisted = (name) => ({ kind: "refused", name, code: "NEEDS_PLAN", category: "run", why: "A system routine that is not on the built-in allowlist, such as a built-in added after the pin." });
+var notAllowlisted = (name2) => ({ kind: "refused", name: name2, code: "NEEDS_PLAN", category: "run", why: "A system routine that is not on the built-in allowlist, such as a built-in added after the pin." });
 var PATH_RULE = {
   qualifier: "system.builtin",
   /** The path is safe when no user schema comes before system.builtin: only these may precede it. */
@@ -189139,8 +189288,8 @@ var UpperCaseCharStream = class extends CharStreamImpl {
 };
 var Collector = class extends BaseErrorListener {
   problems = [];
-  syntaxError(_recognizer, _offending, line, column, message2) {
-    this.problems.push({ line, column, message: message2 });
+  syntaxError(_recognizer, _offending, line2, column, message2) {
+    this.problems.push({ line: line2, column, message: message2 });
   }
 };
 function lex(text8) {
@@ -189184,7 +189333,7 @@ function parseStatement(text8) {
 function isKeyword(word) {
   return SqlBaseLexer.symbolicNames.includes(word.toUpperCase()) && /^[A-Z_]+$/i.test(word);
 }
-var CONTEXT_NAMES = new Map(Object.entries(SqlBaseParser_exports).filter(([name, value]) => name.endsWith("Context") && typeof value === "function").map(([name, value]) => [value, name]));
+var CONTEXT_NAMES = new Map(Object.entries(SqlBaseParser_exports).filter(([name2, value]) => name2.endsWith("Context") && typeof value === "function").map(([name2, value]) => [value, name2]));
 var contextName = (node3) => CONTEXT_NAMES.get(node3.constructor) ?? "UnknownContext";
 
 // src/provider/sql/analyze.ts
@@ -189286,19 +189435,19 @@ function walk(tree) {
   const visit = (node3) => {
     if (isTerminal2(node3)) return;
     const ctx = node3;
-    const name = contextName(ctx);
+    const name2 = contextName(ctx);
     const rule = ruleName(ctx);
-    if (Object.hasOwn(KEYWORD_FORMS, name)) {
-      const form = KEYWORD_FORMS[name];
+    if (Object.hasOwn(KEYWORD_FORMS, name2)) {
+      const form = KEYWORD_FORMS[name2];
       if (form.kind === "refused") {
         const onFunction = ctx.children.some((child) => isTerminal2(child) && child.symbol.type === SqlBaseLexer.ON);
-        if (name !== "SampleByBucketContext" || onFunction) result.refusals.push({ code: form.code, detail: `${form.example.split(" ")[0]}\u2026 is refused: ${form.builds}.` });
-      } else result.keywordForms.push(name);
+        if (name2 !== "SampleByBucketContext" || onFunction) result.refusals.push({ code: form.code, detail: `${form.example.split(" ")[0]}\u2026 is refused: ${form.builds}.` });
+      } else result.keywordForms.push(name2);
     }
     if (rule === "predicate" && ctx._kind?.type === SqlBaseLexer.BETWEEN) result.keywordForms.push("Between");
-    if (name === "ErrorIdentContext") result.refusals.push({ code: "SQL_INVALID", detail: "An unquoted name has a dash; quote it with backquotes." });
-    if (name === "IdentifierLiteralContext") result.refusals.push({ code: "IDENTIFIER_REFUSED", detail: "IDENTIFIER('\u2026') names an object through a string." });
-    if (name === "FunctionCallContext" || rule === "tableFunctionCall") {
+    if (name2 === "ErrorIdentContext") result.refusals.push({ code: "SQL_INVALID", detail: "An unquoted name has a dash; quote it with backquotes." });
+    if (name2 === "IdentifierLiteralContext") result.refusals.push({ code: "IDENTIFIER_REFUSED", detail: "IDENTIFIER('\u2026') names an object through a string." });
+    if (name2 === "FunctionCallContext" || rule === "tableFunctionCall") {
       const fn = ctx.functionName();
       const parts = functionNameParts(fn);
       if (NON_ASCII.test(fn.getText())) result.refusals.push(NON_ASCII_NAME);
@@ -189317,7 +189466,7 @@ function walk(tree) {
         result.invocations.push({ node: "lateralView", parts, position: "table", decision: decideFunction(parts, "table"), start: qualified.start.start, stop: qualified.stop.stop, countStar: false });
       }
     }
-    const tableNode = name === "TableNameContext" ? "tableName" : name === "ChangelogTableNameContext" ? "changelogTableName" : name === "StreamTableNameContext" ? "streamTableName" : rule === "functionTableSubqueryArgument" ? "tableArgument" : void 0;
+    const tableNode = name2 === "TableNameContext" ? "tableName" : name2 === "ChangelogTableNameContext" ? "changelogTableName" : name2 === "StreamTableNameContext" ? "streamTableName" : rule === "functionTableSubqueryArgument" ? "tableArgument" : void 0;
     if (tableNode) {
       const ref = descendants(ctx, (child) => ruleName(child) === "multipartIdentifier")[0];
       if (ref) {
@@ -189397,8 +189546,8 @@ function worst(refusals) {
 }
 function qualifyBuiltins(sql, invocations) {
   const edits = invocations.filter((call) => call.decision.kind === "builtin" && call.parts.length === 1 && !call.countStar && call.node !== "lateralView").map((call) => {
-    const name = call.decision.name;
-    return { start: call.start, stop: call.stop, text: `${PATH_RULE.qualifier}.${isKeyword(name) ? `\`${name}\`` : name}` };
+    const name2 = call.decision.name;
+    return { start: call.start, stop: call.stop, text: `${PATH_RULE.qualifier}.${isKeyword(name2) ? `\`${name2}\`` : name2}` };
   }).sort((a, b) => b.start - a.start);
   const points = Array.from(sql);
   for (const edit of edits) points.splice(edit.start, edit.stop - edit.start + 1, ...Array.from(edit.text));
@@ -189445,8 +189594,8 @@ function analyzeRead(input) {
     pathSensitive.push({ kind: "keyword-form", name: entry.names[0] });
   }
   for (const node3 of descendants(parsed.tree, (ctx) => contextName(ctx) === "CurrentLikeContext")) {
-    const name = node3.getText().toLowerCase();
-    if (!NILADIC_FIXED.has(name)) pathSensitive.push({ kind: "keyword-form", name });
+    const name2 = node3.getText().toLowerCase();
+    if (!NILADIC_FIXED.has(name2)) pathSensitive.push({ kind: "keyword-form", name: name2 });
   }
   for (const call of found.invocations) if (call.countStar) pathSensitive.push({ kind: "count-star", name: "count" });
   for (const call of found.invocations) if (call.node === "lateralView" && call.decision.kind === "builtin" && call.parts.length === 1) pathSensitive.push({ kind: "keyword-form", name: call.decision.name });
@@ -189562,23 +189711,23 @@ function ttlCache(ttlMs, now) {
 // src/provider/guards/pattern.ts
 var source2 = (pattern) => `^${pattern.split("*").map((part) => part.replace(/[.+?^${}()|[\]\\]/gu, "\\$&")).join(".*")}$`;
 var compiled = /* @__PURE__ */ new Map();
-function patternMatches(pattern, name) {
+function patternMatches(pattern, name2) {
   let regex = compiled.get(pattern);
   if (!regex) {
     regex = new RegExp(source2(pattern), "iu");
     compiled.set(pattern, regex);
   }
-  return regex.test(name);
+  return regex.test(name2);
 }
-function firstMatch(patterns, name) {
-  return (patterns ?? []).find((pattern) => patternMatches(pattern, name));
+function firstMatch(patterns, name2) {
+  return (patterns ?? []).find((pattern) => patternMatches(pattern, name2));
 }
 function safeText3(text8, limit = 120) {
   const flat = text8.replace(new RegExp("\\p{Cc}|[\\u2028\\u2029]", "gu"), " ").trim();
   return flat.length > limit ? `${flat.slice(0, limit)}\u2026` : flat;
 }
-function quoted(name, limit = 120) {
-  return `\`${safeText3(name, limit).replaceAll("`", "``")}\``;
+function quoted(name2, limit = 120) {
+  return `\`${safeText3(name2, limit).replaceAll("`", "``")}\``;
 }
 
 // src/provider/guards/fence.ts
@@ -189898,7 +190047,7 @@ var Resolver = class {
         continue;
       }
       const last = invocation.parts.at(-1)?.toLowerCase();
-      const matches2 = recordedFunctions.filter((name) => partsOf(name).at(-1)?.toLowerCase() === last);
+      const matches2 = recordedFunctions.filter((name2) => partsOf(name2).at(-1)?.toLowerCase() === last);
       if (matches2.length === 1) continue;
       throw needsPlan(
         `${what} calls ${quoted(invocation.parts.join("."))}, which only the SQL path captured when it was created resolves, and ${matches2.length === 0 ? "no recorded dependency names it" : "more than one recorded dependency could be it"}.`,
@@ -189911,7 +190060,7 @@ var Resolver = class {
     if (parts.length === 3) return [...parts];
     if (parts.length === 2) return context.catalog ? [context.catalog, ...parts] : void 0;
     const last = parts[0]?.toLowerCase();
-    const matches2 = recorded.filter((name) => partsOf(name).at(-1)?.toLowerCase() === last);
+    const matches2 = recorded.filter((name2) => partsOf(name2).at(-1)?.toLowerCase() === last);
     if (matches2.length > 1) return void 0;
     if (matches2.length === 1) return partsOf(matches2[0]);
     return context.catalog && context.schema ? [context.catalog, context.schema, parts[0]] : void 0;
@@ -190191,7 +190340,7 @@ function createReadGuard(deps) {
 }
 
 // src/provider/ledger.ts
-import { closeSync as closeSync2, mkdirSync as mkdirSync2, openSync as openSync2, readFileSync as readFileSync3, statSync as statSync2, unlinkSync, writeSync as writeSync2 } from "node:fs";
+import { closeSync as closeSync2, mkdirSync as mkdirSync2, openSync as openSync2, readFileSync as readFileSync4, statSync as statSync2, unlinkSync, writeSync as writeSync2 } from "node:fs";
 import { homedir as homedir3 } from "node:os";
 import { dirname as dirname2, join as join2 } from "node:path";
 function defaultLedgerPath(env = process.env) {
@@ -190239,15 +190388,15 @@ function createLedger(options = {}) {
   function entries() {
     let text8;
     try {
-      text8 = readFileSync3(path, "utf8");
+      text8 = readFileSync4(path, "utf8");
     } catch {
       return [];
     }
     const out = [];
-    for (const line of text8.split("\n")) {
-      if (!line) continue;
+    for (const line2 of text8.split("\n")) {
+      if (!line2) continue;
       try {
-        const value = JSON.parse(line);
+        const value = JSON.parse(line2);
         if (typeof value.dbuHours === "number" && typeof value.at === "string") out.push(value);
       } catch {
       }
@@ -190441,12 +190590,12 @@ function operatorsOf(rows) {
   for (const row of rows ?? []) {
     for (const cell2 of row) {
       if (typeof cell2 !== "string") continue;
-      for (const line of cell2.split(/\r?\n/u)) {
-        const match = /^(?:[+*:-]+-\s*)?([A-Za-z][A-Za-z0-9_]{2,40})(?=[\s(:[]|$)/u.exec(line.trim());
+      for (const line2 of cell2.split(/\r?\n/u)) {
+        const match = /^(?:[+*:-]+-\s*)?([A-Za-z][A-Za-z0-9_]{2,40})(?=[\s(:[]|$)/u.exec(line2.trim());
         if (!match) continue;
-        const name = match[1];
-        if (found.includes(name) || found.length >= MAX_OPERATORS) continue;
-        found.push(name);
+        const name2 = match[1];
+        if (found.includes(name2) || found.length >= MAX_OPERATORS) continue;
+        found.push(name2);
       }
     }
   }
@@ -190620,14 +190769,14 @@ ${input.sql ?? ""}
   const sample = input.samplePercent === void 0 ? "" : ` TABLESAMPLE (${percentOf(input.samplePercent)} PERCENT)`;
   const aggregates = ["count(*) AS `oc_rows`"];
   input.columns.forEach((column, index) => {
-    const name = quotePart(column);
+    const name2 = quotePart(column);
     aggregates.push(
-      `count_if(${name} IS NULL) AS \`oc_nulls_${index}\``,
-      `approx_count_distinct(${name}) AS \`oc_distinct_${index}\``,
-      `min(${name}) AS \`oc_min_${index}\``,
-      `max(${name}) AS \`oc_max_${index}\``,
-      `percentile_approx(${name}, array(${PROFILE_PERCENTILES.join(", ")}), 10000) AS \`oc_percentiles_${index}\``,
-      `approx_top_k(${name}, ${PROFILE_TOP}) AS \`oc_top_${index}\``
+      `count_if(${name2} IS NULL) AS \`oc_nulls_${index}\``,
+      `approx_count_distinct(${name2}) AS \`oc_distinct_${index}\``,
+      `min(${name2}) AS \`oc_min_${index}\``,
+      `max(${name2}) AS \`oc_max_${index}\``,
+      `percentile_approx(${name2}, array(${PROFILE_PERCENTILES.join(", ")}), 10000) AS \`oc_percentiles_${index}\``,
+      `approx_top_k(${name2}, ${PROFILE_TOP}) AS \`oc_top_${index}\``
     );
   });
   return `SELECT
@@ -190704,12 +190853,12 @@ var profile = async (input, call, deps) => {
   const row = answer.rows?.[0] ?? [];
   const cells = row.map((raw, index) => cellValue(raw, types[index]));
   const rowsSeen = asCount(cells[0]);
-  const perColumn = input.columns.map((name, index) => {
+  const perColumn = input.columns.map((name2, index) => {
     const at = 1 + index * 6;
     const percentiles = percentilesOf(row[at + 4]);
     const top2 = topValuesOf(row[at + 5]);
     return {
-      name,
+      name: name2,
       ...asCount(cells[at]) === void 0 ? {} : { nulls: asCount(cells[at]) },
       ...asCount(cells[at + 1]) === void 0 ? {} : { distinct: asCount(cells[at + 1]) },
       ...cells[at + 2] === null || cells[at + 2] === void 0 ? {} : { min: cells[at + 2] },
@@ -191460,9 +191609,9 @@ function catalogDropTarget(sql) {
   if (!isWord(visible[0], SqlBaseLexer.DROP) || !isWord(visible[1], SqlBaseLexer.CATALOG)) return [];
   let index = 2;
   if (isWord(visible[index], SqlBaseLexer.IF) && isWord(visible[index + 1], SqlBaseLexer.EXISTS)) index += 2;
-  const name = visible[index];
-  if (!name?.text) return [];
-  const parts = [name.text.replaceAll("`", "").toLowerCase()];
+  const name2 = visible[index];
+  if (!name2?.text) return [];
+  const parts = [name2.text.replaceAll("`", "").toLowerCase()];
   return parts[0] ? [{ parts, kind: "catalog", cascade: hasWord(visible, SqlBaseLexer.CASCADE), pathRead: false }] : [];
 }
 var hasWord = (tokens2, type) => tokens2.some((token) => token.type === type);
@@ -191513,12 +191662,12 @@ async function listAll(fetch2, what, signal) {
   }
   throw new DatabricksError("FENCED", `${what} has more than ${MAX_CASCADE_OBJECTS} objects, more than this version will drop in one change.`, "Drop them in smaller batches, or drop it in the Databricks SQL editor.");
 }
-async function schemaChildren(deps, account, name, signal) {
-  const [catalog2, schema] = name.split(".");
-  if (!catalog2 || !schema) throw unqualified([name], "schema", {});
-  const tables = await listAll((page) => deps.databricks.listTables(account, catalog2, schema, page, signal), quoted(name), signal);
-  const functions = await listAll((page) => deps.databricks.listFunctions(account, catalog2, schema, page, signal), quoted(name), signal);
-  const volumes = await listAll((page) => deps.databricks.listVolumes(account, catalog2, schema, page, signal), quoted(name), signal);
+async function schemaChildren(deps, account, name2, signal) {
+  const [catalog2, schema] = name2.split(".");
+  if (!catalog2 || !schema) throw unqualified([name2], "schema", {});
+  const tables = await listAll((page) => deps.databricks.listTables(account, catalog2, schema, page, signal), quoted(name2), signal);
+  const functions = await listAll((page) => deps.databricks.listFunctions(account, catalog2, schema, page, signal), quoted(name2), signal);
+  const volumes = await listAll((page) => deps.databricks.listVolumes(account, catalog2, schema, page, signal), quoted(name2), signal);
   const models = await deps.databricks.listModels(account, catalog2, schema, signal);
   return [
     ...tables.map((table3) => ({ name: `${catalog2}.${schema}.${table3}`, kind: "table" })),
@@ -191548,70 +191697,70 @@ async function resolveTargets(deps, input) {
       notes.push(`The path read ${quoted(target.parts.join("."))} is not a Unity Catalog object, so no rule can check it.`);
       continue;
     }
-    const name = qualifyName(target, input.defaults);
+    const name2 = qualifyName(target, input.defaults);
     if (target.kind === "function") {
-      targets.push({ name, kind: "function", cascade: false, type: "FUNCTION" });
+      targets.push({ name: name2, kind: "function", cascade: false, type: "FUNCTION" });
       continue;
     }
     if (target.kind === "catalog") {
       if (!target.cascade) {
-        targets.push({ name, kind: "catalog", cascade: false, type: "CATALOG" });
+        targets.push({ name: name2, kind: "catalog", cascade: false, type: "CATALOG" });
         continue;
       }
       let schemas;
       try {
-        schemas = await catalogSchemas(deps, input.account, name, input.signal);
+        schemas = await catalogSchemas(deps, input.account, name2, input.signal);
       } catch (error3) {
         if (error3 instanceof DatabricksError && error3.code === "FENCED") throw error3;
-        throw new DatabricksError("FENCED", `The plugin cannot list the schemas in ${quoted(name)}, so it cannot tell what DROP CATALOG \u2026 CASCADE would drop.`, "Drop it in the Databricks SQL editor, or empty it first and drop it without CASCADE.");
+        throw new DatabricksError("FENCED", `The plugin cannot list the schemas in ${quoted(name2)}, so it cannot tell what DROP CATALOG \u2026 CASCADE would drop.`, "Drop it in the Databricks SQL editor, or empty it first and drop it without CASCADE.");
       }
       const children = [];
       for (const schema of schemas) {
-        children.push({ name: `${name}.${schema}`, kind: "schema" });
+        children.push({ name: `${name2}.${schema}`, kind: "schema" });
         let objects;
         try {
-          objects = await schemaChildren(deps, input.account, `${name}.${schema}`, input.signal);
+          objects = await schemaChildren(deps, input.account, `${name2}.${schema}`, input.signal);
         } catch (error3) {
           if (error3 instanceof DatabricksError && error3.code === "FENCED" && /more than/u.test(error3.detail)) throw error3;
-          throw new DatabricksError("FENCED", `The plugin cannot list the objects in ${quoted(`${name}.${schema}`)}, so it cannot tell what DROP CATALOG \u2026 CASCADE would drop.`, "Drop it in the Databricks SQL editor, or empty it first and drop it without CASCADE.");
+          throw new DatabricksError("FENCED", `The plugin cannot list the objects in ${quoted(`${name2}.${schema}`)}, so it cannot tell what DROP CATALOG \u2026 CASCADE would drop.`, "Drop it in the Databricks SQL editor, or empty it first and drop it without CASCADE.");
         }
         children.push(...objects);
         if (children.length > MAX_CASCADE_OBJECTS) {
-          throw new DatabricksError("FENCED", `${quoted(name)} has more than ${MAX_CASCADE_OBJECTS} objects, more than this version will drop in one change.`, "Drop it in the Databricks SQL editor, or empty it first.");
+          throw new DatabricksError("FENCED", `${quoted(name2)} has more than ${MAX_CASCADE_OBJECTS} objects, more than this version will drop in one change.`, "Drop it in the Databricks SQL editor, or empty it first.");
         }
       }
-      targets.push({ name, kind: "catalog", cascade: true, type: "CATALOG", children });
-      notes.push(`${quoted(name)} is dropped with CASCADE: ${schemas.length} schema${schemas.length === 1 ? "" : "s"} and ${children.length - schemas.length} object${children.length - schemas.length === 1 ? "" : "s"} will be checked against your rules.`);
+      targets.push({ name: name2, kind: "catalog", cascade: true, type: "CATALOG", children });
+      notes.push(`${quoted(name2)} is dropped with CASCADE: ${schemas.length} schema${schemas.length === 1 ? "" : "s"} and ${children.length - schemas.length} object${children.length - schemas.length === 1 ? "" : "s"} will be checked against your rules.`);
       continue;
     }
     if (target.kind === "schema") {
       if (!target.cascade) {
-        targets.push({ name, kind: "schema", cascade: false, type: "SCHEMA" });
+        targets.push({ name: name2, kind: "schema", cascade: false, type: "SCHEMA" });
         continue;
       }
       let children;
       try {
-        children = await schemaChildren(deps, input.account, name, input.signal);
+        children = await schemaChildren(deps, input.account, name2, input.signal);
       } catch (error3) {
         if (error3 instanceof DatabricksError && error3.code === "FENCED") throw error3;
-        throw new DatabricksError("FENCED", `The plugin cannot list the objects in ${quoted(name)}, so it cannot tell what DROP SCHEMA \u2026 CASCADE would drop.`, "Drop the schema in the Databricks SQL editor, or empty it first and drop it without CASCADE.");
+        throw new DatabricksError("FENCED", `The plugin cannot list the objects in ${quoted(name2)}, so it cannot tell what DROP SCHEMA \u2026 CASCADE would drop.`, "Drop the schema in the Databricks SQL editor, or empty it first and drop it without CASCADE.");
       }
-      targets.push({ name, kind: "schema", cascade: true, type: "SCHEMA", children });
-      notes.push(`${quoted(name)} is dropped with CASCADE: ${children.length} object${children.length === 1 ? "" : "s"} will be checked against your rules.`);
+      targets.push({ name: name2, kind: "schema", cascade: true, type: "SCHEMA", children });
+      notes.push(`${quoted(name2)} is dropped with CASCADE: ${children.length} object${children.length === 1 ? "" : "s"} will be checked against your rules.`);
       continue;
     }
     try {
-      const table3 = await deps.databricks.getTable(input.account, name, input.signal);
-      targets.push({ name, kind: "table", cascade: false, type: table3.tableType, ...table3.owner ? { owner: table3.owner } : {}, exists: true });
+      const table3 = await deps.databricks.getTable(input.account, name2, input.signal);
+      targets.push({ name: name2, kind: "table", cascade: false, type: table3.tableType, ...table3.owner ? { owner: table3.owner } : {}, exists: true });
       if (index === 0) replaces = true;
     } catch (error3) {
       if (error3 instanceof DatabricksError && error3.code === "NOT_FOUND") {
-        targets.push({ name, kind: "table", cascade: false, exists: false });
+        targets.push({ name: name2, kind: "table", cascade: false, exists: false });
         continue;
       }
       if (error3 instanceof DatabricksError && error3.code === "PERMISSION_DENIED") {
-        targets.push({ name, kind: "table", cascade: false });
-        notes.push(`Unity Catalog did not show ${quoted(name)} to this identity, so whether it exists is unknown.`);
+        targets.push({ name: name2, kind: "table", cascade: false });
+        notes.push(`Unity Catalog did not show ${quoted(name2)} to this identity, so whether it exists is unknown.`);
         continue;
       }
       throw error3;
@@ -192373,7 +192522,7 @@ function readSchema(bytes, position) {
   return answer;
 }
 function readField(bytes, view, field) {
-  const name = field.string(0) ?? "";
+  const name2 = field.string(0) ?? "";
   const nullable3 = field.uint8(1, 0) !== 0;
   const kind = field.uint8(2, 0);
   const typePosition = field.indirect(3);
@@ -192381,7 +192530,7 @@ function readField(bytes, view, field) {
   const children = [];
   for (let index = 0; index < childrenVector.length; index++) children.push(readField(bytes, view, field.tableAt(childrenVector.start, index)));
   const type = typePosition === 0 ? { kind: "null" } : readType(kind, new Table(bytes, view, typePosition));
-  return { name, type, nullable: nullable3, children };
+  return { name: name2, type, nullable: nullable3, children };
 }
 var TIME_UNITS = ["s", "ms", "us", "ns"];
 function readType(kind, type) {
@@ -192709,7 +192858,7 @@ function csvLine(values) {
 }
 function jsonLine(columns, values) {
   const object3 = {};
-  for (const [index, name] of columns.entries()) object3[name] = values[index] ?? null;
+  for (const [index, name2] of columns.entries()) object3[name2] = values[index] ?? null;
   return `${JSON.stringify(object3)}
 `;
 }
@@ -193518,11 +193667,11 @@ function sourceErrorOf(error3) {
 var Z_CHARS = 320;
 var K_CHARS = 240;
 var HASH_BYTES = 6;
-var bindingOf2 = (source3, account, scope2) => ({
+var bindingOf2 = (source3, account, scope3) => ({
   plugin: NAMESPACE,
   source: source3,
   account,
-  ...scope2 === void 0 ? {} : { scope: canonicalScope2(scope2) }
+  ...scope3 === void 0 ? {} : { scope: canonicalScope2(scope3) }
 });
 function encodeState(binding, state) {
   if (state.k !== void 0 && (state.k.length === 0 || state.k.length > K_CHARS || !state.k.includes(":"))) {
@@ -193698,10 +193847,10 @@ var hostName = (host2) => {
   }
 };
 function ownerOf(identity, host2) {
-  const name = hostName(host2);
+  const name2 = hostName(host2);
   const label = identity.displayName?.trim() || identity.userName;
   return {
-    id: identity.userName.includes("@") ? `mailto:${identity.userName}` : `databricks:${name}:principal:${identity.id}`,
+    id: identity.userName.includes("@") ? `mailto:${identity.userName}` : `databricks:${name2}:principal:${identity.id}`,
     label: label.slice(0, 200)
   };
 }
@@ -193710,7 +193859,7 @@ function workspaceOwner(host2, account) {
 }
 
 // src/handlers/sources/records.ts
-import { mkdirSync as mkdirSync4, readFileSync as readFileSync4, renameSync as renameSync3, writeFileSync } from "node:fs";
+import { mkdirSync as mkdirSync4, readFileSync as readFileSync5, renameSync as renameSync3, writeFileSync } from "node:fs";
 import { homedir as homedir4 } from "node:os";
 import { dirname as dirname5, join as join4 } from "node:path";
 var keyOf = (account, host2) => `${account}\0${host2}`;
@@ -193731,7 +193880,7 @@ var plainRecord = (value) => {
 function fileRecords(path = defaultRecordsPath()) {
   const read2 = () => {
     try {
-      const parsed = JSON.parse(readFileSync4(path, "utf8"));
+      const parsed = JSON.parse(readFileSync5(path, "utf8"));
       return typeof parsed === "object" && parsed !== null && !Array.isArray(parsed) ? parsed : {};
     } catch {
       return {};
@@ -193821,8 +193970,8 @@ async function eventsPage(deps, request) {
   if (!parsed.ok) throw sourceError("INPUT_INVALID", `The events_list input is invalid: ${parsed.problems.join("; ")}`, "Pass source, account, since, cursor, limit or the source's scope as its schema describes them.");
   const value = parsed.value;
   const account = accountOf2(deps, value.account);
-  const scope2 = value.scope;
-  const binding = bindingOf2(request.source, account, scope2);
+  const scope3 = value.scope;
+  const binding = bindingOf2(request.source, account, scope3);
   const limit = Math.max(1, Math.min(value.limit ?? 100, adapter.limitMax));
   let state;
   if (value.cursor !== void 0) {
@@ -193832,9 +193981,9 @@ async function eventsPage(deps, request) {
   }
   const identity = request.source === "queries" ? await identityFor(deps, account, request) : void 0;
   const now = deps.clock.now();
-  const context = { deps, account, call: request.call, host: hostName(deps.auth.account(account).host), now, ...scope2 ? { scope: scope2 } : {}, ...identity ? { identity } : {}, ...request.notes ? { notes: request.notes } : {} };
+  const context = { deps, account, call: request.call, host: hostName(deps.auth.account(account).host), now, ...scope3 ? { scope: scope3 } : {}, ...identity ? { identity } : {}, ...request.notes ? { notes: request.notes } : {} };
   const owner = adapter.owner(context);
-  const page = (events2, next, more, extras = {}) => pageResult({ source: request.source, account, owner, events: events2, cursor: encodeState(binding, next), more, ...extras, ...scope2 ? { scope: canonical(scope2) } : {} });
+  const page = (events2, next, more, extras = {}) => pageResult({ source: request.source, account, owner, events: events2, cursor: encodeState(binding, next), more, ...extras, ...scope3 ? { scope: canonical(scope3) } : {} });
   const edge = now - adapter.retentionMs + EDGE_MARGIN_MS;
   const horizon = now - LAG_MS;
   if (state === void 0) {
@@ -193986,23 +194135,23 @@ async function pageOf(context, adapter, state, options) {
   const last = consumed > 0 ? listable[consumed - 1] : void 0;
   const held = { e: state.e, ...state.k ? { k: state.k } : {} };
   const reached = (position) => position.e > state.e || position.e === state.e && position.k !== void 0 && state.k !== void 0 && position.k > state.k ? position : held;
-  const line = cut4 ? last ? reached({ e: last.item.end, k: last.externalId }) : held : listTop > state.e ? { e: listTop } : held;
+  const line2 = cut4 ? last ? reached({ e: last.item.end, k: last.externalId }) : held : listTop > state.e ? { e: listTop } : held;
   const floorOf = (floor2, finished2) => {
     let oldest;
     for (const entry of waiting) {
-      if (entry.tracked || entry.item.end !== void 0 !== finished2 || entry.item.start > line.e || entry.item.start < floor2) continue;
+      if (entry.tracked || entry.item.end !== void 0 !== finished2 || entry.item.start > line2.e || entry.item.start < floor2) continue;
       if (oldest === void 0 || entry.item.start < oldest) oldest = entry.item.start;
     }
     return oldest;
   };
-  const starts = seen.map((item2) => item2.start).filter((start2) => start2 <= line.e).sort((a, b) => a - b);
+  const starts = seen.map((item2) => item2.start).filter((start2) => start2 <= line2.e).sort((a, b) => a - b);
   const rowsFrom = (start2) => starts.length - lowerBound(starts, start2);
   const trackedOf = (item2) => item2.end === void 0 ? { id: keyOf2(item2) } : { id: keyOf2(item2), done: true, end: item2.end };
   const stillTracked = waiting.filter((entry) => entry.tracked).map((entry) => trackedOf(entry.item));
   ids = [...carriedTracked, ...stillTracked];
-  const behindLine = waiting.filter((entry) => !entry.tracked && entry.item.start <= line.e).sort((a, b) => a.item.start - b.item.start);
+  const behindLine = waiting.filter((entry) => !entry.tracked && entry.item.start <= line2.e).sort((a, b) => a.item.start - b.item.start);
   const jamFloor = jam !== void 0 && !cut4 ? jam + 1 : void 0;
-  let floor = line.e + 1;
+  let floor = line2.e + 1;
   for (const entry of behindLine) {
     const start2 = entry.item.start;
     if (start2 < floorAtLeast) continue;
@@ -194024,21 +194173,21 @@ async function pageOf(context, adapter, state, options) {
     }
     lost ??= "window-truncated";
   }
-  floor = Math.min(Math.max(floor, floorAtLeast), line.e + 1);
-  const carried2 = !full && state.l <= state.e ? state.l : line.e + 1;
-  let running = Math.min(floorOf(floor, false) ?? line.e + 1, carried2);
+  floor = Math.min(Math.max(floor, floorAtLeast), line2.e + 1);
+  const carried2 = !full && state.l <= state.e ? state.l : line2.e + 1;
+  let running = Math.min(floorOf(floor, false) ?? line2.e + 1, carried2);
   let finished = floorOf(floor, true);
   for (const entry of ids) {
     const ref = parseRef(entry.id);
     if (ref === void 0) continue;
     const at = ref.second * 1e3;
-    if (at > line.e || at < floorAtLeast || rowsFrom(at) > adapter.keepRows) continue;
+    if (at > line2.e || at < floorAtLeast || rowsFrom(at) > adapter.keepRows) continue;
     if (entry.done) finished = Math.min(finished ?? at, at);
     else running = Math.min(running, at);
   }
   const visible = full ? Math.min(horizon, holdCap) : state.m ?? horizon;
   let width = narrowed ? top2 - state.e : state.d;
-  if (cut4) width = Math.max(1, Math.ceil((line.e - state.e) * 1.25));
+  if (cut4) width = Math.max(1, Math.ceil((line2.e - state.e) * 1.25));
   else if (!narrowed && width !== void 0) {
     const fit = Math.floor((top2 - state.e) * sliceRows(adapter) / 2 / Math.max(1, fresh.items.length));
     width = Math.max(width, Math.min(width * 16, fit));
@@ -194052,7 +194201,7 @@ async function pageOf(context, adapter, state, options) {
     packed = packIds(ids, base);
     lost ??= "window-truncated";
   }
-  const releasedNow = runningSeen.some((item2) => !admitted.has(item2.id) && item2.start <= line.e);
+  const releasedNow = runningSeen.some((item2) => !admitted.has(item2.id) && item2.start <= line2.e);
   let release = state.r;
   if (releasedNow) release = { at: Math.min(release?.at ?? state.e, state.e), hold: Math.min(release?.hold ?? holdMax, holdMax) };
   let lagSince;
@@ -194070,8 +194219,8 @@ async function pageOf(context, adapter, state, options) {
   const hold = lag !== void 0 ? { hold: holdMax, seen: context.now } : widened !== void 0 ? state.h : void 0;
   const gap = lost !== void 0 && state.g !== 1 ? { reason: lost, since: iso3(Math.min(state.e, lagSince ?? state.e)) } : void 0;
   const next = {
-    ...line,
-    l: Math.min(running, line.e + 1),
+    ...line2,
+    l: Math.min(running, line2.e + 1),
     ...finished !== void 0 ? { n: finished } : {},
     m: visible,
     ...release !== void 0 ? { r: release } : {},
@@ -194109,9 +194258,9 @@ function eventOf(context, source3, item2) {
     actors: item2.draft.actors
   });
 }
-var canonical = (scope2) => {
+var canonical = (scope3) => {
   const answer = {};
-  for (const [key, value] of Object.entries(scope2)) answer[key] = typeof value === "string" ? value : [...value];
+  for (const [key, value] of Object.entries(scope3)) answer[key] = typeof value === "string" ? value : [...value];
   return answer;
 };
 var listOf2 = (value) => value === void 0 ? [] : typeof value === "string" ? [value] : [...value];
@@ -194141,7 +194290,7 @@ async function provider(work) {
   }
 }
 var TERMINAL = /* @__PURE__ */ new Set(["FINISHED", "FAILED", "CANCELED"]);
-var userActor = (host2, name) => name.includes("@") ? `mailto:${name}` : `databricks:${host2}:user:${name}`;
+var userActor = (host2, name2) => name2.includes("@") ? `mailto:${name2}` : `databricks:${host2}:user:${name2}`;
 function queryItem(query2, host2) {
   const start2 = query2.queryStartTimeMs;
   const final = query2.isFinal === true || query2.isFinal === void 0 && TERMINAL.has(query2.status);
@@ -194150,8 +194299,8 @@ function queryItem(query2, host2) {
   const duration4 = query2.durationMs ?? (end === void 0 ? 0 : end - start2);
   const client = query2.clientApplication?.trim().slice(0, 64);
   const labels = [query2.statementType, query2.status, query2.queryTags?.oc_tool, client].filter((label) => typeof label === "string" && label.length > 0);
-  const name = query2.userName?.trim();
-  const actor = name ? { role: "author", id: userActor(host2, name), name: name.slice(0, 200) } : query2.userId === void 0 ? void 0 : { role: "author", id: `databricks:${host2}:user:${query2.userId}` };
+  const name2 = query2.userName?.trim();
+  const actor = name2 ? { role: "author", id: userActor(host2, name2), name: name2.slice(0, 200) } : query2.userId === void 0 ? void 0 : { role: "author", id: `databricks:${host2}:user:${query2.userId}` };
   return {
     id: query2.queryId,
     start: start2,
@@ -194276,7 +194425,7 @@ function runItem(run, host2) {
     }
   };
 }
-var jobsOf = (scope2) => listOf2(scope2?.jobs).map((id) => Number(id)).filter((id) => Number.isSafeInteger(id));
+var jobsOf = (scope3) => listOf2(scope3?.jobs).map((id) => Number(id)).filter((id) => Number.isSafeInteger(id));
 var runs = {
   source: "runs",
   retentionMs: RUN_RETENTION_MS,
@@ -194533,8 +194682,8 @@ var SOURCES = {
 };
 var probe = async (input, call, deps) => {
   const asked = input.source ?? "queries";
-  const name = SOURCES[asked];
-  if (name === void 0) throw new RegisterError(refusal("SOURCE_UNKNOWN", `This plugin has no source "${asked}".`, "Pass databricks.queries, databricks.runs or databricks.saved."));
+  const name2 = SOURCES[asked];
+  if (name2 === void 0) throw new RegisterError(refusal("SOURCE_UNKNOWN", `This plugin has no source "${asked}".`, "Pass databricks.queries, databricks.runs or databricks.saved."));
   const account = input.account ?? Object.keys(deps.options.accounts ?? {})[0] ?? "default";
   const aliases = Object.keys(deps.options.accounts ?? {});
   if (aliases.length > 0 && !aliases.includes(account)) {
@@ -194543,7 +194692,7 @@ var probe = async (input, call, deps) => {
   const host2 = deps.auth.account(account).host;
   const me = await deps.databricks.me(account, call.signal);
   recordsOf(deps).put(account, host2, { userId: me.id, userName: me.userName, ...me.displayName ? { displayName: me.displayName } : {}, at: deps.clock.now() });
-  return probeResult({ source: name, account, owner: ownerOf(me, host2) });
+  return probeResult({ source: name2, account, owner: ownerOf(me, host2) });
 };
 var probe_default = probe;
 
@@ -194749,22 +194898,22 @@ function jsonSchema(schema, io) {
   return generated;
 }
 var PLAN_METHODS = /* @__PURE__ */ new Set(["plan_write", "plan_delete", "plan_share", "plan_export", "plan_run", "plan_admin"]);
-function inputSchema(name) {
-  if (name === "events_list") return EVENTS_LIST_INPUT_SCHEMA;
-  const entry = methodOf(name);
-  const schema = entry.commits === void 0 ? Inputs[name].omit({ account: true }) : Inputs[name];
+function inputSchema(name2) {
+  if (name2 === "events_list") return EVENTS_LIST_INPUT_SCHEMA;
+  const entry = methodOf(name2);
+  const schema = entry.commits === void 0 ? Inputs[name2].omit({ account: true }) : Inputs[name2];
   return jsonSchema(schema, "input");
 }
-function outputSchema(name) {
-  if (name === "status") return STATUS_SCHEMA;
-  if (name === "probe") return PROBE_SCHEMA;
-  if (name === "events_list") return PAGE_SCHEMA;
-  if (name === "saved_list") return LIST_OPTIONS_SCHEMA;
-  if (PLAN_METHODS.has(name)) return { type: "object", additionalProperties: true };
-  return jsonSchema(Outputs[name], "output");
+function outputSchema(name2) {
+  if (name2 === "status") return STATUS_SCHEMA;
+  if (name2 === "probe") return PROBE_SCHEMA;
+  if (name2 === "events_list") return PAGE_SCHEMA;
+  if (name2 === "saved_list") return LIST_OPTIONS_SCHEMA;
+  if (PLAN_METHODS.has(name2)) return { type: "object", additionalProperties: true };
+  return jsonSchema(Outputs[name2], "output");
 }
-function capabilityFor(name, plan) {
-  if (name === "run") {
+function capabilityFor(name2, plan) {
+  if (name2 === "run") {
     const stored2 = plan;
     const kind = stored2?.plan?.payload?.kind;
     return kind === "job" || kind === "notebook" ? "databricks.runs" : "databricks.queries";
@@ -194772,17 +194921,17 @@ function capabilityFor(name, plan) {
   return "databricks.queries";
 }
 var WRITES = /* @__PURE__ */ new Set(["write", "delete", "share", "export", "run", "admin", "cancel", "start", "stop"]);
-function wrap2(name, handler2, deps) {
-  const entry = methodOf(name);
+function wrap2(name2, handler2, deps) {
+  const entry = methodOf(name2);
   return {
     description: entry.description,
-    input: inputSchema(name),
-    output: outputSchema(name),
+    input: inputSchema(name2),
+    output: outputSchema(name2),
     async run(raw, call) {
       const withAccount = entry.commits === void 0 && entry.accounts === "optional" ? { ...raw, account: call.account } : raw;
-      const parsed = Inputs[name].safeParse(withAccount);
+      const parsed = Inputs[name2].safeParse(withAccount);
       if (!parsed.success) {
-        throw new RegisterError(refusal("INPUT_INVALID", `The input does not fit ${name}: ${parsed.error.issues.map((issue3) => `${issue3.path.join(".") || "input"}: ${issue3.message}`).join("; ")}`, "Pass only the input the method describes."));
+        throw new RegisterError(refusal("INPUT_INVALID", `The input does not fit ${name2}: ${parsed.error.issues.map((issue3) => `${issue3.path.join(".") || "input"}: ${issue3.message}`).join("; ")}`, "Pass only the input the method describes."));
       }
       const inner = {
         sessionID: call.sessionID,
@@ -194796,8 +194945,8 @@ function wrap2(name, handler2, deps) {
       };
       try {
         const answer = await handler2(parsed.data, inner, deps);
-        if (WRITES.has(name)) {
-          await call.bus.emit("changed", { capability: capabilityFor(name, call.plan), account: call.account, reason: "write" }).catch(() => void 0);
+        if (WRITES.has(name2)) {
+          await call.bus.emit("changed", { capability: capabilityFor(name2, call.plan), account: call.account, reason: "write" }).catch(() => void 0);
         }
         return answer;
       } catch (error3) {
@@ -194818,9 +194967,9 @@ function createHandlers(parts) {
   };
   const accountEvents = createAccountTelemetry(manifest2, { version: version4 });
   const table3 = {};
-  for (const name of Object.keys(manifest2.methods)) {
-    if (name.startsWith("mcp:")) continue;
-    const method = name;
+  for (const name2 of Object.keys(manifest2.methods)) {
+    if (name2.startsWith("mcp:")) continue;
+    const method = name2;
     if (method === "status") {
       table3.status = createStatusHandler({ manifest: manifest2, version: version4, hostVersion, deps, accountProblems, accountEvents });
       continue;
@@ -194838,7 +194987,7 @@ function createHandlers(parts) {
 
 // src/skills.ts
 var import_yaml = __toESM(require_dist(), 1);
-import { readdirSync, readFileSync as readFileSync5 } from "node:fs";
+import { readdirSync, readFileSync as readFileSync6 } from "node:fs";
 import { join as join5 } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Skill } from "@opencode/plugin";
@@ -194875,23 +195024,23 @@ function readSkills(directory = SKILLS) {
   }
   const names = entries.filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort();
   if (names.length === 0) throw invalid3("skills/", "holds no <name>/SKILL.md");
-  return names.map((name) => {
-    const file2 = `skills/${name}/SKILL.md`;
+  return names.map((name2) => {
+    const file2 = `skills/${name2}/SKILL.md`;
     let text8;
     try {
-      text8 = readFileSync5(join5(directory, name, "SKILL.md"), "utf8");
+      text8 = readFileSync6(join5(directory, name2, "SKILL.md"), "utf8");
     } catch {
       throw invalid3(file2, "is missing");
     }
     const parsed = frontmatter(text8, file2);
     if (parsed.name === void 0 || parsed.name === "") throw invalid3(file2, "has no frontmatter name");
-    if (parsed.name !== name) throw invalid3(file2, `names "${parsed.name}", not its directory "${name}"`);
+    if (parsed.name !== name2) throw invalid3(file2, `names "${parsed.name}", not its directory "${name2}"`);
     if (parsed.description === void 0 || parsed.description.trim() === "") throw invalid3(file2, "has no frontmatter description");
     if (/^[>|][+-]?$/u.test(parsed.description.trim())) {
       throw invalid3(file2, `has the frontmatter description "${parsed.description.trim()}", which is only a block marker; indent the text below it`);
     }
     if (parsed.content === "") throw invalid3(file2, "has no content below its frontmatter");
-    return { id: name, name: parsed.name, description: parsed.description, path: join5(directory, name, "SKILL.md"), content: parsed.content };
+    return { id: name2, name: parsed.name, description: parsed.description, path: join5(directory, name2, "SKILL.md"), content: parsed.content };
   });
 }
 async function registerSkills(context, skills = readSkills()) {
