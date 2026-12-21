@@ -88,7 +88,7 @@ Show only the scopes the current connection requests, then the scopes the provid
 ## 30-second start
 
 ```sh
-opencode plugin add github:we-the-rebel-alliance/databricks-plugin#v0.0.6
+opencode plugin add github:we-the-rebel-alliance/databricks-plugin#v0.0.7
 opencode auth login databricks
 ```
 
