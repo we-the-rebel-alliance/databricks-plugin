@@ -3,6 +3,9 @@
  * grant verifier. A commit that answers no output, or an output the action's schema refuses, fails here.
  */
 import { generateKeyPairSync } from "node:crypto"
+import { mkdtempSync, rmSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 import { describe, expect, it } from "vitest"
 import { act, type ActHost } from "@we-the-rebel-alliance/plugin-contract/act"
 import { signGrant, verifyGrant } from "@we-the-rebel-alliance/plugin-contract/grant"
@@ -18,6 +21,8 @@ import type { Warehouse } from "../../src/ports.js"
 
 const MANIFEST = packageJson.capabilities as unknown as Manifest
 const HASH = manifestHash(MANIFEST)
+const RESULTS_DIR = mkdtempSync(join(tmpdir(), "databricks-act-"))
+process.on("exit", () => rmSync(RESULTS_DIR, { recursive: true, force: true }))
 const NOW = 1_800_000_000
 const HOST_KEY = Symbol.for("metal.action-key")
 const globals = globalThis as Record<PropertyKey, unknown>
@@ -79,7 +84,7 @@ function deps(): Deps {
     me: async () => ({ id: "1", userName: "ana" }),
   }
   return {
-    options: loadOptions({ access: "all", accounts: { work: {} }, resultsDir: "/tmp/opencode/databricks-act" }),
+    options: loadOptions({ access: "all", accounts: { work: {} }, resultsDir: RESULTS_DIR }),
     access: "all",
     auth: {
       account: () => ({ alias: "work", mode: "pat", host: "https://example.cloud.databricks.com", cloud: "aws", features: ["jobs", "workspace", "files"], enforcement: "identity" }),
@@ -195,7 +200,7 @@ const cases = [
   { action: "databricks.run", input: { notebook: { path: "/Users/ana/notebook" } } },
   { action: "databricks.admin", input: { sql: "ALTER TABLE main.default.orders SET LOCATION '/tmp/orders'", warehouse: "wh-small", reason: "Move the orders table to its new location." } },
   { action: "databricks.admin", input: { warehouse: { id: "wh-small", edit: { size: "Medium" } }, reason: "Resize for the nightly load." } },
-  { action: "databricks.save", input: { sql: "SELECT 1", warehouse: "wh-small", path: "/tmp/opencode/databricks-act/orders.csv", overwrite: true } },
+  { action: "databricks.save", input: { sql: "SELECT 1", warehouse: "wh-small", path: join(RESULTS_DIR, "orders.csv"), overwrite: true } },
   { action: "databricks.cancel", input: { statementId: "stmt-1" } },
   { action: "databricks.cancel", input: { runId: 7 } },
   { action: "databricks.stop", input: { warehouse: "wh-small" } },
