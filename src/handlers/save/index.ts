@@ -38,7 +38,7 @@ import { typedRow } from "./inline.js"
 import { assertLinkHost, linkExpired, readLink } from "./links.js"
 import { ParquetWriter, parquetCell, parquetTypeOf } from "./parquet.js"
 import { folderIsReal, openTemporary, resolveTarget, type SaveFormat } from "./paths.js"
-import { storedControl, withOutcome } from "../changes/control.js"
+import { planChanged, storedControl, withOutcome, unchanged } from "../changes/control.js"
 import type { SavePayload } from "../changes/control-plans.js"
 
 const INLINE_LIMIT = 25 * 1024 * 1024
@@ -62,6 +62,8 @@ interface Attempt {
   readonly payloads: AsyncGenerator<Payload>
 }
 
+const sha256 = (text: string) => createHash("sha256").update(text).digest("hex")
+
 /**
  * `databricks_save`: commit a `plan_save`. The register has checked the plan and its single use; the plan carries the
  * read's text, the format and the path the preview showed, and the commit runs exactly that read.
@@ -75,6 +77,23 @@ const save: Handler<"save"> = async (_raw, call, deps) => {
   const parameters = input.params?.length
     ? input.params.map((param) => ({ name: param.name, value: param.value === null ? null : String(param.value), ...(param.type ? { type: param.type } : {}) }))
     : undefined
+
+  // The preview's fingerprint, re-checked before anything runs: a plan whose payload drifted, or a warehouse that was
+  // resized or had its auto-stop changed since the preview, is PLAN_CHANGED rather than a read of something else.
+  if (sha256(input.sql) !== plan.fingerprint.sql) {
+    throw planChanged("The save plan's SQL text is not the SQL it was planned with.", "Plan the save again with databricks_plan_save and show the new preview before committing it.")
+  }
+  if (format !== plan.fingerprint.format) {
+    throw planChanged(`The save plan was made for ${String(plan.fingerprint.format)}, and it would write ${format} now.`, "Plan the save again with databricks_plan_save and show the new preview before committing it.")
+  }
+
+  // An explicit path is checked and its `edit` permission asked for before the statement runs; a default name needs the
+  // statement id, so it is checked after the submit and before the first byte is written.
+  const explicit = input.path ? resolveTarget({ ...(input.path ? { path: input.path } : {}), format, statementId: "pending", ...(input.overwrite === undefined ? {} : { overwrite: input.overwrite }) }, deps) : undefined
+  if ((explicit ?? "") !== plan.fingerprint.path) {
+    throw planChanged("The save plan's file path is not the path it was planned for.", "Plan the save again with databricks_plan_save and show the new preview before committing it.")
+  }
+
   const prepared = await deps.reads.prepare(
     {
       account,
@@ -90,10 +109,9 @@ const save: Handler<"save"> = async (_raw, call, deps) => {
     },
     call.signal,
   )
-
-  // An explicit path is checked and its `edit` permission asked for before the statement runs; a default name needs the
-  // statement id, so it is checked after the submit and before the first byte is written.
-  const explicit = input.path ? resolveTarget({ ...(input.path ? { path: input.path } : {}), format, statementId: "pending", ...(input.overwrite === undefined ? {} : { overwrite: input.overwrite }) }, deps) : undefined
+  unchanged(plan, "warehouse", prepared.warehouse.id)
+  unchanged(plan, "size", prepared.warehouse.clusterSize)
+  unchanged(plan, "autoStopMinutes", prepared.warehouse.autoStopMins)
 
   const warnings = [...prepared.warnings]
   const run = async (inline: boolean, target: string | undefined): Promise<{ target: string; rows: number; bytes: number; sha256: string; statementId: string }> => {

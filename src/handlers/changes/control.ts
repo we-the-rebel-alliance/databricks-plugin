@@ -43,12 +43,31 @@ export interface ControlPlanInput<P> {
   readonly cost?: unknown
 }
 
+/** The contract's limits on a confirmation's `changes`: at most 20 lines, each 500 characters at most. */
+const MAX_CHANGE_CHARS = 500
+const MAX_CHANGES = 20
+
+/** One line, shortened to the contract's 500-character limit: a long path or warehouse name cannot break a preview. */
+const clampChange = (line: string): string => (line.length <= MAX_CHANGE_CHARS ? line : `${line.slice(0, MAX_CHANGE_CHARS - 3)}...`)
+
+/**
+ * A preview's `changes`, inside the contract's limits (§8): each line is at most 500 characters, and a preview with more
+ * than 20 notes keeps the first 19 and folds the rest into the twentieth, so no note is silently dropped.
+ */
+export function capChanges(lines: readonly string[]): string[] {
+  if (lines.length <= MAX_CHANGES) return lines.map(clampChange)
+  const kept = lines.slice(0, MAX_CHANGES - 1).map(clampChange)
+  const omitted = lines.length - kept.length
+  kept.push(clampChange(`${lines[MAX_CHANGES - 1] ?? ""} (${omitted} more note${omitted === 1 ? "" : "s"} omitted)`))
+  return kept
+}
+
 /** One control plan's answer, in the shape §8 asks for and without a `planId`: the register mints it. */
 export function controlPlan<P>(input: ControlPlanInput<P>): ControlAnswer {
   return {
     method: input.method,
     output: { state: "planned", trust: "untrusted", ...input.preview },
-    changes: [...input.changes],
+    changes: capChanges(input.changes),
     ...(input.cost === undefined ? {} : { cost: input.cost }),
     trust: "untrusted",
     plan: { kind: input.kind, account: input.account, payload: input.payload, fingerprint: input.fingerprint },

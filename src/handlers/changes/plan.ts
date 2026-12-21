@@ -16,6 +16,7 @@ import { quoted } from "../../provider/guards/pattern.js"
 import { describe as describeWarehouse, usdPerHour } from "../../provider/guards/warehouse.js"
 import type { JobCompute, Warehouse } from "../../ports.js"
 import type { Call, Handler } from "../types.js"
+import { capChanges } from "./control.js"
 import { accountOf, encodePolicy, planWarehouse, requireFeature, warehouseNote, warehouseUseOf, type PlanPolicy } from "./context.js"
 import { categoryFor, changeTargets, resolveTargets } from "./targets.js"
 
@@ -169,7 +170,7 @@ function stored(input: StoredInput): PlanAnswer {
   return {
     method: COMMIT_TOOL[input.category],
     output: { state: "planned", trust: "untrusted", ...input.preview },
-    changes: [...input.preview.notes],
+    changes: capChanges(input.preview.notes),
     cost: input.preview.warehouse,
     trust: "untrusted",
     plan,

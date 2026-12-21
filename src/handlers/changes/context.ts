@@ -106,7 +106,7 @@ export async function planWarehouse(deps: Deps, input: { readonly account: strin
   const warehouse = await deps.databricks.getWarehouse(input.account, input.warehouseId, input.signal)
   const state = stateClass(warehouse.state)
   if (state === "ready" || state === "starting") return { warehouse, intent: "running", warnings: [] }
-  throw new DatabricksError("WAREHOUSE_STOPPED", `The warehouse ${describe(warehouse, deps.options)} is stopped, and a plan writes nothing.`, `Start it with databricks_start({ warehouse: ${JSON.stringify(warehouse.id)} }), then plan the change.`)
+  throw new DatabricksError("WAREHOUSE_STOPPED", `The warehouse ${describe(warehouse, deps.options)} is stopped, and a plan writes nothing.`, `Plan a start with databricks_plan_start({ warehouse: ${JSON.stringify(warehouse.id)} }) and commit it with databricks_start, then plan the change.`)
 }
 
 /** The one line a preview uses for the warehouse. */
@@ -178,7 +178,7 @@ export async function ensureChangeWarehouse(
   }
   // This plugin never starts a warehouse inside a change: a start is its own method, so its ask is not hidden in a
   // plan the person approved for another reason. A stopped warehouse refuses here, before anything is sent.
-  throw planChanged(`The warehouse ${describe(warehouse, deps.options)} is ${warehouse.state.toLowerCase()} now, and this plan needs it running.`, `Start it with databricks_start({ warehouse: ${JSON.stringify(warehouse.id)} }), then commit the plan again.`)
+  throw planChanged(`The warehouse ${describe(warehouse, deps.options)} is ${warehouse.state.toLowerCase()} now, and this plan needs it running.`, `Plan a start with databricks_plan_start({ warehouse: ${JSON.stringify(warehouse.id)} }) and commit it with databricks_start, then commit the plan again.`)
 }
 
 /** A parameter as the commit sends it: the plan stores the caller's own values. */

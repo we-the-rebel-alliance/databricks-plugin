@@ -4,11 +4,14 @@
  * plan that quietly acts, or a commit that acts twice, fails here.
  */
 import { describe, expect, it } from "vitest"
+import * as z from "zod"
+import { PLAN_OUTPUT } from "@we-the-rebel-alliance/plugin-contract/register"
 import { planCancel, planSave, planStart, planStop } from "../../src/handlers/changes/control-plans.js"
 import cancel from "../../src/handlers/changes/cancel.js"
 import stop from "../../src/handlers/changes/stop.js"
 import start from "../../src/handlers/start.js"
 import save from "../../src/handlers/save/index.js"
+import { capChanges } from "../../src/handlers/changes/control.js"
 import { DatabricksError } from "../../src/domain/errors.js"
 import { loadOptions } from "../../src/options.js"
 import { Inputs, Outputs } from "../../src/handlers/schemas.js"
@@ -71,6 +74,34 @@ function deps(overrides: { readonly warehouse?: Warehouse } = {}): { deps: Deps;
     clock: { now: () => 1_000_000, uuid: () => "id" },
   }
   return { deps: base as unknown as Deps, recorded }
+}
+
+/** A fake provider whose warehouse can move between calls, so a commit's re-read sees a change. */
+function movable(overrides: { readonly warehouse?: Warehouse } = {}) {
+  const base = deps(overrides)
+  let current = overrides.warehouse ?? running
+  ;(base.deps.databricks as unknown as { getWarehouse: () => Promise<Warehouse> }).getWarehouse = async () => current
+  // The read path's prepare answers the same warehouse it would read now, as the real one does.
+  ;(base.deps.reads as unknown as { prepare: (request: { sql: string; warehouse?: string }) => Promise<unknown> }).prepare = async (request) => ({
+    sent: request.sql,
+    warehouseId: request.warehouse ?? current.id,
+    warehouse: current,
+    tables: ["main.default.orders"],
+    enforcement: "identity" as const,
+    warnings: [],
+  })
+  return { deps: base.deps, recorded: base.recorded, move: (next: Warehouse) => { current = next } }
+}
+
+/**
+ * A plan as the register stores it, with the fingerprint rewritten as the review's tamper cases need. The commit reads
+ * `call.plan`, so replacing one field of the stored plan is what a plan made for something else looks like.
+ */
+function tampered(planned: unknown, change: (plan: Record<string, unknown>) => void, account = "work"): { plan: unknown } {
+  const held = (planned as { plan: Record<string, unknown> }).plan
+  const plan: Record<string, unknown> = { ...held, fingerprint: { ...(held.fingerprint as Record<string, unknown>) }, account }
+  change(plan)
+  return { plan }
 }
 
 /** The register's `call.plan`: the planning handler's answer, as the commit receives it. */
@@ -202,6 +233,194 @@ describe("the control plans", () => {
     }
     expect(Inputs.plan_stop.safeParse({ warehouse: "wh-small" }).success).toBe(true)
     expect(Inputs.plan_cancel.safeParse({}).success).toBe(true)
+  })
+
+  it("refuses an empty save path, so a save cannot preview `pending` and write the statement id", () => {
+    expect(Inputs.plan_save.safeParse({ sql: "SELECT 1", path: "" }).success).toBe(false)
+    expect(Inputs.plan_save.safeParse({ sql: "SELECT 1", path: "results/out.csv" }).success).toBe(true)
+    expect(Inputs.plan_save.safeParse({ sql: "SELECT 1" }).success).toBe(true)
+  })
+})
+
+describe("a save commit refuses a plan the warehouse or the payload outgrew", () => {
+  it("refuses a save whose warehouse was resized since the preview", async () => {
+    const { deps: d, move } = movable()
+    const planned = await planSave({ account: "work", sql: "SELECT 1", warehouse: "wh-small" }, call(), d)
+    move({ ...running, clusterSize: "Medium" })
+    const error = (await save({ planId: "plan-save" }, { ...call(), plan: planOf(planned) }, d).catch((caught: unknown) => caught)) as DatabricksError
+    expect(error.code).toBe("PLAN_CHANGED")
+    expect(error.detail).toContain("size")
+  })
+
+  it("refuses a save whose auto-stop changed since the preview", async () => {
+    const { deps: d, move } = movable()
+    const planned = await planSave({ account: "work", sql: "SELECT 1", warehouse: "wh-small" }, call(), d)
+    move({ ...running, autoStopMins: 60 })
+    const error = (await save({ planId: "plan-save" }, { ...call(), plan: planOf(planned) }, d).catch((caught: unknown) => caught)) as DatabricksError
+    expect(error.code).toBe("PLAN_CHANGED")
+    expect(error.detail).toContain("autoStopMinutes")
+  })
+
+  it("refuses a save whose sql was tampered with since the preview", async () => {
+    const { deps: d } = movable()
+    const planned = await planSave({ account: "work", sql: "SELECT 1", warehouse: "wh-small" }, call(), d)
+    const error = (
+      await save(
+        { planId: "plan-save" },
+        {
+          ...call(),
+          plan: tampered(planned, (plan) => {
+            plan.payload = { ...(plan.payload as Record<string, unknown>), sql: "SELECT * FROM main.default.secrets" }
+          }),
+        },
+        d,
+      ).catch((caught: unknown) => caught)
+    ) as DatabricksError
+    expect(error.code).toBe("PLAN_CHANGED")
+    expect(error.detail).toContain("SQL text")
+  })
+
+  it("refuses a save whose path was tampered with since the preview", async () => {
+    const { deps: d } = movable()
+    const planned = await planSave({ account: "work", sql: "SELECT 1", warehouse: "wh-small", path: ".databricks/results/out.csv" }, call(), d)
+    const error = (
+      await save(
+        { planId: "plan-save" },
+        {
+          ...call(),
+          plan: tampered(planned, (plan) => {
+            plan.payload = { ...(plan.payload as Record<string, unknown>), path: ".databricks/results/other.csv" }
+          }),
+        },
+        d,
+      ).catch((caught: unknown) => caught)
+    ) as DatabricksError
+    expect(error.code).toBe("PLAN_CHANGED")
+    expect(error.detail).toContain("file path")
+  })
+})
+
+describe("a plan stop and start refuse a warehouse that moved", () => {
+  it("refuses plan_stop on a warehouse that is stopping", async () => {
+    const { deps: d } = deps({ warehouse: { ...running, state: "STOPPING" } })
+    const error = (await planStop({ account: "work", warehouse: "wh-small" }, call(), d).catch((caught: unknown) => caught)) as DatabricksError
+    expect(error.code).toBe("INPUT_INVALID")
+    expect(error.detail).toContain("stopping")
+  })
+
+  it("refuses plan_stop on a deleted warehouse", async () => {
+    const { deps: d } = deps({ warehouse: { ...running, state: "DELETED" } })
+    const error = (await planStop({ account: "work", warehouse: "wh-small" }, call(), d).catch((caught: unknown) => caught)) as DatabricksError
+    expect(error.code).toBe("INPUT_INVALID")
+  })
+
+  it("refuses a stop committed after the warehouse started again (STOPPED to RUNNING)", async () => {
+    const { deps: d, move } = movable({ warehouse: stopped })
+    const planned = await planStop({ account: "work", warehouse: "wh-small" }, call(), d)
+    move(running)
+    const error = (await stop({ planId: "plan-stop" }, { ...call(), plan: planOf(planned) }, d).catch((caught: unknown) => caught)) as DatabricksError
+    expect(error.code).toBe("PLAN_CHANGED")
+    expect(error.detail).toContain("state")
+  })
+
+  it("refuses a stop committed after the minClusters bound rose", async () => {
+    const { deps: d, move } = movable()
+    const planned = await planStop({ account: "work", warehouse: "wh-small" }, call(), d)
+    move({ ...running, minNumClusters: 2, maxNumClusters: 4 })
+    const error = (await stop({ planId: "plan-stop" }, { ...call(), plan: planOf(planned) }, d).catch((caught: unknown) => caught)) as DatabricksError
+    expect(error.code).toBe("PLAN_CHANGED")
+    expect(error.detail).toContain("minClusters")
+  })
+
+  it("refuses a start committed after the warehouse stopped (RUNNING to STOPPED)", async () => {
+    const { deps: d, move } = movable()
+    const planned = await planStart({ account: "work", warehouse: "wh-small", wait: 0 }, call(), d)
+    move(stopped)
+    const error = (await start({ planId: "plan-start" }, { ...call(), plan: planOf(planned) }, d).catch((caught: unknown) => caught)) as DatabricksError
+    expect(error.code).toBe("PLAN_CHANGED")
+    expect(error.detail).toContain("state")
+  })
+
+  it("refuses a start committed after the minClusters bound rose", async () => {
+    const { deps: d, move } = movable({ warehouse: stopped })
+    const planned = await planStart({ account: "work", warehouse: "wh-small", wait: 0 }, call(), d)
+    move({ ...stopped, minNumClusters: 2, maxNumClusters: 4 })
+    const error = (await start({ planId: "plan-start" }, { ...call(), plan: planOf(planned) }, d).catch((caught: unknown) => caught)) as DatabricksError
+    expect(error.code).toBe("PLAN_CHANGED")
+    expect(error.detail).toContain("minClusters")
+  })
+})
+
+describe("a plan's changes stay inside the contract's confirmation limits", () => {
+  /** A handler table over the fake provider, so a plan is checked through the register's own plan answer schema. */
+  function registered(d: Deps) {
+    d.databricks.listCatalogs = async () => ({ items: [] })
+    d.databricks.listSchemas = async () => ({ items: [] })
+    d.databricks.listTables = async () => ({ items: [] })
+    d.databricks.listFunctions = async () => ({ items: [] })
+    d.databricks.listVolumes = async () => ({ items: [] })
+    d.databricks.listModels = async () => []
+    d.databricks.listTagAssignments = async () => []
+    d.databricks.effectivePermissions = async () => []
+    d.databricks.getTable = async () => ({ fullName: "main.default.orders", tableType: "MANAGED", columns: [] })
+    d.databricks.getFunction = async () => ({ fullName: "main.default.f", routineBody: "SQL", isTableFunction: false })
+    const handlers = createHandlers({ deps: d, manifest, version, hostVersion: "2.6.4", accountProblems: [] })
+    const events: { event: string; data: unknown }[] = []
+    const bus = { name: "databricks", async emit(event: string, data: unknown) { events.push({ event, data }); return { ok: true as const } } }
+    const methodCall = {
+      sessionID: "s",
+      agent: "a",
+      messageID: "m",
+      id: "c",
+      signal: new AbortController().signal,
+      account: "work",
+      progress: async () => undefined,
+      traceparent: "00-0-0-01",
+      bus,
+      unguardedAgents: async () => ({ ok: true as const, agents: [] }),
+      door: "rpc" as const,
+    }
+    return { handlers, events, methodCall }
+  }
+
+  /** The register's own check of a plan's answer: its `PLAN_OUTPUT` limits are what a preview must fit. */
+  const planAnswer = z.fromJSONSchema(PLAN_OUTPUT as never)
+
+  /** The plan a caller receives: the register mints the planId and keeps only the fields §8 publishes. */
+  function publicPlan(answer: { readonly method?: string } & Record<string, unknown>) {
+    const value: Record<string, unknown> = { planId: "plan-1", method: answer.method }
+    for (const field of ["output", "reaches", "changes", "cost", "trust"]) if (Object.hasOwn(answer, field)) value[field] = answer[field]
+    return value
+  }
+
+  it("clamps a 1000-character save path to 500 characters and passes the register's plan answer", async () => {
+    const { handlers, methodCall } = registered(deps().deps)
+    const long = `${".databricks/results/"}${"a".repeat(1000)}.csv`
+    const planned = (await handlers.plan_save?.run({ account: "work", sql: "SELECT 1", warehouse: "wh-small", path: long }, methodCall)) as {
+      changes?: readonly string[]
+    }
+    expect(planned.changes).toBeDefined()
+    for (const line of planned.changes ?? []) expect(line.length).toBeLessThanOrEqual(500)
+    expect(planAnswer.safeParse(publicPlan(planned)).success).toBe(true)
+  })
+
+  it("clamps a 600-character warehouse name in plan_stop and plan_start, and passes the register's plan answer", async () => {
+    const longName = "w".repeat(600)
+    const { handlers, methodCall } = registered(deps({ warehouse: { ...running, name: longName } }).deps)
+    for (const name of ["plan_stop", "plan_start"] as const) {
+      const planned = (await handlers[name]?.run({ account: "work", warehouse: "wh-small" }, methodCall)) as { changes?: readonly string[] }
+      expect(planned.changes, name).toBeDefined()
+      for (const line of planned.changes ?? []) expect(line.length, name).toBeLessThanOrEqual(500)
+      expect(planAnswer.safeParse(publicPlan(planned)).success, name).toBe(true)
+    }
+  })
+
+  it("caps more than 20 change lines at 20, folding the overflow into the last", () => {
+    const lines = Array.from({ length: 25 }, (_, index) => `Note ${index + 1}.`)
+    const capped = capChanges(lines)
+    expect(capped).toHaveLength(20)
+    expect(capped[19]).toContain("more notes omitted")
+    expect(capped[0]).toBe("Note 1.")
   })
 })
 

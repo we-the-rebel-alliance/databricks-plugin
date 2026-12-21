@@ -84,7 +84,7 @@ const query: Handler<"query"> = async (input, call, deps) => {
     warehouse: warehouseUse(prepared, deps),
     durationMs,
     ...(warnings.length ? { warnings } : {}),
-    ...(more ? { next: "Run it with databricks_save({ sql }) to write the full result to a file, or add a filter or a LIMIT." } : {}),
+    ...(more ? { next: "Plan it with databricks_plan_save({ sql }) and commit the planId it answers with databricks_save to write the full result to a file, or add a filter or a LIMIT." } : {}),
   }
 }
 

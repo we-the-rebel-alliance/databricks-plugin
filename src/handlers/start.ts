@@ -34,9 +34,14 @@ const start: Handler<"start"> = async (_input, call, deps) => {
   const account = plan.account
   const wait = plan.payload.wait
   const warehouse = await deps.databricks.getWarehouse(account, plan.payload.warehouse, call.signal)
+  // Every field the preview showed is re-checked, so a warehouse that was resized, stopped, restarted or had a cluster
+  // bound changed since the preview answers PLAN_CHANGED instead of acting on a plan made for something else.
   unchanged(plan, "id", warehouse.id)
+  unchanged(plan, "state", warehouse.state)
   unchanged(plan, "size", warehouse.clusterSize)
   unchanged(plan, "autoStopMinutes", warehouse.autoStopMins)
+  unchanged(plan, "minClusters", warehouse.minNumClusters)
+  unchanged(plan, "maxClusters", warehouse.maxNumClusters)
   const state = stateClass(warehouse.state)
   if (state === "ready") return withOutcome({ state: "ok" as const, trust: "untrusted" as const, warehouse: warehouse.id, status: warehouse.state, usdPerHour: usdPerHour(warehouse, deps.options) })
   if (state === "starting") {

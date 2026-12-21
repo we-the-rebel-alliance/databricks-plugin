@@ -93,9 +93,9 @@ commit would then make:
 | `export` | export | optional | `unity-catalog.tables.get`, `unity-catalog.tables.list`, `unity-catalog.schemas.list`, `unity-catalog.functions.list`, `unity-catalog.functions.get`, `unity-catalog.volumes.list`, `unity-catalog.registered-models.list`, `sql.warehouses.get`, `sql.history.queries.list`, `sql.statements.change` |
 | `run` | delete | optional | `unity-catalog.tables.get`, `unity-catalog.tables.list`, `unity-catalog.schemas.list`, `unity-catalog.functions.list`, `unity-catalog.functions.get`, `unity-catalog.volumes.list`, `unity-catalog.registered-models.list`, `sql.warehouses.get`, `sql.history.queries.list`, `sql.statements.change`, `jobs.jobs.get`, `jobs.jobs.runNow`, `jobs.runs.submit` |
 | `admin` | admin | optional | `unity-catalog.tables.get`, `unity-catalog.tables.list`, `unity-catalog.schemas.list`, `unity-catalog.functions.list`, `unity-catalog.functions.get`, `unity-catalog.volumes.list`, `unity-catalog.registered-models.list`, `sql.warehouses.get`, `sql.history.queries.list`, `sql.statements.change`, `sql.warehouses.edit` |
-| `plan_cancel` | read | optional | `sql.statements.get`, `sql.statements.cancel`, `scim.me.get`, `sql.history.queries.list`, `jobs.runs.get` |
-| `plan_stop` | read | optional | `sql.warehouses.get`, `scim.me.get`, `sql.history.queries.list`, `sql.warehouses.stop` |
-| `plan_start` | read | optional | `sql.warehouses.get`, `sql.warehouses.start` |
+| `plan_cancel` | read | optional | `scim.me.get`, `sql.history.queries.list`, `jobs.runs.get` |
+| `plan_stop` | read | optional | `sql.warehouses.get`, `scim.me.get`, `sql.history.queries.list` |
+| `plan_start` | read | optional | `sql.warehouses.get` |
 | `cancel` | write | optional | `sql.statements.get`, `sql.statements.cancel`, `jobs.runs.cancel`, `scim.me.get`, `sql.history.queries.list`, `jobs.runs.get` |
 | `stop` | write | optional | `sql.warehouses.get`, `scim.me.get`, `sql.history.queries.list`, `sql.warehouses.stop` |
 | `start` | write | optional | `sql.warehouses.get`, `sql.warehouses.start` |

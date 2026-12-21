@@ -21,7 +21,7 @@ import { DatabricksError } from "../../domain/errors.js"
 import type { Deps } from "../deps.js"
 import type { Warehouse } from "../../ports.js"
 import type { Handler } from "../types.js"
-import { planChanged, storedControl, unchanged, withOutcome } from "./control.js"
+import { storedControl, unchanged, withOutcome } from "./control.js"
 import { accountOf } from "./context.js"
 
 /** The window Query History is read over: a statement that started longer ago is still on one page of the newest ones. */
@@ -79,14 +79,16 @@ const stop: Handler<"stop"> = async (_input, call, deps) => {
   const plan = storedControl<{ readonly warehouse: string }>(call, "stop")
   const account = accountOf({ account: plan.account }, deps)
   const check = await checkStop(deps, account, plan.payload.warehouse, call.signal)
+  // Every field the preview showed is re-checked, so a warehouse that was resized, restarted, stopped or had a cluster
+  // bound changed since the preview answers PLAN_CHANGED instead of acting on a plan made for something else.
   unchanged(plan, "id", check.warehouse.id)
+  unchanged(plan, "state", check.warehouse.state)
   unchanged(plan, "size", check.warehouse.clusterSize)
   unchanged(plan, "autoStopMinutes", check.warehouse.autoStopMins)
+  unchanged(plan, "minClusters", check.warehouse.minNumClusters)
+  unchanged(plan, "maxClusters", check.warehouse.maxNumClusters)
   if (check.alreadyStopped) {
     return withOutcome({ state: "ok" as const, trust: "untrusted" as const, warehouse: check.warehouse.id, stopped: false, next: "It is already stopped: nothing was sent. An idle warehouse that is STOPPED bills nothing." })
-  }
-  if (String(check.warehouse.state) === "STOPPING") {
-    throw planChanged(`The warehouse ${check.warehouse.id} is stopping now, so this plan has nothing left to do.`, "Read it with databricks_warehouses; a warehouse already stopping needs no second stop.")
   }
   try {
     await deps.databricks.stopWarehouse(account, check.warehouse.id, call.signal)

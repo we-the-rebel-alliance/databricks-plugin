@@ -150,6 +150,15 @@ const planStop: Handler<"plan_stop"> = async (input, call, deps) => {
   const account = accountOf(input, deps)
   const check = await checkStop(deps, account, input.warehouse, call.signal)
   const warehouse = check.warehouse
+  // The same states the commit cannot act on: a stop of a warehouse that is stopping, deleting or deleted has nothing to
+  // do, so the plan refuses with the commit's words rather than promising a no-op that would fail later.
+  if (check.alreadyStopped === false && (warehouse.state === "STOPPING" || warehouse.state === "DELETING" || warehouse.state === "DELETED")) {
+    throw new DatabricksError(
+      "INPUT_INVALID",
+      `The warehouse ${warehouse.id} is ${String(warehouse.state).toLowerCase()}, so there is nothing to stop.`,
+      "Read it with databricks_warehouses; a warehouse already stopping, deleting or deleted needs no stop.",
+    )
+  }
   const notes = [
     check.alreadyStopped
       ? "It is already stopped, so committing sends nothing and ends no billing."
@@ -168,7 +177,7 @@ const planStop: Handler<"plan_stop"> = async (input, call, deps) => {
       notes,
     },
     changes: [check.alreadyStopped ? `Sends nothing: ${warehouse.name} is already stopped.` : `Stops the warehouse ${warehouse.name}, ending its idle billing.`],
-    fingerprint: { id: warehouse.id, size: warehouse.clusterSize, autoStopMinutes: warehouse.autoStopMins, minClusters: warehouse.minNumClusters, maxClusters: warehouse.maxNumClusters },
+    fingerprint: { id: warehouse.id, state: warehouse.state, size: warehouse.clusterSize, autoStopMinutes: warehouse.autoStopMins, minClusters: warehouse.minNumClusters, maxClusters: warehouse.maxNumClusters },
   })
 }
 

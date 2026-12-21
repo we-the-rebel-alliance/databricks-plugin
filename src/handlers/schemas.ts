@@ -152,7 +152,8 @@ export const Inputs = {
     sql: SqlText,
     params: z.array(Param).optional(),
     format: z.enum(["csv", "jsonl", "parquet", "arrow"]).optional(),
-    path: z.string().max(4096).optional(),
+    /** An empty path is refused: a save with no name would preview `pending.<format>` and write `<statementId>.<format>`. */
+    path: z.string().min(1).max(4096).optional(),
     overwrite: z.boolean().optional(),
     warehouse: WarehouseId.optional(),
     catalog: z.string().max(255).optional(),
@@ -197,7 +198,8 @@ const PlanOutput = z.object({
   ...Base,
   method: z.string().optional(),
   output: z.unknown().optional(),
-  changes: z.array(z.string()).optional(),
+  /** The contract's confirmation limits (§8): 20 lines, each 500 characters at most. */
+  changes: z.array(z.string().min(1).max(500)).max(20).optional(),
   cost: z.unknown().optional(),
   trust: z.literal("untrusted"),
   plan: z.unknown().optional(),

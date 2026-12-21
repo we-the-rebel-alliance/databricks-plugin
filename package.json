@@ -869,8 +869,6 @@
         "class": "read",
         "accounts": "optional",
         "operations": [
-          "sql.statements.get",
-          "sql.statements.cancel",
           "scim.me.get",
           "sql.history.queries.list",
           "jobs.runs.get"
@@ -883,8 +881,7 @@
         "operations": [
           "sql.warehouses.get",
           "scim.me.get",
-          "sql.history.queries.list",
-          "sql.warehouses.stop"
+          "sql.history.queries.list"
         ],
         "plans": true
       },
@@ -892,8 +889,7 @@
         "class": "read",
         "accounts": "optional",
         "operations": [
-          "sql.warehouses.get",
-          "sql.warehouses.start"
+          "sql.warehouses.get"
         ],
         "plans": true
       },
@@ -2657,6 +2653,7 @@
             },
             "path": {
               "type": "string",
+              "minLength": 1,
               "maxLength": 4096,
               "title": "Path",
               "description": "The file to write, under the results directory."
@@ -2694,36 +2691,138 @@
         },
         "output": {
           "type": "object",
-          "description": "The preview's plan detail or the commit's outcome, with the action's state.",
+          "description": "The preview's plan detail, or the commit's outcome, with the action's state.",
           "properties": {
             "state": {
               "title": "State",
-              "type": "string"
+              "type": "string",
+              "enum": [
+                "ok",
+                "planned"
+              ]
             },
             "trust": {
               "title": "Trust",
               "type": "string",
               "const": "untrusted"
             },
-            "statementId": {
-              "title": "Statement ID",
+            "kind": {
+              "title": "Kind",
               "type": "string"
             },
-            "runId": {
-              "title": "Run ID",
-              "type": "integer"
+            "format": {
+              "title": "Format",
+              "type": "string",
+              "enum": [
+                "csv",
+                "jsonl",
+                "parquet",
+                "arrow"
+              ]
             },
-            "rowsAffected": {
-              "title": "Rows affected",
-              "type": "number"
+            "path": {
+              "title": "Path",
+              "type": "string",
+              "description": "The file the save writes."
             },
-            "durationMs": {
-              "title": "Duration in milliseconds",
-              "type": "number"
+            "rows": {
+              "title": "Rows",
+              "type": "integer",
+              "description": "The row cap the plan set, or the rows the commit wrote."
+            },
+            "bytes": {
+              "title": "Bytes",
+              "type": "integer",
+              "description": "The byte cap the plan set, or the bytes the commit wrote."
+            },
+            "tables": {
+              "title": "Tables",
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "The tables the read resolves."
+            },
+            "notes": {
+              "title": "Notes",
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "What the plan found, one note per line."
+            },
+            "statementId": {
+              "title": "Statement ID",
+              "type": "string",
+              "description": "The statement the commit ran."
+            },
+            "sha256": {
+              "title": "SHA-256",
+              "type": "string",
+              "description": "The digest of the file the commit wrote."
+            },
+            "warehouse": {
+              "title": "Warehouse",
+              "type": "object",
+              "properties": {
+                "id": {
+                  "title": "Warehouse ID",
+                  "type": "string"
+                },
+                "name": {
+                  "title": "Warehouse name",
+                  "type": "string"
+                },
+                "usdPerHour": {
+                  "title": "USD per hour",
+                  "type": "number",
+                  "description": "The estimated list price while it runs."
+                }
+              },
+              "description": "The warehouse the read ran on and its estimated price per hour."
+            },
+            "charts": {
+              "title": "Charts",
+              "type": "object",
+              "properties": {
+                "path": {
+                  "title": "Path",
+                  "type": "string"
+                },
+                "format": {
+                  "title": "Format",
+                  "type": "string",
+                  "enum": [
+                    "csv",
+                    "jsonl",
+                    "parquet",
+                    "arrow"
+                  ]
+                },
+                "rows": {
+                  "title": "Rows",
+                  "type": "integer"
+                },
+                "fitsCharts": {
+                  "title": "Fits charts",
+                  "type": "boolean",
+                  "description": "Whether charts_quick can read this file."
+                }
+              },
+              "description": "The saved file as a chart source."
             },
             "next": {
               "title": "Next step",
-              "type": "string"
+              "type": "string",
+              "description": "What to do with the answer."
+            },
+            "warnings": {
+              "title": "Warnings",
+              "type": "array",
+              "items": {
+                "type": "object"
+              },
+              "description": "Warnings the commit carried, such as a spend-ledger note."
             }
           },
           "required": [
@@ -2760,36 +2859,79 @@
         },
         "output": {
           "type": "object",
-          "description": "The preview's plan detail or the commit's outcome, with the action's state.",
+          "description": "The preview's plan detail, or the commit's outcome, with the action's state.",
           "properties": {
             "state": {
               "title": "State",
-              "type": "string"
+              "type": "string",
+              "enum": [
+                "ok",
+                "planned"
+              ]
             },
             "trust": {
               "title": "Trust",
               "type": "string",
               "const": "untrusted"
             },
-            "statementId": {
-              "title": "Statement ID",
+            "kind": {
+              "title": "Kind",
               "type": "string"
             },
-            "runId": {
-              "title": "Run ID",
-              "type": "integer"
+            "target": {
+              "title": "Target",
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "title": "Kind",
+                  "type": "string",
+                  "enum": [
+                    "statement",
+                    "run"
+                  ]
+                },
+                "id": {
+                  "title": "ID",
+                  "type": "string"
+                },
+                "state": {
+                  "title": "State",
+                  "type": "string",
+                  "description": "The state Databricks reports now."
+                },
+                "owner": {
+                  "title": "Owner",
+                  "type": "string",
+                  "description": "The identity that started it."
+                }
+              },
+              "description": "The statement or run the plan would cancel."
             },
-            "rowsAffected": {
-              "title": "Rows affected",
-              "type": "number"
+            "notes": {
+              "title": "Notes",
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "What the plan found, one note per line."
             },
-            "durationMs": {
-              "title": "Duration in milliseconds",
-              "type": "number"
+            "cancelled": {
+              "title": "Cancelled",
+              "type": "string",
+              "description": "The statement or run the commit cancelled."
             },
             "next": {
               "title": "Next step",
-              "type": "string"
+              "type": "string",
+              "description": "What to do with the answer."
+            },
+            "warnings": {
+              "title": "Warnings",
+              "type": "array",
+              "items": {
+                "type": "object"
+              },
+              "description": "Warnings the commit carried, such as a spend-ledger note."
             }
           },
           "required": [
@@ -2823,36 +2965,94 @@
         },
         "output": {
           "type": "object",
-          "description": "The preview's plan detail or the commit's outcome, with the action's state.",
+          "description": "The preview's plan detail, or the commit's outcome, with the action's state.",
           "properties": {
             "state": {
               "title": "State",
-              "type": "string"
+              "type": "string",
+              "enum": [
+                "ok",
+                "planned"
+              ]
             },
             "trust": {
               "title": "Trust",
               "type": "string",
               "const": "untrusted"
             },
-            "statementId": {
-              "title": "Statement ID",
+            "kind": {
+              "title": "Kind",
               "type": "string"
             },
-            "runId": {
-              "title": "Run ID",
-              "type": "integer"
+            "stopped": {
+              "title": "Stopped",
+              "type": "boolean",
+              "description": "Whether the commit stopped it."
             },
-            "rowsAffected": {
-              "title": "Rows affected",
-              "type": "number"
+            "notes": {
+              "title": "Notes",
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "What the plan found, one note per line."
             },
-            "durationMs": {
-              "title": "Duration in milliseconds",
-              "type": "number"
+            "warehouse": {
+              "title": "Warehouse",
+              "anyOf": [
+                {
+                  "title": "Warehouse",
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "title": "Warehouse ID",
+                      "type": "string"
+                    },
+                    "name": {
+                      "title": "Warehouse name",
+                      "type": "string"
+                    },
+                    "state": {
+                      "title": "State",
+                      "type": "string",
+                      "description": "The warehouse's state when the plan read it."
+                    },
+                    "size": {
+                      "title": "Size",
+                      "type": "string",
+                      "description": "The warehouse's cluster size."
+                    },
+                    "autoStopMinutes": {
+                      "title": "Auto-stop",
+                      "type": "integer",
+                      "description": "The minutes it idles before it stops."
+                    },
+                    "usdPerHour": {
+                      "title": "USD per hour",
+                      "type": "number",
+                      "description": "The estimated list price while it runs."
+                    }
+                  },
+                  "description": "The warehouse the plan read, with its state, size, auto-stop and price."
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "description": "The warehouse's state, size, auto-stop and price on a preview, or its id on a commit."
             },
             "next": {
               "title": "Next step",
-              "type": "string"
+              "type": "string",
+              "description": "What to do with the answer."
+            },
+            "warnings": {
+              "title": "Warnings",
+              "type": "array",
+              "items": {
+                "type": "object"
+              },
+              "description": "Warnings the commit carried, such as a spend-ledger note."
             }
           },
           "required": [
@@ -2893,36 +3093,104 @@
         },
         "output": {
           "type": "object",
-          "description": "The preview's plan detail or the commit's outcome, with the action's state.",
+          "description": "The preview's plan detail, or the commit's outcome, with the action's state.",
           "properties": {
             "state": {
               "title": "State",
-              "type": "string"
+              "type": "string",
+              "enum": [
+                "ok",
+                "planned"
+              ]
             },
             "trust": {
               "title": "Trust",
               "type": "string",
               "const": "untrusted"
             },
-            "statementId": {
-              "title": "Statement ID",
+            "kind": {
+              "title": "Kind",
               "type": "string"
             },
-            "runId": {
-              "title": "Run ID",
-              "type": "integer"
+            "wait": {
+              "title": "Wait",
+              "type": "integer",
+              "description": "The seconds the commit waits for it to be running."
             },
-            "rowsAffected": {
-              "title": "Rows affected",
-              "type": "number"
+            "notes": {
+              "title": "Notes",
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "What the plan found, one note per line."
             },
-            "durationMs": {
-              "title": "Duration in milliseconds",
-              "type": "number"
+            "warehouse": {
+              "title": "Warehouse",
+              "anyOf": [
+                {
+                  "title": "Warehouse",
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "title": "Warehouse ID",
+                      "type": "string"
+                    },
+                    "name": {
+                      "title": "Warehouse name",
+                      "type": "string"
+                    },
+                    "state": {
+                      "title": "State",
+                      "type": "string",
+                      "description": "The warehouse's state when the plan read it."
+                    },
+                    "size": {
+                      "title": "Size",
+                      "type": "string",
+                      "description": "The warehouse's cluster size."
+                    },
+                    "autoStopMinutes": {
+                      "title": "Auto-stop",
+                      "type": "integer",
+                      "description": "The minutes it idles before it stops."
+                    },
+                    "usdPerHour": {
+                      "title": "USD per hour",
+                      "type": "number",
+                      "description": "The estimated list price while it runs."
+                    }
+                  },
+                  "description": "The warehouse the plan read, with its state, size, auto-stop and price."
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "description": "The warehouse's state, size, auto-stop and price on a preview, or its id on a commit."
+            },
+            "status": {
+              "title": "Status",
+              "type": "string",
+              "description": "The warehouse's state after the commit."
+            },
+            "usdPerHour": {
+              "title": "USD per hour",
+              "type": "number",
+              "description": "The estimated list price while it runs."
             },
             "next": {
               "title": "Next step",
-              "type": "string"
+              "type": "string",
+              "description": "What to do with the answer."
+            },
+            "warnings": {
+              "title": "Warnings",
+              "type": "array",
+              "items": {
+                "type": "object"
+              },
+              "description": "Warnings the commit carried, such as a spend-ledger note."
             }
           },
           "required": [

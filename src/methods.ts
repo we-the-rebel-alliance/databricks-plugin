@@ -201,7 +201,7 @@ export const METHODS = [
     class: "read",
     accounts: "optional",
     plans: true,
-    operations: ["sql.statements.get", "sql.statements.cancel", "scim.me.get", "sql.history.queries.list", "jobs.runs.get"],
+    operations: ["scim.me.get", "sql.history.queries.list", "jobs.runs.get"],
     description: "Plan a cancel: check whose statement or run it is and whether it is still running. Cancels nothing.",
   },
   {
@@ -209,7 +209,7 @@ export const METHODS = [
     class: "read",
     accounts: "optional",
     plans: true,
-    operations: ["sql.warehouses.get", "scim.me.get", "sql.history.queries.list", "sql.warehouses.stop"],
+    operations: ["sql.warehouses.get", "scim.me.get", "sql.history.queries.list"],
     description: "Plan a stop: read the warehouse and the statements on it, and answer the preview. Stops nothing.",
   },
   {
@@ -217,7 +217,7 @@ export const METHODS = [
     class: "read",
     accounts: "optional",
     plans: true,
-    operations: ["sql.warehouses.get", "sql.warehouses.start"],
+    operations: ["sql.warehouses.get"],
     description: "Plan a start: check the start policy and answer the preview with the least it costs. Starts nothing.",
   },
   {

@@ -510,7 +510,7 @@ export class Statements {
         // A stop before the request was sent has nothing that may have run; a stop after it cancels what it started.
         if (error instanceof Cancelled && !error.sent) throw error
         const confirmed = await this.cancelRecovered(request, checkpoint)
-        throw confirmed ? error : new DatabricksError("CANCELLED", "The call was stopped, but Databricks did not confirm the cancel, so the statement may still be running.", "Check databricks_history; databricks_cancel can end it.")
+        throw confirmed ? error : new DatabricksError("CANCELLED", "The call was stopped, but Databricks did not confirm the cancel, so the statement may still be running.", "Check databricks_history, then plan a cancel with databricks_plan_cancel and commit it with databricks_cancel.")
       }
       if (!(error instanceof HttpError)) throw error
       const ambiguous = error.noAnswer || error.overCap === true || (error.status !== undefined && error.status >= 500)
