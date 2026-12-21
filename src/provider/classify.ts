@@ -18,15 +18,15 @@ import { type ParserRuleContext, TerminalNode } from "antlr4ng"
 import { analyzeRead, SESSION_STATEMENTS, statementKind, textRules, walk } from "./sql/analyze.js"
 import { SqlBaseLexer } from "./sql/generated/SqlBaseLexer.js"
 import { contextName, lex, parseStatement } from "./sql/parse.js"
-import type { Category } from "../methods.js"
+import type { SqlCategory } from "../methods.js"
 import type { Code } from "../domain/errors.js"
 
 /** Strictness order: a rule may move a plan only rightwards. `run` is the strictest (its effects are unknown). */
-export const CATEGORY_RANK: Readonly<Record<Category, number>> = { write: 1, share: 2, export: 3, delete: 4, admin: 5, run: 6 }
+export const CATEGORY_RANK: Readonly<Record<SqlCategory, number>> = { write: 1, share: 2, export: 3, delete: 4, admin: 5, run: 6 }
 
-export const raise = (current: Category, to: Category): Category => (CATEGORY_RANK[to] > CATEGORY_RANK[current] ? to : current)
+export const raise = (current: SqlCategory, to: SqlCategory): SqlCategory => (CATEGORY_RANK[to] > CATEGORY_RANK[current] ? to : current)
 
-type Rule = Category | { readonly refuse: Code; readonly why: string } | ((ctx: ParserRuleContext) => Category | { readonly refuse: Code; readonly why: string })
+type Rule = SqlCategory | { readonly refuse: Code; readonly why: string } | ((ctx: ParserRuleContext) => SqlCategory | { readonly refuse: Code; readonly why: string })
 
 const READ: Rule = { refuse: "CATEGORY_MISMATCH", why: "This is a read: use databricks_catalog or databricks_table for metadata, and databricks_query for queries." }
 const SESSION: Rule = { refuse: "SESSION_STATEMENT_REFUSED", why: "Session state has no effect through the stateless API; pass catalog, schema and params instead." }
@@ -45,7 +45,7 @@ const has = (ctx: ParserRuleContext, ...types: number[]) => {
   return types.every((type) => seen.includes(type))
 }
 const text = (ctx: ParserRuleContext) => ctx.getText().toLowerCase()
-const orReplace = (ctx: ParserRuleContext): Category => (has(ctx, SqlBaseLexer.OR, SqlBaseLexer.REPLACE) ? "delete" : "write")
+const orReplace = (ctx: ParserRuleContext): SqlCategory => (has(ctx, SqlBaseLexer.OR, SqlBaseLexer.REPLACE) ? "delete" : "write")
 const temporary = (ctx: ParserRuleContext) => has(ctx, SqlBaseLexer.TEMPORARY)
 const RETENTION = ["delta.logretentionduration", "delta.deletedfileretentionduration"]
 
@@ -155,7 +155,7 @@ export const STATEMENT_RULES: Readonly<Record<string, Rule>> = {
 
 const SESSION_RULE = SESSION as { readonly refuse: Code; readonly why: string }
 
-function dmlCategory(ctx: ParserRuleContext): Category {
+function dmlCategory(ctx: ParserRuleContext): SqlCategory {
   const kinds = new Set<string>()
   const visit = (node: ParserRuleContext) => {
     kinds.add(contextName(node))
@@ -176,7 +176,7 @@ function* collect(ctx: ParserRuleContext, predicate: (node: ParserRuleContext) =
   for (const child of ctx.children) if (!(child instanceof TerminalNode)) yield* collect(child as ParserRuleContext, predicate)
 }
 
-function nativeCommand(ctx: ParserRuleContext): Category | { readonly refuse: Code; readonly why: string } {
+function nativeCommand(ctx: ParserRuleContext): SqlCategory | { readonly refuse: Code; readonly why: string } {
   const first = tokens(ctx)[0]
   if (first === SqlBaseLexer.GRANT || first === SqlBaseLexer.REVOKE) return "share"
   if (first === SqlBaseLexer.SHOW) return READ as { refuse: Code; why: string }
@@ -185,7 +185,7 @@ function nativeCommand(ctx: ParserRuleContext): Category | { readonly refuse: Co
 
 export interface PlanClassification {
   readonly ok: true
-  readonly category: Category
+  readonly category: SqlCategory
   /** The statement form, such as `DropTableContext`, `script`, or `unparsed`. */
   readonly kind: string
   readonly parsed: boolean
@@ -262,7 +262,7 @@ export function classifyPlan(sql: string): PlanResult {
   return finish({ category: decided, kind, tables, functions, raisedBy, notes: [] })
 }
 
-function finish(input: { category: Category; kind: string; tables: (readonly string[])[]; functions: string[]; raisedBy: string[]; notes: string[] }): PlanClassification {
+function finish(input: { category: SqlCategory; kind: string; tables: (readonly string[])[]; functions: string[]; raisedBy: string[]; notes: string[] }): PlanClassification {
   const category = input.raisedBy.length > 0 ? raise(input.category, "run") : input.category
   return { ok: true, category, kind: input.kind, parsed: true, tables: input.tables, functions: input.functions, raisedBy: input.raisedBy, notes: ["Syntax checked by the plugin; Databricks checks it at commit.", ...input.notes] }
 }

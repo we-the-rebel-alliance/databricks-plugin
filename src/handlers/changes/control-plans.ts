@@ -1,0 +1,229 @@
+/**
+ * The four control plans: `plan_save`, `plan_cancel`, `plan_stop` and `plan_start`. Each previews one action the
+ * plugin could take on an object that already exists, and each commits through the method its class already had
+ * (`save`, `cancel`, `stop`, `start`), which now takes only `{ planId }`.
+ *
+ * A plan writes nothing: it reads what the action depends on and answers the preview a person confirms. Where a commit
+ * would refuse (a stopped warehouse, a statement that already finished, other users' statements on a warehouse, a start
+ * the policy forbids, a file that exists), the plan refuses with the same code and shows the same reason, so nobody
+ * confirms an action the plugin would then decline.
+ */
+import { createHash } from "node:crypto"
+import { DatabricksError } from "../../domain/errors.js"
+import { bytesOf } from "../../options.js"
+import { describe as describeWarehouse, minStartUsd, startRefusal, startVerdict, stateClass, usdPerHour } from "../../provider/guards/warehouse.js"
+import { toStatementParameters } from "../reads/context.js"
+import { resolveTarget, type SaveFormat } from "../save/paths.js"
+import type { Handler } from "../types.js"
+import { controlPlan } from "./control.js"
+import { checkCancel } from "./cancel.js"
+import { accountOf } from "./context.js"
+import { checkStop } from "./stop.js"
+
+const sha256 = (text: string) => createHash("sha256").update(text).digest("hex")
+
+/** The private plan a committed save reads: the read's text, its formats and where the file goes. */
+export interface SavePayload {
+  readonly sql: string
+  readonly params?: readonly { readonly name: string; readonly value: unknown; readonly type?: string }[]
+  readonly format: SaveFormat
+  readonly path?: string
+  readonly overwrite?: boolean
+  readonly warehouse: string
+  readonly catalog?: string
+  readonly schema?: string
+}
+
+/** `plan_save`: the read path, the warehouse, the file's path and the format, previewed without sending a statement. */
+const planSave: Handler<"plan_save"> = async (input, call, deps) => {
+  const account = accountOf(input, deps)
+  const format: SaveFormat = input.format ?? "csv"
+  const prepared = await deps.reads.prepare(
+    {
+      account,
+      sql: input.sql,
+      ...(input.params?.length ? { params: toStatementParameters(input.params) } : {}),
+      ...(input.warehouse ? { warehouse: input.warehouse } : {}),
+      ...(input.catalog ? { catalog: input.catalog } : {}),
+      ...(input.schema ? { schema: input.schema } : {}),
+      tool: "plan_save",
+      sessionID: call.sessionID,
+      messageID: call.messageID,
+      callID: call.id,
+    },
+    call.signal,
+  )
+  // An explicit path is checked, and a file already there is refused, before anything runs; a default name needs the
+  // statement id, so the preview names the directory and the pattern the commit fills in.
+  const explicit =
+    input.path === undefined
+      ? undefined
+      : resolveTarget({ path: input.path, format, statementId: "pending", ...(input.overwrite === undefined ? {} : { overwrite: input.overwrite }) }, deps)
+  const where = explicit ?? `the results directory, as <statementId>.${format}`
+  const maxRows = deps.options.maxSaveRows
+  const maxBytes = bytesOf(deps.options.maxSaveBytes)
+  const notes = [
+    input.overwrite === true ? "An existing file at the path is overwritten." : "A file already at the path refuses the save unless overwrite is true.",
+    `At most ${maxRows} rows and ${maxBytes} bytes are written; a larger result removes the partial file.`,
+    prepared.warehouse.state === "STARTING"
+      ? `The warehouse ${describeWarehouse(prepared.warehouse, deps.options)} is starting; the read waits for it to be running.`
+      : `Runs on ${describeWarehouse(prepared.warehouse, deps.options)}; the warehouse is already running.`,
+    ...prepared.warnings.map((warning) => warning.message),
+  ]
+  const payload: SavePayload = {
+    sql: input.sql,
+    ...(input.params ? { params: input.params } : {}),
+    format,
+    ...(input.path === undefined ? {} : { path: input.path }),
+    ...(input.overwrite === undefined ? {} : { overwrite: input.overwrite }),
+    warehouse: prepared.warehouseId,
+    ...(input.catalog ? { catalog: input.catalog } : {}),
+    ...(input.schema ? { schema: input.schema } : {}),
+  }
+  return controlPlan({
+    kind: "save",
+    method: "save",
+    account,
+    payload,
+    preview: {
+      kind: "save",
+      format,
+      ...(explicit === undefined ? {} : { path: explicit }),
+      rows: maxRows,
+      bytes: maxBytes,
+      tables: prepared.tables,
+      warehouse: { id: prepared.warehouse.id, name: prepared.warehouse.name, usdPerHour: usdPerHour(prepared.warehouse, deps.options) },
+      notes,
+    },
+    changes: [`Writes the result as ${format} under ${where}.`],
+    cost: { id: prepared.warehouse.id, name: prepared.warehouse.name, usdPerHour: usdPerHour(prepared.warehouse, deps.options) },
+    fingerprint: {
+      warehouse: prepared.warehouse.id,
+      size: prepared.warehouse.clusterSize,
+      autoStopMinutes: prepared.warehouse.autoStopMins,
+      format,
+      path: explicit ?? "",
+      sql: sha256(input.sql),
+    },
+  })
+}
+
+/** `plan_cancel`: who owns the statement or run, and what cancelling it ends, previewed without cancelling anything. */
+const planCancel: Handler<"plan_cancel"> = async (input, call, deps) => {
+  const account = accountOf(input, deps)
+  const target = await checkCancel(
+    deps,
+    account,
+    { ...(input.statementId === undefined ? {} : { statementId: input.statementId }), ...(input.runId === undefined ? {} : { runId: input.runId }) },
+    call.signal,
+  )
+  const what = target.kind === "statement" ? `the statement ${target.id.slice(0, 120)}` : `the run ${target.id}`
+  if (target.terminal) {
+    throw new DatabricksError(
+      "INPUT_INVALID",
+      `${what} is ${target.state.toLowerCase()}, so there is nothing to cancel.`,
+      target.kind === "statement" ? "Read it with databricks_statement; a finished statement keeps its result for 12 hours." : "Read it with databricks_jobs({ runId }); a finished run is not cancelled.",
+    )
+  }
+  return controlPlan({
+    kind: "cancel",
+    method: "cancel",
+    account,
+    payload: { kind: target.kind, id: target.id },
+    preview: {
+      kind: "cancel",
+      target: { kind: target.kind, id: target.id, state: target.state, owner: String(target.owner) },
+      notes: [
+        target.kind === "statement"
+          ? "Cancelling stops the statement; a result it already produced may stay readable for 12 hours."
+          : "Databricks cancels a run asynchronously, so it may still be running when the commit answers.",
+        "Only work this identity started can be cancelled here; another identity's statement or run refuses the plan.",
+      ],
+    },
+    changes: [`Cancels ${what}, which is ${target.state.toLowerCase()}.`],
+    fingerprint: { kind: target.kind, id: String(target.id), owner: String(target.owner), state: target.state },
+  })
+}
+
+/** `plan_stop`: the warehouse, its price and the statements running on it, previewed without stopping anything. */
+const planStop: Handler<"plan_stop"> = async (input, call, deps) => {
+  const account = accountOf(input, deps)
+  const check = await checkStop(deps, account, input.warehouse, call.signal)
+  const warehouse = check.warehouse
+  const notes = [
+    check.alreadyStopped
+      ? "It is already stopped, so committing sends nothing and ends no billing."
+      : `Stopping ends its idle billing; a later query on it starts it again automatically, so this is not a permanent shutdown.`,
+    `${check.foreign} statement${check.foreign === 1 ? "" : "s"} from other identities ${check.foreign === 1 ? "is" : "are"} running on it; this plugin never ends another identity's work.`,
+  ]
+  return controlPlan({
+    kind: "stop",
+    method: "stop",
+    account,
+    payload: { warehouse: warehouse.id },
+    preview: {
+      kind: "stop",
+      warehouse: { id: warehouse.id, name: warehouse.name, state: warehouse.state, size: warehouse.clusterSize, autoStopMinutes: warehouse.autoStopMins, usdPerHour: usdPerHour(warehouse, deps.options) },
+      stopped: check.alreadyStopped,
+      notes,
+    },
+    changes: [check.alreadyStopped ? `Sends nothing: ${warehouse.name} is already stopped.` : `Stops the warehouse ${warehouse.name}, ending its idle billing.`],
+    fingerprint: { id: warehouse.id, size: warehouse.clusterSize, autoStopMinutes: warehouse.autoStopMins, minClusters: warehouse.minNumClusters, maxClusters: warehouse.maxNumClusters },
+  })
+}
+
+/** `plan_start`: the warehouse, the start policy and the least a start costs, previewed without starting anything. */
+const planStart: Handler<"plan_start"> = async (input, call, deps) => {
+  const account = accountOf(input, deps)
+  const warehouse = await deps.databricks.getWarehouse(account, input.warehouse, call.signal)
+  const state = stateClass(warehouse.state)
+  const wait = input.wait ?? deps.options.wait
+  const least = minStartUsd(warehouse, deps.options)
+  if (state === "hopeless") {
+    const refusal = startRefusal(warehouse, deps.options, { allowed: false, reasons: [`it is ${warehouse.state.toLowerCase()}`] })
+    throw new DatabricksError(refusal.code, refusal.detail, refusal.next)
+  }
+  if (state === "startable") {
+    const verdict = startVerdict(warehouse, deps.options)
+    if (!verdict.allowed) {
+      const refusal = startRefusal(warehouse, deps.options, verdict)
+      throw new DatabricksError(refusal.code, refusal.detail, refusal.next)
+    }
+  }
+  const notes = [
+    state === "ready"
+      ? "It is already running, so committing sends nothing; the warehouse bills while it runs until it auto-stops."
+      : state === "starting"
+        ? `It is starting; committing waits up to ${wait} seconds for it to be running.`
+        : `A start bills from the moment it is accepted until it auto-stops: at least ${least === undefined ? "an unbounded amount" : `about $${least.toFixed(2)}`} at its size, auto-stop and clusters.`,
+    `The start is charged to the spend ledger before Databricks is asked, so a refuse budget stops it here.`,
+    "maxStartSize, maxStartAutoStopMinutes and the serverless requirement are the options that decide whether a start is allowed.",
+  ]
+  const payload = { warehouse: warehouse.id, wait }
+  const fingerprint = {
+    id: warehouse.id,
+    state: warehouse.state,
+    size: warehouse.clusterSize,
+    autoStopMinutes: warehouse.autoStopMins,
+    minClusters: warehouse.minNumClusters,
+    maxClusters: warehouse.maxNumClusters,
+    wait,
+  }
+  return controlPlan({
+    kind: "start",
+    method: "start",
+    account,
+    payload,
+    preview: {
+      kind: "start",
+      warehouse: { id: warehouse.id, name: warehouse.name, state: warehouse.state, size: warehouse.clusterSize, autoStopMinutes: warehouse.autoStopMins, usdPerHour: usdPerHour(warehouse, deps.options) },
+      wait,
+      notes,
+    },
+    changes: [state === "ready" ? `Sends nothing: ${warehouse.name} is already running.` : `Starts the warehouse ${warehouse.name}, which bills until it auto-stops.`],
+    cost: { id: warehouse.id, name: warehouse.name, usdPerHour: usdPerHour(warehouse, deps.options), ...(least === undefined ? {} : { leastUsd: least }) },
+    fingerprint,
+  })
+}
+
+export { planCancel, planSave, planStart, planStop }

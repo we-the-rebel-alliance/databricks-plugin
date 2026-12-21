@@ -36,7 +36,7 @@
  * `tables.get` is free and needs only `USE` and `SELECT` [27], so a plan stays a set of free control-plane reads.
  */
 import { type ParserRuleContext, TerminalNode } from "antlr4ng"
-import type { Category } from "../../methods.js"
+import type { SqlCategory } from "../../methods.js"
 import { DatabricksError } from "../../domain/errors.js"
 import type { PlanClassification } from "../../provider/classify.js"
 import { quoted } from "../../provider/guards/pattern.js"
@@ -418,7 +418,7 @@ export async function resolveTargets(deps: TargetDeps, input: ResolveInput): Pro
  * The category a classification takes once its targets are known: a `CREATE` over an existing table, view or function is
  * a replace, and so `delete`. Nothing else lowers or raises a category here.
  */
-export function categoryFor(classified: PlanClassification, checked: CheckedTargets): Category {
+export function categoryFor(classified: PlanClassification, checked: CheckedTargets): SqlCategory {
   if (classified.category === "write" && checked.replaces && CREATE_KINDS.has(classified.kind)) return "delete"
   return classified.category
 }

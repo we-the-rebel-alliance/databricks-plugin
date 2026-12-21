@@ -17,14 +17,14 @@
  * - anything else that can invoke a function: refused, with a test per form.
  */
 import { BUILTIN_NAMES, BUILTIN_TABLE_FUNCTIONS } from "./builtins.generated.js"
-import type { Category } from "../methods.js"
+import type { SqlCategory } from "../methods.js"
 import type { Code } from "../domain/errors.js"
 
 export interface Exclusion {
   readonly names: readonly string[]
   readonly code: Extract<Code, "SECRET_FUNCTION_REFUSED" | "FUNCTION_REFUSED" | "NEEDS_PLAN">
   /** The plan category, for NEEDS_PLAN. */
-  readonly category?: Category
+  readonly category?: SqlCategory
   readonly why: string
 }
 
@@ -55,7 +55,7 @@ export const TABLE_ALLOWLIST: ReadonlySet<string> = new Set(BUILTIN_TABLE_FUNCTI
 
 export type FunctionDecision =
   | { readonly kind: "builtin"; readonly name: string }
-  | { readonly kind: "refused"; readonly name: string; readonly code: Exclusion["code"]; readonly category?: Category; readonly why: string }
+  | { readonly kind: "refused"; readonly name: string; readonly code: Exclusion["code"]; readonly category?: SqlCategory; readonly why: string }
   /** A name the allowlist does not hold: a Unity Catalog function (§5.4 decides), or a built-in added after the pin. */
   | { readonly kind: "unknown"; readonly name: string }
 

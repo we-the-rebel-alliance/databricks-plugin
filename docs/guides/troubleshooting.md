@@ -17,9 +17,9 @@ aliases `status` lists. `status` is the real list.
 
 ## A warehouse is stopped
 
-A read or a plan never starts a warehouse. Its refusal names `databricks.start`, which is the only method that starts
-one and always asks. At `read-only` the start is refused. Use a warehouse that is already running, or ask the person to
-allow the start.
+A read or a plan never starts a warehouse. Its refusal names `databricks_start`, whose plan is `databricks_plan_start`:
+the plan checks the start policy and answers the least a start costs, and the commit starts it and always asks. At
+`read-only` the commit is refused. Use a warehouse that is already running, or ask the person to allow the start.
 
 ## A read is refused as more than one statement
 

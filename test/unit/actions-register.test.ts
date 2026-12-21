@@ -61,8 +61,9 @@ function deps(): Deps {
     listModels: async () => [],
     listTagAssignments: async () => [],
     effectivePermissions: async () => [],
-    history: async () => ({ items: [] }),
-    submit: async () => ({ statementId: "stmt-1", state: "SUCCEEDED", manifest: { totalRowCount: 1 } }),
+    history: async (_account: string, filter: { readonly statementIds?: readonly string[] }) =>
+      filter.statementIds?.length ? { items: [{ queryId: "stmt-1", status: "RUNNING", executedAsUserId: 1 }] } : { items: [] },
+    submit: async () => ({ statementId: "stmt-1", state: "SUCCEEDED", manifest: { columns: [{ name: "value", typeName: "INT", typeText: "int", position: 0 }], totalRowCount: 1 }, rows: [["1"]] }),
     editWarehouse: async () => undefined,
     startWarehouse: async () => undefined,
     stopWarehouse: async () => undefined,
@@ -71,11 +72,14 @@ function deps(): Deps {
     getJob: async () => ({ jobId: 42, name: "job", tasks: [] }),
     runNow: async () => ({ runId: 7 }),
     submitRun: async () => ({ runId: 8 }),
+    getRun: async () => ({ runId: 7, state: { lifeCycleState: "RUNNING" }, startTime: 0, creatorUserName: "ana" }),
+    cancelRun: async () => undefined,
+    cancelStatement: async () => undefined,
     currentMetastoreAssignment: async () => ({ defaultCatalogName: "main" }),
     me: async () => ({ id: "1", userName: "ana" }),
   }
   return {
-    options: loadOptions({ access: "all", accounts: { work: {} } }),
+    options: loadOptions({ access: "all", accounts: { work: {} }, resultsDir: "/tmp/opencode/databricks-act" }),
     access: "all",
     auth: {
       account: () => ({ alias: "work", mode: "pat", host: "https://example.cloud.databricks.com", cloud: "aws", features: ["jobs", "workspace", "files"], enforcement: "identity" }),
@@ -83,7 +87,16 @@ function deps(): Deps {
       token: async () => ({ accessToken: "x", expiresAt: 0, scopes: [], host: "https://example.cloud.databricks.com" }),
     },
     databricks,
-    reads: { prepare: async () => { throw new Error("not used") } },
+    reads: {
+      prepare: async (request: { warehouse?: string }) => ({
+        sent: "SELECT 1",
+        warehouseId: request.warehouse ?? warehouse.id,
+        warehouse,
+        tables: [],
+        enforcement: "identity" as const,
+        warnings: [],
+      }),
+    },
     ledger: {
       totals: async () => ({ startsToday: 0, dbuHoursToday: 0, startsSession: 0, dbuHoursSession: 0, estimate: true }),
       charge: async () => ({ recorded: true, totals: { startsToday: 0, dbuHoursToday: 0, startsSession: 0, dbuHoursSession: 0, estimate: true } }),
@@ -182,6 +195,11 @@ const cases = [
   { action: "databricks.run", input: { notebook: { path: "/Users/ana/notebook" } } },
   { action: "databricks.admin", input: { sql: "ALTER TABLE main.default.orders SET LOCATION '/tmp/orders'", warehouse: "wh-small", reason: "Move the orders table to its new location." } },
   { action: "databricks.admin", input: { warehouse: { id: "wh-small", edit: { size: "Medium" } }, reason: "Resize for the nightly load." } },
+  { action: "databricks.save", input: { sql: "SELECT 1", warehouse: "wh-small", path: "/tmp/opencode/databricks-act/orders.csv", overwrite: true } },
+  { action: "databricks.cancel", input: { statementId: "stmt-1" } },
+  { action: "databricks.cancel", input: { runId: 7 } },
+  { action: "databricks.stop", input: { warehouse: "wh-small" } },
+  { action: "databricks.start", input: { warehouse: "wh-small" } },
 ]
 
 async function setup(wired: boolean): Promise<{ captured: Captured; close: () => Promise<void> }> {

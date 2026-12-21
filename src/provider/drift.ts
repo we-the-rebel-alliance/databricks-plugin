@@ -27,7 +27,7 @@
  * has effects on a warehouse channel) is not needed by this version and no code path here sends `EXPLAIN` of a change —
  * `test/unit/changes/plan-classification.test.ts` pins that a plan of every mutating form in §5.5 sends nothing.
  */
-import type { Category } from "../methods.js"
+import type { SqlCategory } from "../methods.js"
 import { WARNINGS, type WarningCode } from "../domain/errors.js"
 import type { DatabricksPort } from "../ports.js"
 import type { Warning } from "./guards/dependencies.js"
@@ -38,7 +38,7 @@ import type { Warning } from "./guards/dependencies.js"
  * drift would report a change that ran as if it had done something else. `run` is absent on purpose: its effects are
  * unknown until it runs, so it cannot drift.
  */
-export const ALLOWED_TYPES: Readonly<Record<Exclude<Category, "run">, ReadonlySet<string>>> = {
+export const ALLOWED_TYPES: Readonly<Record<Exclude<SqlCategory, "run">, ReadonlySet<string>>> = {
   // INSERT INTO, UPDATE, MERGE without DELETE, CREATE/ALTER/COPY/OPTIMIZE/ANALYZE/REFRESH/UNDROP, and a
   // side-effecting read (a `SELECT` that calls `http_request`, §5.2).
   write: new Set(["INSERT", "UPDATE", "MERGE", "CREATE", "ALTER", "COPY", "OPTIMIZE", "ANALYZE", "REFRESH", "SELECT", "SET", "OTHER"]),
@@ -53,7 +53,7 @@ export const ALLOWED_TYPES: Readonly<Record<Exclude<Category, "run">, ReadonlySe
 }
 
 /** Whether a recorded `statement_type` is within what `category` promised. An unknown recorded type is a drift. */
-export function typeAllowed(category: Category, statementType: string): boolean {
+export function typeAllowed(category: SqlCategory, statementType: string): boolean {
   if (category === "run") return true
   return ALLOWED_TYPES[category].has(statementType.toUpperCase())
 }
@@ -66,7 +66,7 @@ export interface DriftDeps {
 export interface DriftInput {
   readonly account: string
   readonly statementId: string
-  readonly category: Category
+  readonly category: SqlCategory
   readonly signal: AbortSignal
 }
 

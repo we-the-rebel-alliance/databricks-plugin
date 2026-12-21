@@ -4,7 +4,15 @@
  * same table, and a unit test compares the two so they cannot drift.
  */
 export type MethodClass = "read" | "write" | "send" | "share" | "delete" | "export" | "admin"
-export type Category = "write" | "delete" | "share" | "export" | "run" | "admin"
+/** The plan categories: the six change classes, and the four control actions a plan previews and commits. */
+export type Category = "write" | "delete" | "share" | "export" | "run" | "admin" | "save" | "cancel" | "stop" | "start"
+/** The six categories a statement's text classifies as; the control plans act on an object, not on SQL text. */
+export type SqlCategory = "write" | "delete" | "share" | "export" | "run" | "admin"
+/** The ten plan methods, one per category. */
+export type PlanName = "plan_write" | "plan_delete" | "plan_share" | "plan_export" | "plan_run" | "plan_admin" | "plan_save" | "plan_cancel" | "plan_stop" | "plan_start"
+
+/** The four control plans, whose payload is an object this account already owns rather than SQL text. */
+export type Control = "save" | "cancel" | "stop" | "start"
 export type Feature = "jobs" | "workspace" | "files"
 
 export interface MethodEntry {
@@ -13,7 +21,8 @@ export interface MethodEntry {
   readonly accounts: "optional" | "none"
   readonly operations: readonly string[]
   readonly plans?: true
-  readonly commits?: Category
+  /** The plan method this method commits. The contract requires it to name a method with `plans: true`. */
+  readonly commits?: PlanName
   readonly effect?: "ask" | "deny"
   readonly description: string
 }
@@ -180,6 +189,38 @@ export const METHODS = [
     description: "Plan a admin change: dry-run it, check its targets and answer the preview. Sends no statement.",
   },
   {
+    name: "plan_save",
+    class: "read",
+    accounts: "optional",
+    plans: true,
+    operations: unique([...PLAN_OPERATIONS, "sql.statements.query", "sql.statements.get"]),
+    description: "Plan a save: run the read path, check the path and answer the preview. Sends no statement and writes no file.",
+  },
+  {
+    name: "plan_cancel",
+    class: "read",
+    accounts: "optional",
+    plans: true,
+    operations: ["sql.statements.get", "sql.statements.cancel", "scim.me.get", "sql.history.queries.list", "jobs.runs.get"],
+    description: "Plan a cancel: check whose statement or run it is and whether it is still running. Cancels nothing.",
+  },
+  {
+    name: "plan_stop",
+    class: "read",
+    accounts: "optional",
+    plans: true,
+    operations: ["sql.warehouses.get", "scim.me.get", "sql.history.queries.list", "sql.warehouses.stop"],
+    description: "Plan a stop: read the warehouse and the statements on it, and answer the preview. Stops nothing.",
+  },
+  {
+    name: "plan_start",
+    class: "read",
+    accounts: "optional",
+    plans: true,
+    operations: ["sql.warehouses.get", "sql.warehouses.start"],
+    description: "Plan a start: check the start policy and answer the preview with the least it costs. Starts nothing.",
+  },
+  {
     name: "events_list",
     class: "read",
     accounts: "optional",
@@ -197,14 +238,15 @@ export const METHODS = [
     name: "save",
     class: "export",
     accounts: "optional",
+    commits: "plan_save",
     operations: unique([...READ_PATH, "sql.statements.query", "sql.statements.get"]),
-    description: "Run a read through the read path and stream the full result to a file under the results directory.",
+    description: "Commit a save plan: run the read and write the full result to a file under the results directory: { planId } only.",
   },
   {
     name: "write",
     class: "write",
     accounts: "optional",
-    commits: "write",
+    commits: "plan_write",
     operations: unique([...CHANGE_PATH, "sql.statements.change"]),
     description: "Commit a write plan: { planId } only.",
   },
@@ -212,7 +254,7 @@ export const METHODS = [
     name: "delete",
     class: "delete",
     accounts: "optional",
-    commits: "delete",
+    commits: "plan_delete",
     operations: unique([...CHANGE_PATH, "sql.statements.change"]),
     description: "Commit a delete plan: { planId } only.",
   },
@@ -220,7 +262,7 @@ export const METHODS = [
     name: "share",
     class: "share",
     accounts: "optional",
-    commits: "share",
+    commits: "plan_share",
     operations: unique([...CHANGE_PATH, "sql.statements.change"]),
     description: "Commit a share plan (grants, owners, masks, filters, tags): { planId } only.",
   },
@@ -228,7 +270,7 @@ export const METHODS = [
     name: "export",
     class: "export",
     accounts: "optional",
-    commits: "export",
+    commits: "plan_export",
     operations: unique([...CHANGE_PATH, "sql.statements.change"]),
     description: "Commit an export plan, where data leaves the governed boundary: { planId } only.",
   },
@@ -236,7 +278,7 @@ export const METHODS = [
     name: "run",
     class: "delete",
     accounts: "optional",
-    commits: "run",
+    commits: "plan_run",
     operations: unique([...CHANGE_PATH, "sql.statements.change", "jobs.jobs.get", "jobs.jobs.runNow", "jobs.runs.submit"]),
     description: "Commit a run plan: a SQL script, EXECUTE IMMEDIATE or CALL, a job run, or a one-time notebook run: { planId } only.",
   },
@@ -244,7 +286,7 @@ export const METHODS = [
     name: "admin",
     class: "admin",
     accounts: "optional",
-    commits: "admin",
+    commits: "plan_admin",
     operations: unique([...CHANGE_PATH, "sql.statements.change", "sql.warehouses.edit"]),
     description: "Commit an admin plan (connections, credentials, locations, warehouse edits): { planId } only.",
   },
@@ -252,23 +294,26 @@ export const METHODS = [
     name: "cancel",
     class: "write",
     accounts: "optional",
+    commits: "plan_cancel",
     operations: ["sql.statements.get", "sql.statements.cancel", "jobs.runs.cancel", "scim.me.get", "sql.history.queries.list", "jobs.runs.get"],
-    description: "Cancel a statement or job run that this account started.",
+    description: "Commit a cancel plan, cancelling a statement or job run that this account started: { planId } only.",
   },
   {
     name: "stop",
     class: "write",
     accounts: "optional",
+    commits: "plan_stop",
     operations: ["sql.warehouses.get", "scim.me.get", "sql.history.queries.list", "sql.warehouses.stop"],
-    description: "Stop a SQL warehouse; refused while another user's statement runs on it.",
+    description: "Commit a stop plan, stopping a SQL warehouse; refused while another user's statement runs on it: { planId } only.",
   },
   {
     name: "start",
     class: "write",
     accounts: "optional",
     effect: "ask",
+    commits: "plan_start",
     operations: ["sql.warehouses.get", "sql.warehouses.start"],
-    description: "Start a stopped SQL warehouse. It always asks, and bills until it auto-stops.",
+    description: "Commit a start plan, starting a stopped SQL warehouse. It always asks, and bills until it auto-stops: { planId } only.",
   },
   {
     name: "probe",
@@ -300,7 +345,12 @@ export const COMMIT_TOOL: Readonly<Record<Category, MethodName>> = {
   export: "export",
   run: "run",
   admin: "admin",
+  save: "save",
+  cancel: "cancel",
+  stop: "stop",
+  start: "start",
 }
+
 /** The operations the provider client may name, for the scope table and the tests. */
 export const OPERATIONS = [
   "sql.statements.query",

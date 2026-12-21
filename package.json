@@ -729,6 +729,24 @@
           "scim.me.get"
         ]
       },
+      "plan_save": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "unity-catalog.tables.get",
+          "unity-catalog.schemas.list",
+          "unity-catalog.tables.list",
+          "unity-catalog.functions.list",
+          "unity-catalog.volumes.list",
+          "unity-catalog.registered-models.list",
+          "sql.warehouses.get",
+          "jobs.jobs.get",
+          "workspace.objects.list",
+          "sql.statements.query",
+          "sql.statements.get"
+        ],
+        "plans": true
+      },
       "save": {
         "class": "export",
         "accounts": "optional",
@@ -738,7 +756,8 @@
           "sql.warehouses.get",
           "sql.statements.query",
           "sql.statements.get"
-        ]
+        ],
+        "commits": "plan_save"
       },
       "write": {
         "class": "write",
@@ -846,6 +865,38 @@
         ],
         "commits": "plan_admin"
       },
+      "plan_cancel": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "sql.statements.get",
+          "sql.statements.cancel",
+          "scim.me.get",
+          "sql.history.queries.list",
+          "jobs.runs.get"
+        ],
+        "plans": true
+      },
+      "plan_stop": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "sql.warehouses.get",
+          "scim.me.get",
+          "sql.history.queries.list",
+          "sql.warehouses.stop"
+        ],
+        "plans": true
+      },
+      "plan_start": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "sql.warehouses.get",
+          "sql.warehouses.start"
+        ],
+        "plans": true
+      },
       "cancel": {
         "class": "write",
         "accounts": "optional",
@@ -856,7 +907,8 @@
           "scim.me.get",
           "sql.history.queries.list",
           "jobs.runs.get"
-        ]
+        ],
+        "commits": "plan_cancel"
       },
       "stop": {
         "class": "write",
@@ -866,7 +918,8 @@
           "scim.me.get",
           "sql.history.queries.list",
           "sql.warehouses.stop"
-        ]
+        ],
+        "commits": "plan_stop"
       },
       "start": {
         "class": "write",
@@ -875,7 +928,8 @@
           "sql.warehouses.get",
           "sql.warehouses.start"
         ],
-        "effect": "ask"
+        "effect": "ask",
+        "commits": "plan_start"
       },
       "probe": {
         "class": "read",
@@ -2496,6 +2550,345 @@
               "description": "Why this admin change is needed; the admin option may require it."
             }
           },
+          "additionalProperties": false
+        },
+        "output": {
+          "type": "object",
+          "description": "The preview's plan detail or the commit's outcome, with the action's state.",
+          "properties": {
+            "state": {
+              "title": "State",
+              "type": "string"
+            },
+            "trust": {
+              "title": "Trust",
+              "type": "string",
+              "const": "untrusted"
+            },
+            "statementId": {
+              "title": "Statement ID",
+              "type": "string"
+            },
+            "runId": {
+              "title": "Run ID",
+              "type": "integer"
+            },
+            "rowsAffected": {
+              "title": "Rows affected",
+              "type": "number"
+            },
+            "durationMs": {
+              "title": "Duration in milliseconds",
+              "type": "number"
+            },
+            "next": {
+              "title": "Next step",
+              "type": "string"
+            }
+          },
+          "required": [
+            "state",
+            "trust"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "id": "databricks.save",
+        "effect": "irreversible",
+        "preview": "plan_save",
+        "commit": "save",
+        "input": {
+          "type": "object",
+          "properties": {
+            "sql": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1048576,
+              "title": "SQL",
+              "description": "The SQL to run. A plan previews it and sends no statement."
+            },
+            "params": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,127}$",
+                    "title": "Parameter name",
+                    "description": "The parameter's name, as the SQL writes it after a colon."
+                  },
+                  "value": {
+                    "type": [
+                      "string",
+                      "number",
+                      "boolean",
+                      "null"
+                    ],
+                    "title": "Parameter value",
+                    "description": "The parameter's value; null is SQL NULL."
+                  },
+                  "type": {
+                    "type": "string",
+                    "maxLength": 64,
+                    "title": "Parameter type",
+                    "description": "The parameter's SQL type, when Databricks needs it."
+                  }
+                },
+                "required": [
+                  "name",
+                  "value"
+                ]
+              },
+              "title": "Statement parameters",
+              "description": "The SQL statement's named parameters."
+            },
+            "format": {
+              "type": "string",
+              "enum": [
+                "csv",
+                "jsonl",
+                "parquet",
+                "arrow"
+              ],
+              "title": "Format",
+              "description": "The file format the result is written as."
+            },
+            "path": {
+              "type": "string",
+              "maxLength": 4096,
+              "title": "Path",
+              "description": "The file to write, under the results directory."
+            },
+            "overwrite": {
+              "type": "boolean",
+              "title": "Overwrite",
+              "description": "Replace a file already at the path."
+            },
+            "warehouse": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9-]+$",
+              "title": "Warehouse ID",
+              "description": "The warehouse id."
+            },
+            "catalog": {
+              "type": "string",
+              "maxLength": 255,
+              "title": "Catalogue",
+              "description": "The default catalogue for unqualified names."
+            },
+            "schema": {
+              "type": "string",
+              "maxLength": 255,
+              "title": "Schema",
+              "description": "The default schema for unqualified names."
+            }
+          },
+          "required": [
+            "sql"
+          ],
+          "additionalProperties": false
+        },
+        "output": {
+          "type": "object",
+          "description": "The preview's plan detail or the commit's outcome, with the action's state.",
+          "properties": {
+            "state": {
+              "title": "State",
+              "type": "string"
+            },
+            "trust": {
+              "title": "Trust",
+              "type": "string",
+              "const": "untrusted"
+            },
+            "statementId": {
+              "title": "Statement ID",
+              "type": "string"
+            },
+            "runId": {
+              "title": "Run ID",
+              "type": "integer"
+            },
+            "rowsAffected": {
+              "title": "Rows affected",
+              "type": "number"
+            },
+            "durationMs": {
+              "title": "Duration in milliseconds",
+              "type": "number"
+            },
+            "next": {
+              "title": "Next step",
+              "type": "string"
+            }
+          },
+          "required": [
+            "state",
+            "trust"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "id": "databricks.cancel",
+        "effect": "irreversible",
+        "preview": "plan_cancel",
+        "commit": "cancel",
+        "input": {
+          "type": "object",
+          "properties": {
+            "statementId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "title": "Statement ID",
+              "description": "The statement to cancel."
+            },
+            "runId": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991,
+              "title": "Run ID",
+              "description": "The job run to cancel."
+            }
+          },
+          "additionalProperties": false
+        },
+        "output": {
+          "type": "object",
+          "description": "The preview's plan detail or the commit's outcome, with the action's state.",
+          "properties": {
+            "state": {
+              "title": "State",
+              "type": "string"
+            },
+            "trust": {
+              "title": "Trust",
+              "type": "string",
+              "const": "untrusted"
+            },
+            "statementId": {
+              "title": "Statement ID",
+              "type": "string"
+            },
+            "runId": {
+              "title": "Run ID",
+              "type": "integer"
+            },
+            "rowsAffected": {
+              "title": "Rows affected",
+              "type": "number"
+            },
+            "durationMs": {
+              "title": "Duration in milliseconds",
+              "type": "number"
+            },
+            "next": {
+              "title": "Next step",
+              "type": "string"
+            }
+          },
+          "required": [
+            "state",
+            "trust"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "id": "databricks.stop",
+        "effect": "irreversible",
+        "preview": "plan_stop",
+        "commit": "stop",
+        "input": {
+          "type": "object",
+          "properties": {
+            "warehouse": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9-]+$",
+              "title": "Warehouse ID",
+              "description": "The warehouse id."
+            }
+          },
+          "required": [
+            "warehouse"
+          ],
+          "additionalProperties": false
+        },
+        "output": {
+          "type": "object",
+          "description": "The preview's plan detail or the commit's outcome, with the action's state.",
+          "properties": {
+            "state": {
+              "title": "State",
+              "type": "string"
+            },
+            "trust": {
+              "title": "Trust",
+              "type": "string",
+              "const": "untrusted"
+            },
+            "statementId": {
+              "title": "Statement ID",
+              "type": "string"
+            },
+            "runId": {
+              "title": "Run ID",
+              "type": "integer"
+            },
+            "rowsAffected": {
+              "title": "Rows affected",
+              "type": "number"
+            },
+            "durationMs": {
+              "title": "Duration in milliseconds",
+              "type": "number"
+            },
+            "next": {
+              "title": "Next step",
+              "type": "string"
+            }
+          },
+          "required": [
+            "state",
+            "trust"
+          ],
+          "additionalProperties": true
+        }
+      },
+      {
+        "id": "databricks.start",
+        "effect": "spend",
+        "preview": "plan_start",
+        "commit": "start",
+        "input": {
+          "type": "object",
+          "properties": {
+            "warehouse": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9-]+$",
+              "title": "Warehouse ID",
+              "description": "The warehouse id."
+            },
+            "wait": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 600,
+              "title": "Wait (seconds)",
+              "description": "Seconds to wait for the warehouse to reach RUNNING."
+            }
+          },
+          "required": [
+            "warehouse"
+          ],
           "additionalProperties": false
         },
         "output": {

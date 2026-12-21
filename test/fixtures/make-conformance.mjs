@@ -104,6 +104,30 @@ const actions = [
     { warehouse: "wh-small", edit: { size: "Small" } },
     { state: "ok", fields: {} },
   ),
+  recorded(
+    "databricks.save",
+    "Write the orders result as csv under the results directory.",
+    { kind: "save", format: "csv", path: "results/orders.csv", rows: 1000000, bytes: 268435456 },
+    { state: "ok", fields: { path: "results/orders.csv", format: "csv", rows: 42, bytes: 1024 } },
+  ),
+  recorded(
+    "databricks.cancel",
+    "Cancel the statement stmt_fixture_1.",
+    { kind: "cancel", target: { kind: "statement", id: "stmt_fixture_1", state: "RUNNING", owner: "42" } },
+    { state: "ok", fields: { cancelled: "statement stmt_fixture_1" } },
+  ),
+  recorded(
+    "databricks.stop",
+    "Stop the warehouse wh-small.",
+    { kind: "stop", warehouse: { id: "wh-small", state: "RUNNING", size: "Small", autoStopMinutes: 5 }, stopped: false },
+    { state: "ok", fields: { warehouse: "wh-small", stopped: true } },
+  ),
+  recorded(
+    "databricks.start",
+    "Start the warehouse wh-small.",
+    { kind: "start", wait: 5, warehouse: { id: "wh-small", state: "STOPPED", size: "Small", autoStopMinutes: 5 } },
+    { state: "ok", fields: { warehouse: "wh-small", status: "RUNNING" } },
+  ),
 ]
 
 
@@ -223,9 +247,21 @@ const fixture = {
   events: { emitted: ["changed"], status },
   rpc: {
     inputs: {
-      save: { sql: "SELECT 1" },
-      start: { warehouse: "wh-small" },
-      stop: { warehouse: "wh-small" },
+      /** Every plan's input, so T1 can prove a commit refuses an allow rule with no planId and accepts one it minted. */
+      plan_write: { sql: "CREATE TABLE main.default.orders (id INT)", warehouse: "wh-small" },
+      plan_delete: { sql: "DROP TABLE main.default.orders", warehouse: "wh-small" },
+      plan_share: { sql: "GRANT SELECT ON TABLE main.default.orders TO analysts", warehouse: "wh-small" },
+      plan_export: { sql: "SELECT * FROM main.default.orders", warehouse: "wh-small" },
+      plan_run: { job: { jobId: 42 } },
+      plan_admin: { warehouse: { id: "wh-small", edit: { size: "Small" } }, reason: "Resize for the nightly load." },
+      plan_save: { sql: "SELECT 1", warehouse: "wh-small" },
+      plan_cancel: { statementId: "stmt_fixture_1" },
+      plan_stop: { warehouse: "wh-small" },
+      plan_start: { warehouse: "wh-small" },
+      save: { planId: "plan_fixture_save" },
+      cancel: { planId: "plan_fixture_cancel" },
+      stop: { planId: "plan_fixture_stop" },
+      start: { planId: "plan_fixture_start" },
     },
   },
 }

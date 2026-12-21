@@ -15,7 +15,6 @@ import { Inputs, Outputs } from "./schemas.js"
 import type { Call, Handler } from "./types.js"
 import { READ_HANDLERS } from "./reads/index.js"
 import { CHANGE_HANDLERS } from "./changes/index.js"
-import save from "./save/index.js"
 import { SOURCE_HANDLERS, probe, savedList } from "./sources/index.js"
 import type { AccountListEntry } from "../accounts.js"
 import { createAccountsListHandler } from "./accounts.js"
@@ -115,7 +114,7 @@ function jsonSchema(schema: z.ZodType, io: "input" | "output"): Record<string, u
   return generated
 }
 
-const PLAN_METHODS = new Set<MethodName>(["plan_write", "plan_delete", "plan_share", "plan_export", "plan_run", "plan_admin"])
+const PLAN_METHODS = new Set<MethodName>(["plan_write", "plan_delete", "plan_share", "plan_export", "plan_run", "plan_admin", "plan_save", "plan_cancel", "plan_stop", "plan_start"])
 
 function inputSchema(name: MethodName): Record<string, unknown> {
   if (name === "events_list") return EVENTS_LIST_INPUT_SCHEMA as unknown as Record<string, unknown>
@@ -133,14 +132,14 @@ function outputSchema(name: MethodName): Record<string, unknown> {
   return jsonSchema(Outputs[name], "output")
 }
 
-/** The source a write nudges: a job or notebook run is the runs source; every other provider write is SQL history. */
-function capabilityFor(name: MethodName, plan: unknown): string {
-  if (name === "run") {
-    const stored = plan as { plan?: { payload?: { kind?: unknown } } } | undefined
-    const kind = stored?.plan?.payload?.kind
-    return kind === "job" || kind === "notebook" ? "databricks.runs" : "databricks.queries"
-  }
-  return "databricks.queries"
+/**
+ * The source a write nudges. A job, notebook or run plan shows in the runs source; every other provider write changes SQL
+ * history or a warehouse, which the SQL sources read, so they nudge the SQL feed. `save` writes a local file only and is
+ * not in `WRITES`, so it nudges nothing.
+ */
+function capabilityFor(_name: MethodName, plan: unknown): string {
+  const kind = (plan as { plan?: { payload?: { kind?: unknown }; kind?: unknown } } | undefined)?.plan?.payload?.kind ?? (plan as { plan?: { kind?: unknown } } | undefined)?.plan?.kind
+  return kind === "job" || kind === "notebook" || kind === "run" ? "databricks.runs" : "databricks.queries"
 }
 
 /** The methods whose success is a provider write, and therefore a `changed` nudge. `save` writes a local file only. */
@@ -154,7 +153,9 @@ function wrap(name: MethodName, handler: Handler<MethodName>, deps: Deps): Metho
     input: inputSchema(name),
     output: outputSchema(name),
     async run(raw, call) {
-      const withAccount = entry.commits === undefined && entry.accounts === "optional" ? { ...(raw as Record<string, unknown>), account: call.account } : (raw as Record<string, unknown>)
+      // A commit takes only { planId }: the register has already checked its account and its single use, so the plan's
+      // own account is the one its handler runs for.
+      const withAccount = entry.commits !== undefined ? (raw as Record<string, unknown>) : entry.accounts === "optional" ? { ...(raw as Record<string, unknown>), account: call.account } : (raw as Record<string, unknown>)
       const parsed = Inputs[name].safeParse(withAccount)
       if (!parsed.success) {
         throw new RegisterError(refusal("INPUT_INVALID", `The input does not fit ${name}: ${parsed.error.issues.map((issue) => `${issue.path.join(".") || "input"}: ${issue.message}`).join("; ")}`, "Pass only the input the method describes."))
@@ -188,7 +189,6 @@ export function createHandlers(parts: HandlerParts): Readonly<Record<string, Met
   const base: Partial<Record<MethodName, Handler<MethodName>>> = {
     ...READ_HANDLERS,
     ...CHANGE_HANDLERS,
-    save,
     ...SOURCE_HANDLERS,
     probe,
     saved_list: savedList,

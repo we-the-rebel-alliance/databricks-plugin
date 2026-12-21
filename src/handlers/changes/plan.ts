@@ -9,7 +9,7 @@
  * A SQL plan's category comes only from `classifyPlan`; a `CREATE` over an existing target is a replace, and so a
  * `delete`. A job run and a one-time notebook run are `run`; a warehouse edit is `admin`.
  */
-import { type Category, COMMIT_TOOL } from "../../methods.js"
+import { type SqlCategory, COMMIT_TOOL } from "../../methods.js"
 import { DatabricksError } from "../../domain/errors.js"
 import { classifyPlan } from "../../provider/classify.js"
 import { quoted } from "../../provider/guards/pattern.js"
@@ -130,7 +130,7 @@ export type PlanPayload =
 
 /** The private half of a plan: what the commit needs and what it re-checks, kept by the register as `call.plan`. */
 export interface StoredPlan {
-  readonly category: Category
+  readonly category: SqlCategory
   readonly kind: string
   readonly account: string
   readonly payload: PlanPayload
@@ -140,7 +140,7 @@ export interface StoredPlan {
 }
 
 interface StoredInput {
-  readonly category: Category
+  readonly category: SqlCategory
   readonly kind: string
   readonly account: string
   readonly call: Call
@@ -177,7 +177,7 @@ function stored(input: StoredInput): PlanAnswer {
 }
 
 /** One class's plan: the same classifier, refusing a change that belongs to another class's plan method. */
-function planFor(wanted: Category) {
+function planFor(wanted: SqlCategory) {
   return async (input: import("../schemas.js").Input<"plan_write">, call: Call, deps: Parameters<Handler<"plan_write">>[2]): Promise<PlanAnswer> => {
   const account = accountOf(input as never, deps)
   const kinds = [input.sql !== undefined, input.job !== undefined, input.notebook !== undefined, typeof input.warehouse === "object"].filter(Boolean).length

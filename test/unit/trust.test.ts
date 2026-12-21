@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest"
 import cancel from "../../src/handlers/changes/cancel.js"
 import stop from "../../src/handlers/changes/stop.js"
+import { planCancel, planStop } from "../../src/handlers/changes/control-plans.js"
 import warehouses from "../../src/handlers/reads/warehouses.js"
 import query from "../../src/handlers/reads/query.js"
 import { Outputs } from "../../src/handlers/schemas.js"
@@ -40,8 +41,13 @@ const call = { sessionID: "s", agent: "a", messageID: "m", id: "c", signal: new 
 describe("every plugin-owned success answer", () => {
   it("marks warehouse listings and the control writes untrusted", async () => {
     const listed = (await warehouses({ account: "work" }, call, deps())) as { state: string; trust?: string }
-    const stopped = (await stop({ account: "work", warehouse: "wh-small" }, call, deps())) as { state: string; trust?: string; stopped?: boolean }
-    const cancelled = (await cancel({ account: "work", statementId: "stmt-1" }, call, deps())) as { state: string; trust?: string }
+    const stoppedPlan = await planStop({ account: "work", warehouse: "wh-small" }, call, deps())
+    const stopped = (await stop({ planId: "plan-stop" }, { ...call, plan: stoppedPlan }, deps())) as { state: string; trust?: string; stopped?: boolean }
+    const cancelledPlan = (await planCancel({ account: "work", statementId: "stmt-1" }, call, deps())) as {
+      plan: { kind: string; payload: { kind: string; id: string } }
+      [key: string]: unknown
+    }
+    const cancelled = (await cancel({ planId: "plan-cancel" }, { ...call, plan: cancelledPlan }, deps())) as { state: string; trust?: string }
 
     expect(listed).toMatchObject({ state: "ok", trust: "untrusted" })
     expect(stopped).toMatchObject({ state: "ok", trust: "untrusted", stopped: false })

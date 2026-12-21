@@ -1,7 +1,11 @@
 /**
- * `databricks_save` (design §4, §8.2): run one read through the shared read path, ask for its full result as an Arrow
- * stream over external links, and write it beside the target file, then rename it into place. The formats are CSV,
- * JSONL, Parquet and Arrow, ready for `charts_quick({ data: { path } })`.
+ * `databricks_save` (design §4, §8.2): commit a `plan_save`, running one read through the shared read path, asking for
+ * its full result as an Arrow stream over external links, and writing it beside the target file, then renaming it into
+ * place. The formats are CSV, JSONL, Parquet and Arrow, ready for `charts_quick({ data: { path } })`.
+ *
+ * `plan_save` previews this without sending a statement: it runs the read path, checks the explicit path and answers
+ * the format, path, warehouse and limits. This file only does the work the preview showed, and only after the person
+ * committed the plan's id.
  *
  * What the design fixes and this file does:
  *
@@ -27,13 +31,15 @@ import { bytesOf } from "../../options.js"
 import type { ExternalLink, ResultColumn, StatementAnswer, StatementRequest } from "../../ports.js"
 import type { Deps } from "../deps.js"
 import type { Call, Handler } from "../types.js"
-import { accountOf, failureOf, queryTags, warehouseUse } from "../reads/context.js"
+import { failureOf, queryTags, warehouseUse } from "../reads/context.js"
 import { columnsOf, messageFrames, readArrowStream, streamRowCount, type ArrowType } from "./arrow.js"
 import { csvLine, fitsCharts, jsonLine } from "./formats.js"
 import { typedRow } from "./inline.js"
 import { assertLinkHost, linkExpired, readLink } from "./links.js"
 import { ParquetWriter, parquetCell, parquetTypeOf } from "./parquet.js"
 import { folderIsReal, openTemporary, resolveTarget, type SaveFormat } from "./paths.js"
+import { storedControl, withOutcome } from "../changes/control.js"
+import type { SavePayload } from "../changes/control-plans.js"
 
 const INLINE_LIMIT = 25 * 1024 * 1024
 
@@ -56,9 +62,15 @@ interface Attempt {
   readonly payloads: AsyncGenerator<Payload>
 }
 
-const save: Handler<"save"> = async (input, call, deps) => {
-  const account = accountOf(input, deps)
-  const format = input.format ?? "csv"
+/**
+ * `databricks_save`: commit a `plan_save`. The register has checked the plan and its single use; the plan carries the
+ * read's text, the format and the path the preview showed, and the commit runs exactly that read.
+ */
+const save: Handler<"save"> = async (_raw, call, deps) => {
+  const plan = storedControl<SavePayload>(call, "save")
+  const input = plan.payload
+  const account = plan.account
+  const format = input.format
   const limits = { maxRows: deps.options.maxSaveRows, maxBytes: bytesOf(deps.options.maxSaveBytes) }
   const parameters = input.params?.length
     ? input.params.map((param) => ({ name: param.name, value: param.value === null ? null : String(param.value), ...(param.type ? { type: param.type } : {}) }))
@@ -109,12 +121,19 @@ const save: Handler<"save"> = async (input, call, deps) => {
   } catch (error) {
     if (!(error instanceof LinkUnavailable)) throw error
     warnings.push({ code: "SAVE_INLINE_FALLBACK", message: WARNINGS.SAVE_INLINE_FALLBACK })
-    written = await run(true, explicit)
+    try {
+      written = await run(true, explicit)
+    } catch (again) {
+      // The inline fallback is the design's last route to the bytes: when it fails too, the result is not writable, and
+      // a plain error would escape the contract's refusal shape.
+      if (!(again instanceof LinkUnavailable)) throw again
+      throw new DatabricksError("UNAVAILABLE", "Databricks returned no rows and no links for the result, so there was nothing to write.", "Check the statement with databricks_statement; a result with no rows and no columns writes no file.")
+    }
   }
 
   const fit = fitsCharts(format, written.rows, written.bytes)
-  return {
-    state: "ok",
+  return withOutcome({
+    state: "ok" as const,
     trust: "untrusted" as const,
     path: written.target,
     format,
@@ -131,7 +150,7 @@ const save: Handler<"save"> = async (input, call, deps) => {
       : {
           next: `charts_quick does not read ${format} files${format === "arrow" ? "" : " at this size"}; save it as csv, jsonl or parquet under 100,000 rows and 32 MB to chart it.`,
         }),
-  }
+  })
 }
 
 interface SubmitInput {

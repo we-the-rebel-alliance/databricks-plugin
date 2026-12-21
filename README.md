@@ -47,14 +47,14 @@ credential, a permission rule or a cursor.
 - Run one read-only SQL statement or explain it first, with every table and function resolved before the statement
   reaches a warehouse.
 - Read SQL warehouses, statements, Query History, jobs and runs, workspace objects and saved queries.
-- Plan then commit writes, deletes, shares, exports, job and notebook runs and admin changes; a warehouse start is its
-  own asked method.
+- Plan then commit every change: writes, deletes, shares, exports, job and notebook runs, admin changes, saved files,
+  cancelled statements and runs, and warehouse stops and starts.
 - Read new statements and finished job runs as events for automations, with a cursor that survives a restart.
 - Keep several workspaces apart as account aliases, one OpenCode integration each.
 
 ## Contract
 
-- **For:** data engineers, analysts and platform teams who work in Databricks through OpenCode: browse the Databricks catalogue, run one read-only statement at a time, read SQL warehouses, Query History, jobs and saved queries, and plan then commit writes, deletes, shares, exports, job and notebook runs and admin changes, with one integration per account alias.
+- **For:** data engineers, analysts and platform teams who work in Databricks through OpenCode: browse the Databricks catalogue, run one read-only statement at a time, read SQL warehouses, Query History, jobs and saved queries, and plan then commit writes, deletes, shares, exports, job and notebook runs, admin changes, saves, cancellations and warehouse stops and starts, with one integration per account alias.
 - **Not for:** hosting the agent, storing credentials, deploying the service or defining the shared contract or conformance kit. OpenCode holds the host and its credential store, `deploy` runs our managed service, `plugin-contract` holds the shared contract and conformance kit, and another vendor's plugin holds its data. It is not for provisioning Databricks workspaces or account administration; the Databricks account console holds those.
 - **Publishes:** each GitHub Release at tag `v<version>`: the npm tarball `we-the-rebel-alliance-databricks-plugin-<version>.tgz` with the committed `dist/index.js` bundle (plugin-contract v0, manifest version 1, OpenCode plugin API 2.6.4), `conformance.json` from `plugin-kit check --json`, and `SHA256SUMS` over both. There is no npm publish; the docs site is published from `master`.
 - **Consumes:** `@we-the-rebel-alliance/plugin-contract` v0.10.0, pinned in `package.json` to tag `v0.10.0` over `git+https://` and in `package-lock.json` to commit `2b82d278d07186852382fba26b51f974f3529466`; `@opencode/plugin` 2.6.4, pinned in `package.json` and `package-lock.json` and tested on the host range `>=2.5.1 <2.7.0`; the Databricks REST API 2.0, 2.1 and 2.2 at each account's workspace, the vendor's versioned API, with no Databricks MCP server; and the Apache Spark v4.3.0 grammar, pinned in `grammar/spark/PIN.json` to commit `98bc0212c94705434471627068f41e374ccab143` and two file SHA-256 digests.
@@ -72,16 +72,17 @@ Show only the scopes the current connection requests, then the scopes the provid
 
 - **A fenced read path.** Exactly one statement; every table and function is resolved with free catalogue reads,
   and session statements, `IDENTIFIER(...)` and unverifiable functions are refused.
-- **Plan then commit.** The plan previews the targets, the warehouse and the estimated cost; the commit takes only the
-  plan id and runs once.
-- **No hidden warehouse.** A read or a plan never starts a warehouse; `start` is separate and always asks.
+- **Plan then commit.** Every non-read method has a plan that previews the targets, the warehouse and the estimated
+  cost; the commit takes only the plan id and runs once.
+- **No hidden warehouse.** A read or a plan never starts a warehouse; `plan_start` previews a start and `start` commits
+  it, and it always asks.
 - **Three access levels.** `all`, `ask-changes` and `read-only` set the ceiling for every generated permission rule.
 - **One integration per alias.** `databricks` is the default account; `databricks-work` and `databricks-personal` are
   others.
 - **Metadata-only events.** Statements and finished job runs arrive as events, ordered by end time and id, so a
   same-timestamp event is never skipped across a page.
-- **Caps and PII rules.** Rows are inline under the account's rules; `save` writes larger results as CSV, JSONL,
-  Parquet or Arrow.
+- **Caps and PII rules.** Rows are inline under the account's rules; `plan_save` previews a file and `save` writes
+  larger results as CSV, JSONL, Parquet or Arrow.
 - **No runtime dependencies.** The committed bundle carries the contract and the SQL parser.
 
 ## 30-second start
@@ -130,6 +131,7 @@ The declaration below is generated from the manifest.
 | `plan_admin` | read | optional | `unity-catalog.tables.get`, `unity-catalog.schemas.list`, `unity-catalog.tables.list`, `unity-catalog.functions.list`, `unity-catalog.volumes.list`, `unity-catalog.registered-models.list`, `sql.warehouses.get`, `jobs.jobs.get`, `workspace.objects.list` |
 | `events_list` | read | optional | `sql.history.queries.list`, `scim.me.get`, `jobs.runs.list`, `jobs.runs.get` |
 | `saved_read` | read | optional | `sql.queries.get`, `sql.warehouses.get`, `sql.statements.query`, `sql.statements.get`, `scim.me.get` |
+| `plan_save` | read | optional | `unity-catalog.tables.get`, `unity-catalog.schemas.list`, `unity-catalog.tables.list`, `unity-catalog.functions.list`, `unity-catalog.volumes.list`, `unity-catalog.registered-models.list`, `sql.warehouses.get`, `jobs.jobs.get`, `workspace.objects.list`, `sql.statements.query`, `sql.statements.get` |
 | `save` | export | optional | `unity-catalog.tables.get`, `unity-catalog.functions.get`, `sql.warehouses.get`, `sql.statements.query`, `sql.statements.get` |
 | `write` | write | optional | `unity-catalog.tables.get`, `unity-catalog.tables.list`, `unity-catalog.schemas.list`, `unity-catalog.functions.list`, `unity-catalog.functions.get`, `unity-catalog.volumes.list`, `unity-catalog.registered-models.list`, `sql.warehouses.get`, `sql.history.queries.list`, `sql.statements.change` |
 | `delete` | delete | optional | `unity-catalog.tables.get`, `unity-catalog.tables.list`, `unity-catalog.schemas.list`, `unity-catalog.functions.list`, `unity-catalog.functions.get`, `unity-catalog.volumes.list`, `unity-catalog.registered-models.list`, `sql.warehouses.get`, `sql.history.queries.list`, `sql.statements.change` |
@@ -137,6 +139,9 @@ The declaration below is generated from the manifest.
 | `export` | export | optional | `unity-catalog.tables.get`, `unity-catalog.tables.list`, `unity-catalog.schemas.list`, `unity-catalog.functions.list`, `unity-catalog.functions.get`, `unity-catalog.volumes.list`, `unity-catalog.registered-models.list`, `sql.warehouses.get`, `sql.history.queries.list`, `sql.statements.change` |
 | `run` | delete | optional | `unity-catalog.tables.get`, `unity-catalog.tables.list`, `unity-catalog.schemas.list`, `unity-catalog.functions.list`, `unity-catalog.functions.get`, `unity-catalog.volumes.list`, `unity-catalog.registered-models.list`, `sql.warehouses.get`, `sql.history.queries.list`, `sql.statements.change`, `jobs.jobs.get`, `jobs.jobs.runNow`, `jobs.runs.submit` |
 | `admin` | admin | optional | `unity-catalog.tables.get`, `unity-catalog.tables.list`, `unity-catalog.schemas.list`, `unity-catalog.functions.list`, `unity-catalog.functions.get`, `unity-catalog.volumes.list`, `unity-catalog.registered-models.list`, `sql.warehouses.get`, `sql.history.queries.list`, `sql.statements.change`, `sql.warehouses.edit` |
+| `plan_cancel` | read | optional | `sql.statements.get`, `sql.statements.cancel`, `scim.me.get`, `sql.history.queries.list`, `jobs.runs.get` |
+| `plan_stop` | read | optional | `sql.warehouses.get`, `scim.me.get`, `sql.history.queries.list`, `sql.warehouses.stop` |
+| `plan_start` | read | optional | `sql.warehouses.get`, `sql.warehouses.start` |
 | `cancel` | write | optional | `sql.statements.get`, `sql.statements.cancel`, `jobs.runs.cancel`, `scim.me.get`, `sql.history.queries.list`, `jobs.runs.get` |
 | `stop` | write | optional | `sql.warehouses.get`, `scim.me.get`, `sql.history.queries.list`, `sql.warehouses.stop` |
 | `start` | write | optional | `sql.warehouses.get`, `sql.warehouses.start` |
@@ -161,6 +166,10 @@ The declaration below is generated from the manifest.
 | `databricks.export` | irreversible | `plan_export` | `export` |
 | `databricks.run` | irreversible | `plan_run` | `run` |
 | `databricks.admin` | irreversible | `plan_admin` | `admin` |
+| `databricks.save` | irreversible | `plan_save` | `save` |
+| `databricks.cancel` | irreversible | `plan_cancel` | `cancel` |
+| `databricks.stop` | irreversible | `plan_stop` | `stop` |
+| `databricks.start` | spend | `plan_start` | `start` |
 
 ### Bus events
 

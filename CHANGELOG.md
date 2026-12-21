@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased
+
+- **Every write is now previewed before it commits.** `save`, `cancel`, `stop` and `start` become commits of their own
+  plans, `plan_save`, `plan_cancel`, `plan_stop` and `plan_start`, which take only `{ planId }` like the six change
+  commits. Their previews send nothing that changes anything: a save preview runs the read path and checks the path, a
+  cancel preview reads whose statement or run it is and whether it is still running, a stop preview reads the warehouse
+  and the statements on it, and a start preview checks the start policy and answers the least a start costs.
+- **Ten actions, one per non-read method.** `databricks.save`, `databricks.cancel`, `databricks.stop` and
+  `databricks.start` join the six change actions in `capabilities.actions`, so every non-read method has an
+  `act()` door. `databricks.start` keeps effect `spend` because a start bills until it auto-stops.
+- **The method table grows to 36 methods**, 26 of them reads: the four new plans are class `read`, and each commit names
+  its plan through `commits` as the contract requires.
+- **`plan_save` refuses before a file is written.** An inline fallback that finds no rows and no links now answers
+  `UNAVAILABLE` rather than escaping as a plain error, so a save that cannot write is a refusal the contract can carry.
+- **The recorded fixture, docs and skills follow:** `fixtures/conformance.json` records the four new actions and the ten
+  plans' RPC inputs, `plugin-kit docs` regenerates the method and action tables, and both skills describe the control
+  plans.
+
 ## 0.0.6 (2026-12-20)
 
 - Export `presentation.v1.json` and the SVG and PNG icons for neutral and branded hosts.

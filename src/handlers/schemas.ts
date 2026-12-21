@@ -95,6 +95,9 @@ const PlanInput = z.strictObject({
   reason: z.string().max(2000).optional(),
 })
 
+/** The only input a commit takes: the planId its preview answered. */
+const CommitInput = z.strictObject({ planId: z.string().min(1).max(128) })
+
 export const Inputs = {
   status: z.strictObject({ account: AccountInput }),
   accounts_list: z.strictObject({}),
@@ -143,6 +146,21 @@ export const Inputs = {
   plan_export: PlanInput,
   plan_run: PlanInput,
   plan_admin: PlanInput,
+  /** A control plan names one object this account already owns; its commit takes only the planId. */
+  plan_save: z.strictObject({
+    account: AccountInput,
+    sql: SqlText,
+    params: z.array(Param).optional(),
+    format: z.enum(["csv", "jsonl", "parquet", "arrow"]).optional(),
+    path: z.string().max(4096).optional(),
+    overwrite: z.boolean().optional(),
+    warehouse: WarehouseId.optional(),
+    catalog: z.string().max(255).optional(),
+    schema: z.string().max(255).optional(),
+  }),
+  plan_cancel: z.strictObject({ account: AccountInput, statementId: z.string().min(1).max(128).optional(), runId: z.number().int().optional() }),
+  plan_stop: z.strictObject({ account: AccountInput, warehouse: WarehouseId }),
+  plan_start: z.strictObject({ account: AccountInput, warehouse: WarehouseId, wait: Wait.optional() }),
   events_list: z.strictObject({
     account: AccountInput,
     /** The contract makes `source` optional and accepts a date-only `since`; the handler defaults to queries. */
@@ -158,26 +176,16 @@ export const Inputs = {
     sha: z.string().regex(/^[0-9a-f]{64}$/).optional(),
     scope: z.record(z.string(), z.array(z.string())).optional(),
   }),
-  save: z.strictObject({
-    account: AccountInput,
-    sql: SqlText,
-    params: z.array(Param).optional(),
-    format: z.enum(["csv", "jsonl", "parquet", "arrow"]).optional(),
-    path: z.string().max(4096).optional(),
-    overwrite: z.boolean().optional(),
-    warehouse: WarehouseId.optional(),
-    catalog: z.string().max(255).optional(),
-    schema: z.string().max(255).optional(),
-  }),
-  write: z.strictObject({ planId: z.string().min(1).max(128) }),
-  delete: z.strictObject({ planId: z.string().min(1).max(128) }),
-  share: z.strictObject({ planId: z.string().min(1).max(128) }),
-  export: z.strictObject({ planId: z.string().min(1).max(128) }),
-  run: z.strictObject({ planId: z.string().min(1).max(128) }),
-  admin: z.strictObject({ planId: z.string().min(1).max(128) }),
-  cancel: z.strictObject({ account: AccountInput, statementId: z.string().max(128).optional(), runId: z.number().int().optional() }),
-  stop: z.strictObject({ account: AccountInput, warehouse: WarehouseId }),
-  start: z.strictObject({ account: AccountInput, warehouse: WarehouseId, wait: Wait.optional() }),
+  save: CommitInput,
+  write: CommitInput,
+  delete: CommitInput,
+  share: CommitInput,
+  export: CommitInput,
+  run: CommitInput,
+  admin: CommitInput,
+  cancel: CommitInput,
+  stop: CommitInput,
+  start: CommitInput,
   probe: z.strictObject({ account: AccountInput, source: z.string().max(64).optional() }),
   saved_list: z.strictObject({ account: AccountInput, source: z.string().max(64).optional() }),
 } as const satisfies Record<MethodName, z.ZodType>
@@ -282,6 +290,10 @@ export const Outputs = {
   plan_export: PlanOutput,
   plan_run: PlanOutput,
   plan_admin: PlanOutput,
+  plan_save: PlanOutput,
+  plan_cancel: PlanOutput,
+  plan_stop: PlanOutput,
+  plan_start: PlanOutput,
   /** The source contract's events page, as the RPC method answers it (review of #8: the widened output). */
   events_list: z.object({
     ...Base,
@@ -304,16 +316,16 @@ export const Outputs = {
     cost: z.object({ units: z.array(z.object({ per: z.string(), count: z.number() })) }).optional(),
     trust: z.literal("untrusted"),
   }),
-  save: z.object({ ...Base, ...Untrusted, path: z.string().optional(), format: z.enum(["csv", "jsonl", "parquet", "arrow"]).optional(), rows: z.number().optional(), bytes: z.number().optional(), sha256: z.string().optional(), statementId: z.string().optional(), warehouse: WarehouseUse.optional(), charts: z.object({ path: z.string(), format: z.string(), rows: z.number(), fitsCharts: z.boolean() }).optional() }),
+  save: z.object({ ...Base, ...Untrusted, output: z.unknown().optional(), path: z.string().optional(), format: z.enum(["csv", "jsonl", "parquet", "arrow"]).optional(), rows: z.number().optional(), bytes: z.number().optional(), sha256: z.string().optional(), statementId: z.string().optional(), warehouse: WarehouseUse.optional(), charts: z.object({ path: z.string(), format: z.string(), rows: z.number(), fitsCharts: z.boolean() }).optional() }),
   write: z.object({ ...Base, ...Untrusted, output: z.unknown().optional(), statementId: z.string().optional(), rowsAffected: z.number().optional(), durationMs: z.number().optional(), warehouse: WarehouseUse.optional() }),
   delete: z.object({ ...Base, ...Untrusted, output: z.unknown().optional(), statementId: z.string().optional(), rowsAffected: z.number().optional(), durationMs: z.number().optional(), warehouse: WarehouseUse.optional() }),
   share: z.object({ ...Base, ...Untrusted, output: z.unknown().optional(), statementId: z.string().optional(), rowsAffected: z.number().optional(), durationMs: z.number().optional(), warehouse: WarehouseUse.optional() }),
   export: z.object({ ...Base, ...Untrusted, output: z.unknown().optional(), statementId: z.string().optional(), rowsAffected: z.number().optional(), durationMs: z.number().optional(), warehouse: WarehouseUse.optional() }),
   run: z.object({ ...Base, ...Untrusted, output: z.unknown().optional(), statementId: z.string().optional(), runId: z.number().optional(), rowsAffected: z.number().optional(), durationMs: z.number().optional(), warehouse: WarehouseUse.optional() }),
   admin: z.object({ ...Base, ...Untrusted, output: z.unknown().optional(), statementId: z.string().optional(), rowsAffected: z.number().optional(), durationMs: z.number().optional(), warehouse: WarehouseUse.optional() }),
-  cancel: z.object({ ...Base, ...Untrusted, cancelled: z.string().optional() }),
-  stop: z.object({ ...Base, ...Untrusted, warehouse: WarehouseId.optional(), stopped: z.boolean().optional() }),
-  start: z.object({ ...Base, ...Untrusted, warehouse: WarehouseId.optional(), status: z.string().optional(), usdPerHour: z.number().optional() }),
+  cancel: z.object({ ...Base, ...Untrusted, output: z.unknown().optional(), cancelled: z.string().optional() }),
+  stop: z.object({ ...Base, ...Untrusted, output: z.unknown().optional(), warehouse: WarehouseId.optional(), stopped: z.boolean().optional() }),
+  start: z.object({ ...Base, ...Untrusted, output: z.unknown().optional(), warehouse: WarehouseId.optional(), status: z.string().optional(), usdPerHour: z.number().optional() }),
   probe: z.object({ account: z.string(), owner: z.object({ id: z.string(), label: z.string() }), scopes: z.array(z.string()).optional(), trust: z.literal("untrusted") }),
   saved_list: z.unknown(),
 } as const satisfies Record<MethodName, z.ZodType>
