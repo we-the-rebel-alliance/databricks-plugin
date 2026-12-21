@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.0.7 (2026-12-21)
+
+Wave 4 (`#64`) gives every non-read method a plan of its own, so a save, a cancel, a stop and a start are previewed and
+confirmed before they act. The reads behave as before.
 
 - **Every write is now previewed before it commits.** `save`, `cancel`, `stop` and `start` become commits of their own
   plans, `plan_save`, `plan_cancel`, `plan_stop` and `plan_start`, which take only `{ planId }` like the six change
