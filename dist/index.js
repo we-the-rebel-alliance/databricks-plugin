@@ -23500,16 +23500,16 @@ var ERRORS = {
   SECRET_FUNCTION_REFUSED: { state: "refused", what: "secret, try_secret and list_secrets are refused.", next: "Do not read secrets through the agent." },
   DEPENDENCIES_UNKNOWN: { state: "refused", what: "A view's dependencies cannot be resolved while a fence or an inline rule applies.", next: "Name tables fully and avoid views without recorded dependencies." },
   FENCE_UNVERIFIABLE: { state: "refused", what: "A path-based read cannot be checked against the fence.", next: "Read the table by its Unity Catalog name." },
-  INLINE_WITHHELD: { state: "refused", what: "This account's inline rules keep these rows out of the conversation.", next: "Run it with databricks_save({ sql }) to write them to a file." },
+  INLINE_WITHHELD: { state: "refused", what: "This account's inline rules keep these rows out of the conversation.", next: "Plan it with databricks_plan_save({ sql }) and commit the planId with databricks_save to write them to a file." },
   FENCED: { state: "refused", what: "A resolved table is outside the fence, or a permission rule denied it.", next: "Query allowed catalogs only, or change the fence option." },
   // Plans (design §5.5).
   STATEMENT_UNKNOWN: { state: "refused", what: "This version does not classify that statement form.", next: "Run it in the Databricks SQL editor, or update the plugin." },
   CATEGORY_MISMATCH: { state: "refused", what: "A read was sent to plan, or a plan was committed with another category's tool.", next: "Use the tool the message names." },
-  PLAN_NOT_FOUND: { state: "refused", what: "No plan has that id.", next: "Plan the change again with the class's plan method: `databricks_plan_write`, `databricks_plan_delete`, `databricks_plan_share`, `databricks_plan_export`, `databricks_plan_run` or `databricks_plan_admin`." },
-  PLAN_ALREADY_USED: { state: "refused", what: "That plan was already committed; a plan runs once.", next: "Plan the change again with the class's plan method: `databricks_plan_write`, `databricks_plan_delete`, `databricks_plan_share`, `databricks_plan_export`, `databricks_plan_run` or `databricks_plan_admin`." },
+  PLAN_NOT_FOUND: { state: "refused", what: "No plan has that id.", next: "Plan the change again with the class's plan method: `databricks_plan_write`, `databricks_plan_delete`, `databricks_plan_share`, `databricks_plan_export`, `databricks_plan_run`, `databricks_plan_admin`, `databricks_plan_save`, `databricks_plan_cancel`, `databricks_plan_stop` or `databricks_plan_start`." },
+  PLAN_ALREADY_USED: { state: "refused", what: "That plan was already committed; a plan runs once.", next: "Plan the change again with the class's plan method: `databricks_plan_write`, `databricks_plan_delete`, `databricks_plan_share`, `databricks_plan_export`, `databricks_plan_run`, `databricks_plan_admin`, `databricks_plan_save`, `databricks_plan_cancel`, `databricks_plan_stop` or `databricks_plan_start`." },
   PLAN_EXPIRED: { state: "refused", what: "The plan is older than the 15 minutes it may be committed in.", next: "Plan the change again with the class's plan method." },
   PLAN_CALLER_MISMATCH: { state: "refused", what: "The plan belongs to another session, agent or account.", next: "Plan the change again in this session." },
-  PLAN_CHANGED: { state: "refused", what: "At commit, the category, the targets or the warehouse policy changed.", next: "Plan the change again with the class's plan method: `databricks_plan_write`, `databricks_plan_delete`, `databricks_plan_share`, `databricks_plan_export`, `databricks_plan_run` or `databricks_plan_admin`." },
+  PLAN_CHANGED: { state: "refused", what: "At commit, the category, the targets or the warehouse policy changed.", next: "Plan the change again with the class's plan method: `databricks_plan_write`, `databricks_plan_delete`, `databricks_plan_share`, `databricks_plan_export`, `databricks_plan_run`, `databricks_plan_admin`, `databricks_plan_save`, `databricks_plan_cancel`, `databricks_plan_stop` or `databricks_plan_start`." },
   ADMIN_DISABLED: { state: "refused", what: "Admin plans are turned off by this plugin's admin.enabled option.", next: "Set admin.enabled to true, or make the change in Databricks." },
   ADMIN_REASON_REQUIRED: { state: "refused", what: "An admin plan needs a reason.", next: "Plan again with reason." },
   // Runs and results.
@@ -31119,6 +31119,24 @@ var package_default = {
           "scim.me.get"
         ]
       },
+      plan_save: {
+        class: "read",
+        accounts: "optional",
+        operations: [
+          "unity-catalog.tables.get",
+          "unity-catalog.schemas.list",
+          "unity-catalog.tables.list",
+          "unity-catalog.functions.list",
+          "unity-catalog.volumes.list",
+          "unity-catalog.registered-models.list",
+          "sql.warehouses.get",
+          "jobs.jobs.get",
+          "workspace.objects.list",
+          "sql.statements.query",
+          "sql.statements.get"
+        ],
+        plans: true
+      },
       save: {
         class: "export",
         accounts: "optional",
@@ -31128,7 +31146,8 @@ var package_default = {
           "sql.warehouses.get",
           "sql.statements.query",
           "sql.statements.get"
-        ]
+        ],
+        commits: "plan_save"
       },
       write: {
         class: "write",
@@ -31236,6 +31255,34 @@ var package_default = {
         ],
         commits: "plan_admin"
       },
+      plan_cancel: {
+        class: "read",
+        accounts: "optional",
+        operations: [
+          "scim.me.get",
+          "sql.history.queries.list",
+          "jobs.runs.get"
+        ],
+        plans: true
+      },
+      plan_stop: {
+        class: "read",
+        accounts: "optional",
+        operations: [
+          "sql.warehouses.get",
+          "scim.me.get",
+          "sql.history.queries.list"
+        ],
+        plans: true
+      },
+      plan_start: {
+        class: "read",
+        accounts: "optional",
+        operations: [
+          "sql.warehouses.get"
+        ],
+        plans: true
+      },
       cancel: {
         class: "write",
         accounts: "optional",
@@ -31246,7 +31293,8 @@ var package_default = {
           "scim.me.get",
           "sql.history.queries.list",
           "jobs.runs.get"
-        ]
+        ],
+        commits: "plan_cancel"
       },
       stop: {
         class: "write",
@@ -31256,7 +31304,8 @@ var package_default = {
           "scim.me.get",
           "sql.history.queries.list",
           "sql.warehouses.stop"
-        ]
+        ],
+        commits: "plan_stop"
       },
       start: {
         class: "write",
@@ -31265,7 +31314,8 @@ var package_default = {
           "sql.warehouses.get",
           "sql.warehouses.start"
         ],
-        effect: "ask"
+        effect: "ask",
+        commits: "plan_start"
       },
       probe: {
         class: "read",
@@ -32928,6 +32978,617 @@ var package_default = {
           ],
           additionalProperties: true
         }
+      },
+      {
+        id: "databricks.save",
+        effect: "irreversible",
+        preview: "plan_save",
+        commit: "save",
+        input: {
+          type: "object",
+          properties: {
+            sql: {
+              type: "string",
+              minLength: 1,
+              maxLength: 1048576,
+              title: "SQL",
+              description: "The SQL to run. A plan previews it and sends no statement."
+            },
+            params: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  name: {
+                    type: "string",
+                    pattern: "^[A-Za-z_][A-Za-z0-9_]{0,127}$",
+                    title: "Parameter name",
+                    description: "The parameter's name, as the SQL writes it after a colon."
+                  },
+                  value: {
+                    type: [
+                      "string",
+                      "number",
+                      "boolean",
+                      "null"
+                    ],
+                    title: "Parameter value",
+                    description: "The parameter's value; null is SQL NULL."
+                  },
+                  type: {
+                    type: "string",
+                    maxLength: 64,
+                    title: "Parameter type",
+                    description: "The parameter's SQL type, when Databricks needs it."
+                  }
+                },
+                required: [
+                  "name",
+                  "value"
+                ]
+              },
+              title: "Statement parameters",
+              description: "The SQL statement's named parameters."
+            },
+            format: {
+              type: "string",
+              enum: [
+                "csv",
+                "jsonl",
+                "parquet",
+                "arrow"
+              ],
+              title: "Format",
+              description: "The file format the result is written as."
+            },
+            path: {
+              type: "string",
+              minLength: 1,
+              maxLength: 4096,
+              title: "Path",
+              description: "The file to write, under the results directory."
+            },
+            overwrite: {
+              type: "boolean",
+              title: "Overwrite",
+              description: "Replace a file already at the path."
+            },
+            warehouse: {
+              type: "string",
+              minLength: 1,
+              maxLength: 64,
+              pattern: "^[A-Za-z0-9-]+$",
+              title: "Warehouse ID",
+              description: "The warehouse id."
+            },
+            catalog: {
+              type: "string",
+              maxLength: 255,
+              title: "Catalogue",
+              description: "The default catalogue for unqualified names."
+            },
+            schema: {
+              type: "string",
+              maxLength: 255,
+              title: "Schema",
+              description: "The default schema for unqualified names."
+            }
+          },
+          required: [
+            "sql"
+          ],
+          additionalProperties: false
+        },
+        output: {
+          type: "object",
+          description: "The preview's plan detail, or the commit's outcome, with the action's state.",
+          properties: {
+            state: {
+              title: "State",
+              type: "string",
+              enum: [
+                "ok",
+                "planned"
+              ]
+            },
+            trust: {
+              title: "Trust",
+              type: "string",
+              const: "untrusted"
+            },
+            kind: {
+              title: "Kind",
+              type: "string"
+            },
+            format: {
+              title: "Format",
+              type: "string",
+              enum: [
+                "csv",
+                "jsonl",
+                "parquet",
+                "arrow"
+              ]
+            },
+            path: {
+              title: "Path",
+              type: "string",
+              description: "The file the save writes."
+            },
+            rows: {
+              title: "Rows",
+              type: "integer",
+              description: "The row cap the plan set, or the rows the commit wrote."
+            },
+            bytes: {
+              title: "Bytes",
+              type: "integer",
+              description: "The byte cap the plan set, or the bytes the commit wrote."
+            },
+            tables: {
+              title: "Tables",
+              type: "array",
+              items: {
+                type: "string"
+              },
+              description: "The tables the read resolves."
+            },
+            notes: {
+              title: "Notes",
+              type: "array",
+              items: {
+                type: "string"
+              },
+              description: "What the plan found, one note per line."
+            },
+            statementId: {
+              title: "Statement ID",
+              type: "string",
+              description: "The statement the commit ran."
+            },
+            sha256: {
+              title: "SHA-256",
+              type: "string",
+              description: "The digest of the file the commit wrote."
+            },
+            warehouse: {
+              title: "Warehouse",
+              type: "object",
+              properties: {
+                id: {
+                  title: "Warehouse ID",
+                  type: "string"
+                },
+                name: {
+                  title: "Warehouse name",
+                  type: "string"
+                },
+                usdPerHour: {
+                  title: "USD per hour",
+                  type: "number",
+                  description: "The estimated list price while it runs."
+                }
+              },
+              description: "The warehouse the read ran on and its estimated price per hour."
+            },
+            charts: {
+              title: "Charts",
+              type: "object",
+              properties: {
+                path: {
+                  title: "Path",
+                  type: "string"
+                },
+                format: {
+                  title: "Format",
+                  type: "string",
+                  enum: [
+                    "csv",
+                    "jsonl",
+                    "parquet",
+                    "arrow"
+                  ]
+                },
+                rows: {
+                  title: "Rows",
+                  type: "integer"
+                },
+                fitsCharts: {
+                  title: "Fits charts",
+                  type: "boolean",
+                  description: "Whether charts_quick can read this file."
+                }
+              },
+              description: "The saved file as a chart source."
+            },
+            next: {
+              title: "Next step",
+              type: "string",
+              description: "What to do with the answer."
+            },
+            warnings: {
+              title: "Warnings",
+              type: "array",
+              items: {
+                type: "object"
+              },
+              description: "Warnings the commit carried, such as a spend-ledger note."
+            }
+          },
+          required: [
+            "state",
+            "trust"
+          ],
+          additionalProperties: true
+        }
+      },
+      {
+        id: "databricks.cancel",
+        effect: "irreversible",
+        preview: "plan_cancel",
+        commit: "cancel",
+        input: {
+          type: "object",
+          properties: {
+            statementId: {
+              type: "string",
+              minLength: 1,
+              maxLength: 128,
+              title: "Statement ID",
+              description: "The statement to cancel."
+            },
+            runId: {
+              type: "integer",
+              minimum: -9007199254740991,
+              maximum: 9007199254740991,
+              title: "Run ID",
+              description: "The job run to cancel."
+            }
+          },
+          additionalProperties: false
+        },
+        output: {
+          type: "object",
+          description: "The preview's plan detail, or the commit's outcome, with the action's state.",
+          properties: {
+            state: {
+              title: "State",
+              type: "string",
+              enum: [
+                "ok",
+                "planned"
+              ]
+            },
+            trust: {
+              title: "Trust",
+              type: "string",
+              const: "untrusted"
+            },
+            kind: {
+              title: "Kind",
+              type: "string"
+            },
+            target: {
+              title: "Target",
+              type: "object",
+              properties: {
+                kind: {
+                  title: "Kind",
+                  type: "string",
+                  enum: [
+                    "statement",
+                    "run"
+                  ]
+                },
+                id: {
+                  title: "ID",
+                  type: "string"
+                },
+                state: {
+                  title: "State",
+                  type: "string",
+                  description: "The state Databricks reports now."
+                },
+                owner: {
+                  title: "Owner",
+                  type: "string",
+                  description: "The identity that started it."
+                }
+              },
+              description: "The statement or run the plan would cancel."
+            },
+            notes: {
+              title: "Notes",
+              type: "array",
+              items: {
+                type: "string"
+              },
+              description: "What the plan found, one note per line."
+            },
+            cancelled: {
+              title: "Cancelled",
+              type: "string",
+              description: "The statement or run the commit cancelled."
+            },
+            next: {
+              title: "Next step",
+              type: "string",
+              description: "What to do with the answer."
+            },
+            warnings: {
+              title: "Warnings",
+              type: "array",
+              items: {
+                type: "object"
+              },
+              description: "Warnings the commit carried, such as a spend-ledger note."
+            }
+          },
+          required: [
+            "state",
+            "trust"
+          ],
+          additionalProperties: true
+        }
+      },
+      {
+        id: "databricks.stop",
+        effect: "irreversible",
+        preview: "plan_stop",
+        commit: "stop",
+        input: {
+          type: "object",
+          properties: {
+            warehouse: {
+              type: "string",
+              minLength: 1,
+              maxLength: 64,
+              pattern: "^[A-Za-z0-9-]+$",
+              title: "Warehouse ID",
+              description: "The warehouse id."
+            }
+          },
+          required: [
+            "warehouse"
+          ],
+          additionalProperties: false
+        },
+        output: {
+          type: "object",
+          description: "The preview's plan detail, or the commit's outcome, with the action's state.",
+          properties: {
+            state: {
+              title: "State",
+              type: "string",
+              enum: [
+                "ok",
+                "planned"
+              ]
+            },
+            trust: {
+              title: "Trust",
+              type: "string",
+              const: "untrusted"
+            },
+            kind: {
+              title: "Kind",
+              type: "string"
+            },
+            stopped: {
+              title: "Stopped",
+              type: "boolean",
+              description: "Whether the commit stopped it."
+            },
+            notes: {
+              title: "Notes",
+              type: "array",
+              items: {
+                type: "string"
+              },
+              description: "What the plan found, one note per line."
+            },
+            warehouse: {
+              title: "Warehouse",
+              anyOf: [
+                {
+                  title: "Warehouse",
+                  type: "object",
+                  properties: {
+                    id: {
+                      title: "Warehouse ID",
+                      type: "string"
+                    },
+                    name: {
+                      title: "Warehouse name",
+                      type: "string"
+                    },
+                    state: {
+                      title: "State",
+                      type: "string",
+                      description: "The warehouse's state when the plan read it."
+                    },
+                    size: {
+                      title: "Size",
+                      type: "string",
+                      description: "The warehouse's cluster size."
+                    },
+                    autoStopMinutes: {
+                      title: "Auto-stop",
+                      type: "integer",
+                      description: "The minutes it idles before it stops."
+                    },
+                    usdPerHour: {
+                      title: "USD per hour",
+                      type: "number",
+                      description: "The estimated list price while it runs."
+                    }
+                  },
+                  description: "The warehouse the plan read, with its state, size, auto-stop and price."
+                },
+                {
+                  type: "string"
+                }
+              ],
+              description: "The warehouse's state, size, auto-stop and price on a preview, or its id on a commit."
+            },
+            next: {
+              title: "Next step",
+              type: "string",
+              description: "What to do with the answer."
+            },
+            warnings: {
+              title: "Warnings",
+              type: "array",
+              items: {
+                type: "object"
+              },
+              description: "Warnings the commit carried, such as a spend-ledger note."
+            }
+          },
+          required: [
+            "state",
+            "trust"
+          ],
+          additionalProperties: true
+        }
+      },
+      {
+        id: "databricks.start",
+        effect: "spend",
+        preview: "plan_start",
+        commit: "start",
+        input: {
+          type: "object",
+          properties: {
+            warehouse: {
+              type: "string",
+              minLength: 1,
+              maxLength: 64,
+              pattern: "^[A-Za-z0-9-]+$",
+              title: "Warehouse ID",
+              description: "The warehouse id."
+            },
+            wait: {
+              type: "integer",
+              minimum: 0,
+              maximum: 600,
+              title: "Wait (seconds)",
+              description: "Seconds to wait for the warehouse to reach RUNNING."
+            }
+          },
+          required: [
+            "warehouse"
+          ],
+          additionalProperties: false
+        },
+        output: {
+          type: "object",
+          description: "The preview's plan detail, or the commit's outcome, with the action's state.",
+          properties: {
+            state: {
+              title: "State",
+              type: "string",
+              enum: [
+                "ok",
+                "planned"
+              ]
+            },
+            trust: {
+              title: "Trust",
+              type: "string",
+              const: "untrusted"
+            },
+            kind: {
+              title: "Kind",
+              type: "string"
+            },
+            wait: {
+              title: "Wait",
+              type: "integer",
+              description: "The seconds the commit waits for it to be running."
+            },
+            notes: {
+              title: "Notes",
+              type: "array",
+              items: {
+                type: "string"
+              },
+              description: "What the plan found, one note per line."
+            },
+            warehouse: {
+              title: "Warehouse",
+              anyOf: [
+                {
+                  title: "Warehouse",
+                  type: "object",
+                  properties: {
+                    id: {
+                      title: "Warehouse ID",
+                      type: "string"
+                    },
+                    name: {
+                      title: "Warehouse name",
+                      type: "string"
+                    },
+                    state: {
+                      title: "State",
+                      type: "string",
+                      description: "The warehouse's state when the plan read it."
+                    },
+                    size: {
+                      title: "Size",
+                      type: "string",
+                      description: "The warehouse's cluster size."
+                    },
+                    autoStopMinutes: {
+                      title: "Auto-stop",
+                      type: "integer",
+                      description: "The minutes it idles before it stops."
+                    },
+                    usdPerHour: {
+                      title: "USD per hour",
+                      type: "number",
+                      description: "The estimated list price while it runs."
+                    }
+                  },
+                  description: "The warehouse the plan read, with its state, size, auto-stop and price."
+                },
+                {
+                  type: "string"
+                }
+              ],
+              description: "The warehouse's state, size, auto-stop and price on a preview, or its id on a commit."
+            },
+            status: {
+              title: "Status",
+              type: "string",
+              description: "The warehouse's state after the commit."
+            },
+            usdPerHour: {
+              title: "USD per hour",
+              type: "number",
+              description: "The estimated list price while it runs."
+            },
+            next: {
+              title: "Next step",
+              type: "string",
+              description: "What to do with the answer."
+            },
+            warnings: {
+              title: "Warnings",
+              type: "array",
+              items: {
+                type: "object"
+              },
+              description: "Warnings the commit carried, such as a spend-ledger note."
+            }
+          },
+          required: [
+            "state",
+            "trust"
+          ],
+          additionalProperties: true
+        }
       }
     ],
     events: {
@@ -33033,6 +33694,7 @@ var PlanInput = strictObject2({
   schema: string4().max(255).optional(),
   reason: string4().max(2e3).optional()
 });
+var CommitInput = strictObject2({ planId: string4().min(1).max(128) });
 var Inputs = {
   status: strictObject2({ account: AccountInput }),
   accounts_list: strictObject2({}),
@@ -33081,6 +33743,22 @@ var Inputs = {
   plan_export: PlanInput,
   plan_run: PlanInput,
   plan_admin: PlanInput,
+  /** A control plan names one object this account already owns; its commit takes only the planId. */
+  plan_save: strictObject2({
+    account: AccountInput,
+    sql: SqlText,
+    params: array2(Param).optional(),
+    format: _enum2(["csv", "jsonl", "parquet", "arrow"]).optional(),
+    /** An empty path is refused: a save with no name would preview `pending.<format>` and write `<statementId>.<format>`. */
+    path: string4().min(1).max(4096).optional(),
+    overwrite: boolean4().optional(),
+    warehouse: WarehouseId.optional(),
+    catalog: string4().max(255).optional(),
+    schema: string4().max(255).optional()
+  }),
+  plan_cancel: strictObject2({ account: AccountInput, statementId: string4().min(1).max(128).optional(), runId: number4().int().optional() }),
+  plan_stop: strictObject2({ account: AccountInput, warehouse: WarehouseId }),
+  plan_start: strictObject2({ account: AccountInput, warehouse: WarehouseId, wait: Wait.optional() }),
   events_list: strictObject2({
     account: AccountInput,
     /** The contract makes `source` optional and accepts a date-only `since`; the handler defaults to queries. */
@@ -33096,26 +33774,16 @@ var Inputs = {
     sha: string4().regex(/^[0-9a-f]{64}$/).optional(),
     scope: record3(string4(), array2(string4())).optional()
   }),
-  save: strictObject2({
-    account: AccountInput,
-    sql: SqlText,
-    params: array2(Param).optional(),
-    format: _enum2(["csv", "jsonl", "parquet", "arrow"]).optional(),
-    path: string4().max(4096).optional(),
-    overwrite: boolean4().optional(),
-    warehouse: WarehouseId.optional(),
-    catalog: string4().max(255).optional(),
-    schema: string4().max(255).optional()
-  }),
-  write: strictObject2({ planId: string4().min(1).max(128) }),
-  delete: strictObject2({ planId: string4().min(1).max(128) }),
-  share: strictObject2({ planId: string4().min(1).max(128) }),
-  export: strictObject2({ planId: string4().min(1).max(128) }),
-  run: strictObject2({ planId: string4().min(1).max(128) }),
-  admin: strictObject2({ planId: string4().min(1).max(128) }),
-  cancel: strictObject2({ account: AccountInput, statementId: string4().max(128).optional(), runId: number4().int().optional() }),
-  stop: strictObject2({ account: AccountInput, warehouse: WarehouseId }),
-  start: strictObject2({ account: AccountInput, warehouse: WarehouseId, wait: Wait.optional() }),
+  save: CommitInput,
+  write: CommitInput,
+  delete: CommitInput,
+  share: CommitInput,
+  export: CommitInput,
+  run: CommitInput,
+  admin: CommitInput,
+  cancel: CommitInput,
+  stop: CommitInput,
+  start: CommitInput,
   probe: strictObject2({ account: AccountInput, source: string4().max(64).optional() }),
   saved_list: strictObject2({ account: AccountInput, source: string4().max(64).optional() })
 };
@@ -33123,7 +33791,8 @@ var PlanOutput = object2({
   ...Base,
   method: string4().optional(),
   output: unknown2().optional(),
-  changes: array2(string4()).optional(),
+  /** The contract's confirmation limits (§8): 20 lines, each 500 characters at most. */
+  changes: array2(string4().min(1).max(500)).max(20).optional(),
   cost: unknown2().optional(),
   trust: literal2("untrusted"),
   plan: unknown2().optional()
@@ -33215,6 +33884,10 @@ var Outputs = {
   plan_export: PlanOutput,
   plan_run: PlanOutput,
   plan_admin: PlanOutput,
+  plan_save: PlanOutput,
+  plan_cancel: PlanOutput,
+  plan_stop: PlanOutput,
+  plan_start: PlanOutput,
   /** The source contract's events page, as the RPC method answers it (review of #8: the widened output). */
   events_list: object2({
     ...Base,
@@ -33237,16 +33910,16 @@ var Outputs = {
     cost: object2({ units: array2(object2({ per: string4(), count: number4() })) }).optional(),
     trust: literal2("untrusted")
   }),
-  save: object2({ ...Base, ...Untrusted, path: string4().optional(), format: _enum2(["csv", "jsonl", "parquet", "arrow"]).optional(), rows: number4().optional(), bytes: number4().optional(), sha256: string4().optional(), statementId: string4().optional(), warehouse: WarehouseUse.optional(), charts: object2({ path: string4(), format: string4(), rows: number4(), fitsCharts: boolean4() }).optional() }),
+  save: object2({ ...Base, ...Untrusted, output: unknown2().optional(), path: string4().optional(), format: _enum2(["csv", "jsonl", "parquet", "arrow"]).optional(), rows: number4().optional(), bytes: number4().optional(), sha256: string4().optional(), statementId: string4().optional(), warehouse: WarehouseUse.optional(), charts: object2({ path: string4(), format: string4(), rows: number4(), fitsCharts: boolean4() }).optional() }),
   write: object2({ ...Base, ...Untrusted, output: unknown2().optional(), statementId: string4().optional(), rowsAffected: number4().optional(), durationMs: number4().optional(), warehouse: WarehouseUse.optional() }),
   delete: object2({ ...Base, ...Untrusted, output: unknown2().optional(), statementId: string4().optional(), rowsAffected: number4().optional(), durationMs: number4().optional(), warehouse: WarehouseUse.optional() }),
   share: object2({ ...Base, ...Untrusted, output: unknown2().optional(), statementId: string4().optional(), rowsAffected: number4().optional(), durationMs: number4().optional(), warehouse: WarehouseUse.optional() }),
   export: object2({ ...Base, ...Untrusted, output: unknown2().optional(), statementId: string4().optional(), rowsAffected: number4().optional(), durationMs: number4().optional(), warehouse: WarehouseUse.optional() }),
   run: object2({ ...Base, ...Untrusted, output: unknown2().optional(), statementId: string4().optional(), runId: number4().optional(), rowsAffected: number4().optional(), durationMs: number4().optional(), warehouse: WarehouseUse.optional() }),
   admin: object2({ ...Base, ...Untrusted, output: unknown2().optional(), statementId: string4().optional(), rowsAffected: number4().optional(), durationMs: number4().optional(), warehouse: WarehouseUse.optional() }),
-  cancel: object2({ ...Base, ...Untrusted, cancelled: string4().optional() }),
-  stop: object2({ ...Base, ...Untrusted, warehouse: WarehouseId.optional(), stopped: boolean4().optional() }),
-  start: object2({ ...Base, ...Untrusted, warehouse: WarehouseId.optional(), status: string4().optional(), usdPerHour: number4().optional() }),
+  cancel: object2({ ...Base, ...Untrusted, output: unknown2().optional(), cancelled: string4().optional() }),
+  stop: object2({ ...Base, ...Untrusted, output: unknown2().optional(), warehouse: WarehouseId.optional(), stopped: boolean4().optional() }),
+  start: object2({ ...Base, ...Untrusted, output: unknown2().optional(), warehouse: WarehouseId.optional(), status: string4().optional(), usdPerHour: number4().optional() }),
   probe: object2({ account: string4(), owner: object2({ id: string4(), label: string4() }), scopes: array2(string4()).optional(), trust: literal2("untrusted") }),
   saved_list: unknown2()
 };
@@ -34779,6 +35452,38 @@ var METHODS = [
     description: "Plan a admin change: dry-run it, check its targets and answer the preview. Sends no statement."
   },
   {
+    name: "plan_save",
+    class: "read",
+    accounts: "optional",
+    plans: true,
+    operations: unique([...PLAN_OPERATIONS, "sql.statements.query", "sql.statements.get"]),
+    description: "Plan a save: run the read path, check the path and answer the preview. Sends no statement and writes no file."
+  },
+  {
+    name: "plan_cancel",
+    class: "read",
+    accounts: "optional",
+    plans: true,
+    operations: ["scim.me.get", "sql.history.queries.list", "jobs.runs.get"],
+    description: "Plan a cancel: check whose statement or run it is and whether it is still running. Cancels nothing."
+  },
+  {
+    name: "plan_stop",
+    class: "read",
+    accounts: "optional",
+    plans: true,
+    operations: ["sql.warehouses.get", "scim.me.get", "sql.history.queries.list"],
+    description: "Plan a stop: read the warehouse and the statements on it, and answer the preview. Stops nothing."
+  },
+  {
+    name: "plan_start",
+    class: "read",
+    accounts: "optional",
+    plans: true,
+    operations: ["sql.warehouses.get"],
+    description: "Plan a start: check the start policy and answer the preview with the least it costs. Starts nothing."
+  },
+  {
     name: "events_list",
     class: "read",
     accounts: "optional",
@@ -34796,14 +35501,15 @@ var METHODS = [
     name: "save",
     class: "export",
     accounts: "optional",
+    commits: "plan_save",
     operations: unique([...READ_PATH, "sql.statements.query", "sql.statements.get"]),
-    description: "Run a read through the read path and stream the full result to a file under the results directory."
+    description: "Commit a save plan: run the read and write the full result to a file under the results directory: { planId } only."
   },
   {
     name: "write",
     class: "write",
     accounts: "optional",
-    commits: "write",
+    commits: "plan_write",
     operations: unique([...CHANGE_PATH, "sql.statements.change"]),
     description: "Commit a write plan: { planId } only."
   },
@@ -34811,7 +35517,7 @@ var METHODS = [
     name: "delete",
     class: "delete",
     accounts: "optional",
-    commits: "delete",
+    commits: "plan_delete",
     operations: unique([...CHANGE_PATH, "sql.statements.change"]),
     description: "Commit a delete plan: { planId } only."
   },
@@ -34819,7 +35525,7 @@ var METHODS = [
     name: "share",
     class: "share",
     accounts: "optional",
-    commits: "share",
+    commits: "plan_share",
     operations: unique([...CHANGE_PATH, "sql.statements.change"]),
     description: "Commit a share plan (grants, owners, masks, filters, tags): { planId } only."
   },
@@ -34827,7 +35533,7 @@ var METHODS = [
     name: "export",
     class: "export",
     accounts: "optional",
-    commits: "export",
+    commits: "plan_export",
     operations: unique([...CHANGE_PATH, "sql.statements.change"]),
     description: "Commit an export plan, where data leaves the governed boundary: { planId } only."
   },
@@ -34835,7 +35541,7 @@ var METHODS = [
     name: "run",
     class: "delete",
     accounts: "optional",
-    commits: "run",
+    commits: "plan_run",
     operations: unique([...CHANGE_PATH, "sql.statements.change", "jobs.jobs.get", "jobs.jobs.runNow", "jobs.runs.submit"]),
     description: "Commit a run plan: a SQL script, EXECUTE IMMEDIATE or CALL, a job run, or a one-time notebook run: { planId } only."
   },
@@ -34843,7 +35549,7 @@ var METHODS = [
     name: "admin",
     class: "admin",
     accounts: "optional",
-    commits: "admin",
+    commits: "plan_admin",
     operations: unique([...CHANGE_PATH, "sql.statements.change", "sql.warehouses.edit"]),
     description: "Commit an admin plan (connections, credentials, locations, warehouse edits): { planId } only."
   },
@@ -34851,23 +35557,26 @@ var METHODS = [
     name: "cancel",
     class: "write",
     accounts: "optional",
+    commits: "plan_cancel",
     operations: ["sql.statements.get", "sql.statements.cancel", "jobs.runs.cancel", "scim.me.get", "sql.history.queries.list", "jobs.runs.get"],
-    description: "Cancel a statement or job run that this account started."
+    description: "Commit a cancel plan, cancelling a statement or job run that this account started: { planId } only."
   },
   {
     name: "stop",
     class: "write",
     accounts: "optional",
+    commits: "plan_stop",
     operations: ["sql.warehouses.get", "scim.me.get", "sql.history.queries.list", "sql.warehouses.stop"],
-    description: "Stop a SQL warehouse; refused while another user's statement runs on it."
+    description: "Commit a stop plan, stopping a SQL warehouse; refused while another user's statement runs on it: { planId } only."
   },
   {
     name: "start",
     class: "write",
     accounts: "optional",
     effect: "ask",
+    commits: "plan_start",
     operations: ["sql.warehouses.get", "sql.warehouses.start"],
-    description: "Start a stopped SQL warehouse. It always asks, and bills until it auto-stops."
+    description: "Commit a start plan, starting a stopped SQL warehouse. It always asks, and bills until it auto-stops: { planId } only."
   },
   {
     name: "probe",
@@ -34892,7 +35601,11 @@ var COMMIT_TOOL = {
   share: "share",
   export: "export",
   run: "run",
-  admin: "admin"
+  admin: "admin",
+  save: "save",
+  cancel: "cancel",
+  stop: "stop",
+  start: "start"
 };
 var OPERATIONS = [
   "sql.statements.query",
@@ -35143,7 +35856,7 @@ async function stopping(source3, options, stopped) {
     () => false
   );
   if (confirmed) return stopped;
-  return new DatabricksError("CANCELLED", "The call was stopped, but Databricks did not confirm the cancel, so the statement may still be running.", "Check databricks_history; databricks_cancel can end it.");
+  return new DatabricksError("CANCELLED", "The call was stopped, but Databricks did not confirm the cancel, so the statement may still be running.", "Check databricks_history, then plan a cancel with databricks_plan_cancel and commit it with databricks_cancel.");
 }
 
 // src/provider/http.ts
@@ -35485,7 +36198,7 @@ var Statements = class _Statements {
       if (error3 instanceof DatabricksError && error3.code === "CANCELLED") {
         if (error3 instanceof Cancelled && !error3.sent) throw error3;
         const confirmed = await this.cancelRecovered(request, checkpoint);
-        throw confirmed ? error3 : new DatabricksError("CANCELLED", "The call was stopped, but Databricks did not confirm the cancel, so the statement may still be running.", "Check databricks_history; databricks_cancel can end it.");
+        throw confirmed ? error3 : new DatabricksError("CANCELLED", "The call was stopped, but Databricks did not confirm the cancel, so the statement may still be running.", "Check databricks_history, then plan a cancel with databricks_plan_cancel and commit it with databricks_cancel.");
       }
       if (!(error3 instanceof HttpError)) throw error3;
       const ambiguous = error3.noAnswer || error3.overCap === true || error3.status !== void 0 && error3.status >= 500;
@@ -190089,7 +190802,7 @@ async function resolveRead(input, signal) {
 var INLINE_TOOLS = /* @__PURE__ */ new Set(["query", "profile", "table", "saved_read", "status"]);
 function inlineRefusal(input) {
   if (!INLINE_TOOLS.has(input.tool)) return void 0;
-  const save2 = "Run it with databricks_save({ sql }) to write the rows to a file instead.";
+  const save2 = "Plan it with databricks_plan_save({ sql }) and commit the planId with databricks_save to write the rows to a file instead.";
   if (input.options.inlinePii === "save-only") {
     return { code: "INLINE_WITHHELD", detail: "inlinePii is save-only on this account, so no rows are returned inline.", next: save2 };
   }
@@ -190098,7 +190811,7 @@ function inlineRefusal(input) {
     return {
       code: "DEPENDENCIES_UNKNOWN",
       detail: `inline.piiTags is set, and this version cannot read Unity Catalog tag assignments, so it cannot tell whether a source carries one (${inline.piiTags.map((tag) => quoted(tag, 40)).join(", ")}).`,
-      next: "Remove inline.piiTags for this account, or run the query with databricks_save."
+      next: "Remove inline.piiTags for this account, or plan the query with databricks_plan_save and commit it with databricks_save."
     };
   }
   for (const table3 of input.tables) {
@@ -190230,7 +190943,7 @@ function stoppedRefusal(warehouse, options, state) {
   return {
     code: "WAREHOUSE_STOPPED",
     detail: `${describe4(warehouse, options)} ${stopped}, and this call does not start one.${least === void 0 ? "" : ` Starting it would cost at least about $${least.toFixed(2)}, billing until it auto-stops.`}`,
-    next: "Use a warehouse that is already running (databricks_warehouses lists them), or call databricks_start for this one."
+    next: "Use a warehouse that is already running (databricks_warehouses lists them), or plan a start with databricks_plan_start and commit it with databricks_start."
   };
 }
 function stateClass(state) {
@@ -190272,7 +190985,7 @@ async function ensureWarehouse(deps, input) {
   const state = stateClass(warehouse.state);
   if (input.request.runningOnly) {
     if (state !== "ready") {
-      throw new DatabricksError("UNAVAILABLE", `${describe4(warehouse, deps.options)} is ${warehouse.state.toLowerCase()}, and this source never starts one.`, "Call databricks_start for it, or pick a warehouse that is already running.");
+      throw new DatabricksError("UNAVAILABLE", `${describe4(warehouse, deps.options)} is ${warehouse.state.toLowerCase()}, and this source never starts one.`, "Plan a start with databricks_plan_start and commit it with databricks_start, or pick a warehouse that is already running.");
     }
     checkRunSize(deps, warehouse);
     return { warehouse, warnings: [] };
@@ -190950,7 +191663,7 @@ var query = async (input, call, deps) => {
     warehouse: warehouseUse(prepared, deps),
     durationMs,
     ...warnings.length ? { warnings } : {},
-    ...more ? { next: "Run it with databricks_save({ sql }) to write the full result to a file, or add a filter or a LIMIT." } : {}
+    ...more ? { next: "Plan it with databricks_plan_save({ sql }) and commit the planId it answers with databricks_save to write the full result to a file, or add a filter or a LIMIT." } : {}
   };
 };
 var query_default = query;
@@ -191138,6 +191851,55 @@ var warehouses_default = warehouses;
 // src/handlers/reads/index.ts
 var READ_HANDLERS = { catalog: catalog_default, table: table_default, warehouses: warehouses_default, explain: explain_default, query: query_default, statement: statement_default, history: history_default, profile: profile_default };
 
+// src/handlers/changes/control.ts
+var MAX_CHANGE_CHARS = 500;
+var MAX_CHANGES = 20;
+var clampChange = (line2) => line2.length <= MAX_CHANGE_CHARS ? line2 : `${line2.slice(0, MAX_CHANGE_CHARS - 3)}...`;
+function capChanges(lines) {
+  if (lines.length <= MAX_CHANGES) return lines.map(clampChange);
+  const kept = lines.slice(0, MAX_CHANGES - 1).map(clampChange);
+  const omitted = lines.length - kept.length;
+  kept.push(clampChange(`${lines[MAX_CHANGES - 1] ?? ""} (${omitted} more note${omitted === 1 ? "" : "s"} omitted)`));
+  return kept;
+}
+function controlPlan(input) {
+  return {
+    method: input.method,
+    output: { state: "planned", trust: "untrusted", ...input.preview },
+    changes: capChanges(input.changes),
+    ...input.cost === void 0 ? {} : { cost: input.cost },
+    trust: "untrusted",
+    plan: { kind: input.kind, account: input.account, payload: input.payload, fingerprint: input.fingerprint }
+  };
+}
+function storedControl(call, kind) {
+  const answer = call.plan;
+  const plan = answer?.plan;
+  if (plan === void 0 || typeof plan !== "object" || plan.kind !== kind) {
+    throw new DatabricksError("CATEGORY_MISMATCH", `This is not a ${kind} plan.`, `Plan it with databricks_plan_${kind}, then commit the planId it answers.`);
+  }
+  if (plan.account !== call.account) {
+    throw new DatabricksError(
+      "PLAN_CALLER_MISMATCH",
+      `The ${kind} plan belongs to the account "${plan.account}", and this call runs as "${call.account}".`,
+      "Plan it again for the account you commit with; one plan never crosses accounts."
+    );
+  }
+  return plan;
+}
+var planChanged = (detail2, next) => new DatabricksError("PLAN_CHANGED", detail2, next);
+function withOutcome(outcome) {
+  return { ...outcome, output: outcome };
+}
+function unchanged(plan, field, now) {
+  const before = plan.fingerprint[field];
+  if (before === now) return;
+  throw planChanged(
+    `The ${plan.kind} plan was made when ${field} was ${String(before)}, and it is ${String(now)} now.`,
+    `Plan the ${plan.kind} again and show the new preview before committing it.`
+  );
+}
+
 // src/handlers/changes/context.ts
 var START_POLL_MS2 = 1e3;
 var sleep3 = (ms) => new Promise((resolve4) => setTimeout(resolve4, ms));
@@ -191164,7 +191926,7 @@ async function planWarehouse(deps, input) {
   const warehouse = await deps.databricks.getWarehouse(input.account, input.warehouseId, input.signal);
   const state = stateClass(warehouse.state);
   if (state === "ready" || state === "starting") return { warehouse, intent: "running", warnings: [] };
-  throw new DatabricksError("WAREHOUSE_STOPPED", `The warehouse ${describe4(warehouse, deps.options)} is stopped, and a plan writes nothing.`, `Start it with databricks_start({ warehouse: ${JSON.stringify(warehouse.id)} }), then plan the change.`);
+  throw new DatabricksError("WAREHOUSE_STOPPED", `The warehouse ${describe4(warehouse, deps.options)} is stopped, and a plan writes nothing.`, `Plan a start with databricks_plan_start({ warehouse: ${JSON.stringify(warehouse.id)} }) and commit it with databricks_start, then plan the change.`);
 }
 function warehouseNote(warehouse, intent, deps) {
   void intent;
@@ -191186,24 +191948,24 @@ async function waitForRunning2(deps, account, warehouse, wait, signal) {
   }
   return current.state === "RUNNING" ? current : void 0;
 }
-var planChanged = (detail2, next = "Plan the change again, and show the new preview before committing it.") => new DatabricksError("PLAN_CHANGED", detail2, next);
+var planChanged2 = (detail2, next = "Plan the change again, and show the new preview before committing it.") => new DatabricksError("PLAN_CHANGED", detail2, next);
 async function ensureChangeWarehouse(deps, input) {
   const warehouse = await deps.databricks.getWarehouse(input.account, input.warehouseId, input.signal);
   if (input.planned) {
     const now = { size: warehouse.clusterSize, minClusters: warehouse.minNumClusters, maxClusters: warehouse.maxNumClusters, autoStopMinutes: warehouse.autoStopMins };
     const changed = Object.keys(now).filter((key) => now[key] !== input.planned[key]);
     if (changed.length) {
-      throw planChanged(`The warehouse ${describe4(warehouse, deps.options)} changed since the plan was made: ${changed.map((key) => `${key} was ${String(input.planned[key])} and is ${String(now[key])}`).join("; ")}.`);
+      throw planChanged2(`The warehouse ${describe4(warehouse, deps.options)} changed since the plan was made: ${changed.map((key) => `${key} was ${String(input.planned[key])} and is ${String(now[key])}`).join("; ")}.`);
     }
   }
   const state = stateClass(warehouse.state);
   if (state === "ready") return { warehouse, warnings: [] };
   if (state === "starting") {
     const running = await waitForRunning2(deps, input.account, warehouse, input.wait, input.signal);
-    if (!running) throw planChanged(`The warehouse ${describe4(warehouse, deps.options)} is still starting and did not reach RUNNING within ${input.wait} seconds.`);
+    if (!running) throw planChanged2(`The warehouse ${describe4(warehouse, deps.options)} is still starting and did not reach RUNNING within ${input.wait} seconds.`);
     return { warehouse: running, warnings: [] };
   }
-  throw planChanged(`The warehouse ${describe4(warehouse, deps.options)} is ${warehouse.state.toLowerCase()} now, and this plan needs it running.`, `Start it with databricks_start({ warehouse: ${JSON.stringify(warehouse.id)} }), then commit the plan again.`);
+  throw planChanged2(`The warehouse ${describe4(warehouse, deps.options)} is ${warehouse.state.toLowerCase()} now, and this plan needs it running.`, `Plan a start with databricks_plan_start({ warehouse: ${JSON.stringify(warehouse.id)} }) and commit it with databricks_start, then commit the plan again.`);
 }
 function commitParameters(params) {
   if (!params?.length) return void 0;
@@ -191267,34 +192029,56 @@ var statementNext = (statementId) => statementRef(statementId);
 
 // src/handlers/changes/cancel.ts
 var notYours = (what) => new DatabricksError("STOP_NOT_PERMITTED", `${what} is not this identity's, or its owner cannot be named from what Databricks returned.`, "Only a statement or run this identity started can be cancelled here; ask the warehouse owner or the run's owner to stop it.");
-var cancel = async (input, call, deps) => {
-  const account = accountOf(input, deps);
+var statementTerminal = (status) => status === "FINISHED" || status === "FAILED" || status === "CANCELED";
+var runTerminal = (state) => state === "TERMINATED" || state === "SKIPPED" || state === "INTERNAL_ERROR";
+async function checkCancel(deps, account, input, signal) {
   if (input.statementId === void 0 === (input.runId === void 0)) {
-    throw new DatabricksError("INPUT_INVALID", "databricks_cancel takes exactly one of statementId and runId.", "Pass the statementId of a statement, or the runId of a job run.");
+    throw new DatabricksError("INPUT_INVALID", "A cancel plan takes exactly one of statementId and runId.", "Pass the statementId of a statement, or the runId of a job run.");
   }
-  const me = await deps.databricks.me(account, call.signal);
+  const me = await deps.databricks.me(account, signal);
   const mine = Number(me.id);
   if (input.statementId !== void 0) {
     const statementId = input.statementId;
     let owner;
+    let status = "UNKNOWN";
     try {
-      const page = await deps.databricks.history(account, { statementIds: [statementId], maxResults: 1 }, call.signal);
+      const page = await deps.databricks.history(account, { statementIds: [statementId], maxResults: 1 }, signal);
       const record6 = page.items.find((item2) => item2.queryId === statementId) ?? page.items[0];
       owner = record6?.executedAsUserId ?? record6?.userId;
+      status = record6?.status ?? "UNKNOWN";
     } catch (error3) {
       if (error3 instanceof DatabricksError && (error3.code === "PERMISSION_DENIED" || error3.code === "AUTH_SCOPE_MISSING" || error3.code === "UNAVAILABLE" || error3.code === "RATE_LIMITED")) throw notYours(`The statement ${statementId.slice(0, 120)}`);
       throw error3;
     }
     if (!Number.isSafeInteger(mine) || owner === void 0 || owner !== mine) throw notYours(`The statement ${statementId.slice(0, 120)}`);
-    await deps.databricks.cancelStatement(account, statementId, call.signal);
-    return { state: "ok", trust: "untrusted", cancelled: `statement ${statementId.slice(0, 120)}`, next: "Check it with databricks_statement; a cancelled statement's results may still be readable." };
+    return { kind: "statement", id: statementId, state: status, terminal: statementTerminal(status), owner: mine };
   }
   requireFeature(deps, account, "jobs", "Cancelling a job run");
   const runId = input.runId;
-  const run = await deps.databricks.getRun(account, runId, call.signal);
+  const run = await deps.databricks.getRun(account, runId, signal);
   if (run.creatorUserName === void 0 || run.creatorUserName !== me.userName) throw notYours(`The run ${runId}`);
-  await deps.databricks.cancelRun(account, runId, call.signal);
-  return { state: "ok", trust: "untrusted", cancelled: `run ${runId}`, next: `Databricks cancels a run asynchronously: databricks_jobs({ runId: ${runId} }) shows when it stops.` };
+  const state = run.state.lifeCycleState.toUpperCase();
+  return { kind: "run", id: String(runId), state, terminal: runTerminal(state), owner: run.creatorUserName };
+}
+var cancel = async (input, call, deps) => {
+  const plan = storedControl(call, "cancel");
+  const account = accountOf({ account: plan.account }, deps);
+  const target = await checkCancel(
+    deps,
+    account,
+    plan.payload.kind === "statement" ? { statementId: plan.payload.id } : { runId: Number(plan.payload.id) },
+    call.signal
+  );
+  unchanged(plan, "kind", target.kind);
+  unchanged(plan, "id", target.id);
+  unchanged(plan, "owner", String(target.owner));
+  if (target.terminal) throw planChanged(`The ${target.kind} ${target.id.slice(0, 120)} is ${target.state.toLowerCase()} now, so there is nothing to cancel.`, "Plan the cancel again; a finished statement or run is not cancelled.");
+  if (target.kind === "statement") {
+    await deps.databricks.cancelStatement(account, target.id, call.signal);
+    return withOutcome({ state: "ok", trust: "untrusted", cancelled: `statement ${target.id.slice(0, 120)}`, next: "Check it with databricks_statement; a cancelled statement's results may still be readable." });
+  }
+  await deps.databricks.cancelRun(account, Number(target.id), call.signal);
+  return withOutcome({ state: "ok", trust: "untrusted", cancelled: `run ${target.id}`, next: `Databricks cancels a run asynchronously: databricks_jobs({ runId: ${target.id} }) shows when it stops.` });
 };
 var cancel_default = cancel;
 
@@ -191847,7 +192631,7 @@ function stored(input) {
   return {
     method: COMMIT_TOOL[input.category],
     output: { state: "planned", trust: "untrusted", ...input.preview },
-    changes: [...input.preview.notes],
+    changes: capChanges(input.preview.notes),
     cost: input.preview.warehouse,
     trust: "untrusted",
     plan
@@ -192006,27 +192790,27 @@ var planRun = planFor("run");
 var planAdmin = planFor("admin");
 
 // src/handlers/changes/commit.ts
-var planChanged2 = (detail2) => new DatabricksError("PLAN_CHANGED", detail2, "Plan the change again with the class's plan method and show the new preview before committing it.");
+var planChanged3 = (detail2) => new DatabricksError("PLAN_CHANGED", detail2, "Plan the change again with the class's plan method and show the new preview before committing it.");
 async function commitSql(tool, plan, call, deps) {
   if (plan.payload.kind !== "sql") throw new DatabricksError("PLAN_CHANGED", "The plan's payload is not the SQL this tool runs.");
   const payload = plan.payload;
   const policy = decodePolicy(plan.fingerprint.policy);
   const defaults = { ...payload.catalog ? { catalog: payload.catalog } : {}, ...payload.schema ? { schema: payload.schema } : {} };
   const classified = classifyPlan(payload.sql);
-  if (!classified.ok) throw planChanged2("The planned text no longer classifies the way it did when it was planned.");
+  if (!classified.ok) throw planChanged3("The planned text no longer classifies the way it did when it was planned.");
   const checked = await resolveTargets(deps, { account: plan.account, targets: changeTargets(payload.sql), defaults, signal: call.signal });
   const category = categoryFor(classified, checked);
-  if (category !== plan.category) throw planChanged2(`The targets now make this a ${category} change, and the plan was previewed as ${plan.category}.`);
+  if (category !== plan.category) throw planChanged3(`The targets now make this a ${category} change, and the plan was previewed as ${plan.category}.`);
   if (JSON.stringify([...checked.names]) !== JSON.stringify([...plan.fingerprint.targets])) {
-    throw planChanged2(`The targets changed since the plan was made: it named ${plan.fingerprint.targets.join(", ") || "none"}, and the text resolves to ${checked.names.join(", ") || "none"} now.`);
+    throw planChanged3(`The targets changed since the plan was made: it named ${plan.fingerprint.targets.join(", ") || "none"}, and the text resolves to ${checked.names.join(", ") || "none"} now.`);
   }
   if (policy?.targets) {
     const before = JSON.stringify(policy.targets.map((target) => ({ name: target.name, kind: target.kind, type: target.type ?? null, children: target.children ?? null })));
     const now = JSON.stringify(checked.targets.map((target) => ({ name: target.name, kind: target.kind, type: target.type ?? null, children: target.children ?? null })));
-    if (before !== now) throw planChanged2("A target's kind, type or contents changed since the plan was made.");
+    if (before !== now) throw planChanged3("A target's kind, type or contents changed since the plan was made.");
   }
   const warehouseId = payload.warehouse;
-  if (plan.fingerprint.warehouse && plan.fingerprint.warehouse !== warehouseId) throw planChanged2("The plan's warehouse is not the one it recorded.");
+  if (plan.fingerprint.warehouse && plan.fingerprint.warehouse !== warehouseId) throw planChanged3("The plan's warehouse is not the one it recorded.");
   const intended = policy?.warehouse;
   const ensured = await ensureChangeWarehouse(deps, {
     account: plan.account,
@@ -192083,10 +192867,10 @@ async function commitJob(plan, call, deps) {
   const payload = plan.payload;
   requireFeature(deps, plan.account, "jobs", "Committing a job run");
   const policy = decodePolicy(plan.fingerprint.policy);
-  if (policy?.job?.jobId !== payload.jobId) throw planChanged2("The plan's job is not the one it recorded.");
+  if (policy?.job?.jobId !== payload.jobId) throw planChanged3("The plan's job is not the one it recorded.");
   if (policy.job.settings !== void 0) {
     const job = await deps.databricks.getJob(plan.account, payload.jobId, call.signal);
-    if (jobSettingsKey(job) !== policy.job.settings) throw planChanged2("The job's settings changed since the plan was made: its name, timeout or tasks are not the ones the preview listed.");
+    if (jobSettingsKey(job) !== policy.job.settings) throw planChanged3("The job's settings changed since the plan was made: its name, timeout or tasks are not the ones the preview listed.");
   }
   const answer = await submitOnce(
     () => deps.databricks.runNow(plan.account, { jobId: payload.jobId, ...payload.params ? { params: payload.params } : {}, idempotencyToken: plan.id }, call.signal),
@@ -192099,7 +192883,7 @@ async function commitNotebook(plan, call, deps) {
   if (plan.payload.kind !== "notebook") throw new DatabricksError("PLAN_CHANGED", "The plan's payload is not a notebook run.");
   const payload = plan.payload;
   requireFeature(deps, plan.account, "jobs", "Committing a notebook run");
-  if (decodePolicy(plan.fingerprint.policy)?.notebook?.path !== payload.path) throw planChanged2("The plan's notebook is not the one it recorded.");
+  if (decodePolicy(plan.fingerprint.policy)?.notebook?.path !== payload.path) throw planChanged3("The plan's notebook is not the one it recorded.");
   const answer = await submitOnce(
     () => deps.databricks.submitRun(plan.account, { notebookPath: payload.path, ...payload.params ? { params: payload.params } : {}, idempotencyToken: plan.id, timeoutSeconds: payload.timeoutSeconds }, call.signal),
     call.signal
@@ -192116,7 +192900,7 @@ async function commitWarehouse(plan, call, deps) {
     const planned = policy.warehouse;
     const now = { size: current.clusterSize, minClusters: current.minNumClusters, maxClusters: current.maxNumClusters, autoStopMinutes: current.autoStopMins };
     const changed = Object.keys(now).filter((key) => String(now[key]) !== String(planned[key]));
-    if (changed.length) throw planChanged2(`The warehouse changed since the plan was made: ${changed.map((key) => `${key} was ${String(planned[key])} and is ${String(now[key])}`).join("; ")}.`);
+    if (changed.length) throw planChanged3(`The warehouse changed since the plan was made: ${changed.map((key) => `${key} was ${String(planned[key])} and is ${String(now[key])}`).join("; ")}.`);
   }
   const raw = payload.edit;
   const edit = {
@@ -192125,7 +192909,7 @@ async function commitWarehouse(plan, call, deps) {
     ...typeof raw.minClusters === "number" ? { minNumClusters: raw.minClusters } : {},
     ...typeof raw.maxClusters === "number" ? { maxNumClusters: raw.maxClusters } : {}
   };
-  if (Object.keys(edit).length === 0) throw planChanged2("The plan's edit names no field this version can change.");
+  if (Object.keys(edit).length === 0) throw planChanged3("The plan's edit names no field this version can change.");
   await deps.databricks.editWarehouse(plan.account, payload.id, edit, call.signal);
   return { state: "ok", trust: "untrusted", next: "The warehouse is edited: databricks_warehouses({}) shows its new size, auto-stop and estimated price." };
 }
@@ -192156,6 +192940,313 @@ function commitTool(tool) {
 function withOutput(outcome) {
   return { ...outcome, output: outcome };
 }
+
+// src/handlers/changes/control-plans.ts
+import { createHash as createHash7 } from "node:crypto";
+
+// src/handlers/save/paths.ts
+import { constants, existsSync as existsSync2, lstatSync, openSync as openSync3, realpathSync } from "node:fs";
+import { basename, dirname as dirname3, isAbsolute, join as join3, relative, resolve as resolve3, sep } from "node:path";
+var EXTENSION = { csv: "csv", jsonl: "jsonl", parquet: "parquet", arrow: "arrow" };
+var inside = (path, root) => {
+  const rel = relative(resolve3(root), resolve3(path));
+  return rel === "" || !rel.startsWith("..") && !rel.startsWith(`..${sep}`) && !isAbsolute(rel);
+};
+var refused = () => new DatabricksError("SAVE_PATH_REFUSED", "The save path is outside the results directory.", "Save under the results directory.");
+function realPathOf(path) {
+  const absolute = resolve3(path);
+  const rest = [];
+  let at = absolute;
+  for (; ; ) {
+    let exists = false;
+    try {
+      lstatSync(at);
+      exists = true;
+    } catch {
+      exists = false;
+    }
+    if (exists) {
+      let real;
+      try {
+        real = realpathSync.native(at);
+      } catch {
+        throw refused();
+      }
+      return rest.length === 0 ? real : join3(real, ...rest.reverse());
+    }
+    const parent = dirname3(at);
+    if (parent === at) return absolute;
+    rest.push(basename(at));
+    at = parent;
+  }
+}
+function openTemporary(path) {
+  return openSync3(path, constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | constants.O_NOFOLLOW, 420);
+}
+function folderIsReal(target) {
+  try {
+    return realpathSync.native(dirname3(target)) === dirname3(target);
+  } catch {
+    return false;
+  }
+}
+function resolveTarget(input, deps) {
+  const cwd = process.cwd();
+  const results = resolve3(cwd, deps.options.resultsDir);
+  const lexical = input.path ? resolve3(cwd, input.path) : resolve3(results, `${input.statementId}.${EXTENSION[input.format]}`);
+  const target = realPathOf(lexical);
+  if (!inside(target, realPathOf(results))) {
+    throw new DatabricksError("SAVE_PATH_REFUSED", "The save path is outside the results directory.", `Save under ${deps.options.resultsDir}.`);
+  }
+  if (input.path && existsSync2(target) && input.overwrite !== true) {
+    throw new DatabricksError("SAVE_EXISTS", "A file already exists at the save path.", "Pass overwrite: true, or choose another path.");
+  }
+  return target;
+}
+
+// src/handlers/changes/stop.ts
+var STOP_HISTORY_LOOKBACK_MS = 60 * 60 * 1e3;
+var stopNotPermitted = (detail2, next) => new DatabricksError("STOP_NOT_PERMITTED", detail2, next);
+async function checkStop(deps, account, warehouseId, signal) {
+  const warehouse = await deps.databricks.getWarehouse(account, warehouseId, signal);
+  if (warehouse.state === "STOPPED") return { warehouse, alreadyStopped: true, foreign: 0 };
+  const me = await deps.databricks.me(account, signal);
+  const mine = Number(me.id);
+  let page;
+  try {
+    page = await deps.databricks.history(account, { warehouseIds: [warehouseId], startMs: deps.clock.now() - STOP_HISTORY_LOOKBACK_MS, maxResults: 1e3 }, signal);
+  } catch (error3) {
+    const code = error3 instanceof DatabricksError ? error3.code : void 0;
+    if (code === "PERMISSION_DENIED" || code === "AUTH_SCOPE_MISSING" || code === "UNAVAILABLE" || code === "RATE_LIMITED") {
+      throw stopNotPermitted("This call could not read Query History for the warehouse, so it cannot tell whose statements are running on it.", "Ask someone with Can monitor on the warehouse to stop it, or ask the warehouse's owner.");
+    }
+    throw error3;
+  }
+  if (page.nextPageToken) {
+    throw stopNotPermitted("The warehouse has more statements this call could read, so it cannot tell whether another user's statement is running.", "Try again when it is quieter, or stop it in Databricks.");
+  }
+  const foreign = page.items.filter((query2) => {
+    if (query2.status !== "RUNNING" && query2.status !== "QUEUED") return false;
+    const owner = query2.executedAsUserId ?? query2.userId;
+    return !Number.isSafeInteger(mine) || owner === void 0 || owner !== mine;
+  });
+  if (foreign.length > 0) {
+    throw stopNotPermitted(
+      `${foreign.length} statement${foreign.length === 1 ? "" : "s"} on the warehouse ${foreign.length === 1 ? "is" : "are"} still running, and ${foreign.length === 1 ? "it is" : "they are"} not this identity's.`,
+      "This tool never ends other people's queries; ask them to stop, or ask the warehouse's owner."
+    );
+  }
+  return { warehouse, alreadyStopped: false, foreign: 0 };
+}
+var stop = async (_input, call, deps) => {
+  const plan = storedControl(call, "stop");
+  const account = accountOf({ account: plan.account }, deps);
+  const check2 = await checkStop(deps, account, plan.payload.warehouse, call.signal);
+  unchanged(plan, "id", check2.warehouse.id);
+  unchanged(plan, "state", check2.warehouse.state);
+  unchanged(plan, "size", check2.warehouse.clusterSize);
+  unchanged(plan, "autoStopMinutes", check2.warehouse.autoStopMins);
+  unchanged(plan, "minClusters", check2.warehouse.minNumClusters);
+  unchanged(plan, "maxClusters", check2.warehouse.maxNumClusters);
+  if (check2.alreadyStopped) {
+    return withOutcome({ state: "ok", trust: "untrusted", warehouse: check2.warehouse.id, stopped: false, next: "It is already stopped: nothing was sent. An idle warehouse that is STOPPED bills nothing." });
+  }
+  try {
+    await deps.databricks.stopWarehouse(account, check2.warehouse.id, call.signal);
+  } catch (error3) {
+    if (error3 instanceof DatabricksError && error3.code === "PERMISSION_DENIED") {
+      throw stopNotPermitted("Stopping a warehouse needs Can manage on it, and this identity does not have it.", "Ask the warehouse's owner to stop it; stopping ends its billing until something starts it again.");
+    }
+    throw error3;
+  }
+  return withOutcome({
+    state: "ok",
+    trust: "untrusted",
+    warehouse: check2.warehouse.id,
+    stopped: true,
+    next: "A later query on it starts it again automatically, so stopping it only ends the idle billing for now."
+  });
+};
+var stop_default = stop;
+
+// src/handlers/changes/control-plans.ts
+var sha256 = (text8) => createHash7("sha256").update(text8).digest("hex");
+var planSave = async (input, call, deps) => {
+  const account = accountOf(input, deps);
+  const format = input.format ?? "csv";
+  const prepared = await deps.reads.prepare(
+    {
+      account,
+      sql: input.sql,
+      ...input.params?.length ? { params: toStatementParameters(input.params) } : {},
+      ...input.warehouse ? { warehouse: input.warehouse } : {},
+      ...input.catalog ? { catalog: input.catalog } : {},
+      ...input.schema ? { schema: input.schema } : {},
+      tool: "plan_save",
+      sessionID: call.sessionID,
+      messageID: call.messageID,
+      callID: call.id
+    },
+    call.signal
+  );
+  const explicit = input.path === void 0 ? void 0 : resolveTarget({ path: input.path, format, statementId: "pending", ...input.overwrite === void 0 ? {} : { overwrite: input.overwrite } }, deps);
+  const where = explicit ?? `the results directory, as <statementId>.${format}`;
+  const maxRows = deps.options.maxSaveRows;
+  const maxBytes = bytesOf(deps.options.maxSaveBytes);
+  const notes = [
+    input.overwrite === true ? "An existing file at the path is overwritten." : "A file already at the path refuses the save unless overwrite is true.",
+    `At most ${maxRows} rows and ${maxBytes} bytes are written; a larger result removes the partial file.`,
+    prepared.warehouse.state === "STARTING" ? `The warehouse ${describe4(prepared.warehouse, deps.options)} is starting; the read waits for it to be running.` : `Runs on ${describe4(prepared.warehouse, deps.options)}; the warehouse is already running.`,
+    ...prepared.warnings.map((warning) => warning.message)
+  ];
+  const payload = {
+    sql: input.sql,
+    ...input.params ? { params: input.params } : {},
+    format,
+    ...input.path === void 0 ? {} : { path: input.path },
+    ...input.overwrite === void 0 ? {} : { overwrite: input.overwrite },
+    warehouse: prepared.warehouseId,
+    ...input.catalog ? { catalog: input.catalog } : {},
+    ...input.schema ? { schema: input.schema } : {}
+  };
+  return controlPlan({
+    kind: "save",
+    method: "save",
+    account,
+    payload,
+    preview: {
+      kind: "save",
+      format,
+      ...explicit === void 0 ? {} : { path: explicit },
+      rows: maxRows,
+      bytes: maxBytes,
+      tables: prepared.tables,
+      warehouse: { id: prepared.warehouse.id, name: prepared.warehouse.name, usdPerHour: usdPerHour(prepared.warehouse, deps.options) },
+      notes
+    },
+    changes: [`Writes the result as ${format} under ${where}.`],
+    cost: { id: prepared.warehouse.id, name: prepared.warehouse.name, usdPerHour: usdPerHour(prepared.warehouse, deps.options) },
+    fingerprint: {
+      warehouse: prepared.warehouse.id,
+      size: prepared.warehouse.clusterSize,
+      autoStopMinutes: prepared.warehouse.autoStopMins,
+      format,
+      path: explicit ?? "",
+      sql: sha256(input.sql)
+    }
+  });
+};
+var planCancel = async (input, call, deps) => {
+  const account = accountOf(input, deps);
+  const target = await checkCancel(
+    deps,
+    account,
+    { ...input.statementId === void 0 ? {} : { statementId: input.statementId }, ...input.runId === void 0 ? {} : { runId: input.runId } },
+    call.signal
+  );
+  const what = target.kind === "statement" ? `the statement ${target.id.slice(0, 120)}` : `the run ${target.id}`;
+  if (target.terminal) {
+    throw new DatabricksError(
+      "INPUT_INVALID",
+      `${what} is ${target.state.toLowerCase()}, so there is nothing to cancel.`,
+      target.kind === "statement" ? "Read it with databricks_statement; a finished statement keeps its result for 12 hours." : "Read it with databricks_jobs({ runId }); a finished run is not cancelled."
+    );
+  }
+  return controlPlan({
+    kind: "cancel",
+    method: "cancel",
+    account,
+    payload: { kind: target.kind, id: target.id },
+    preview: {
+      kind: "cancel",
+      target: { kind: target.kind, id: target.id, state: target.state, owner: String(target.owner) },
+      notes: [
+        target.kind === "statement" ? "Cancelling stops the statement; a result it already produced may stay readable for 12 hours." : "Databricks cancels a run asynchronously, so it may still be running when the commit answers.",
+        "Only work this identity started can be cancelled here; another identity's statement or run refuses the plan."
+      ]
+    },
+    changes: [`Cancels ${what}, which is ${target.state.toLowerCase()}.`],
+    fingerprint: { kind: target.kind, id: String(target.id), owner: String(target.owner), state: target.state }
+  });
+};
+var planStop = async (input, call, deps) => {
+  const account = accountOf(input, deps);
+  const check2 = await checkStop(deps, account, input.warehouse, call.signal);
+  const warehouse = check2.warehouse;
+  if (check2.alreadyStopped === false && (warehouse.state === "STOPPING" || warehouse.state === "DELETING" || warehouse.state === "DELETED")) {
+    throw new DatabricksError(
+      "INPUT_INVALID",
+      `The warehouse ${warehouse.id} is ${String(warehouse.state).toLowerCase()}, so there is nothing to stop.`,
+      "Read it with databricks_warehouses; a warehouse already stopping, deleting or deleted needs no stop."
+    );
+  }
+  const notes = [
+    check2.alreadyStopped ? "It is already stopped, so committing sends nothing and ends no billing." : `Stopping ends its idle billing; a later query on it starts it again automatically, so this is not a permanent shutdown.`,
+    `${check2.foreign} statement${check2.foreign === 1 ? "" : "s"} from other identities ${check2.foreign === 1 ? "is" : "are"} running on it; this plugin never ends another identity's work.`
+  ];
+  return controlPlan({
+    kind: "stop",
+    method: "stop",
+    account,
+    payload: { warehouse: warehouse.id },
+    preview: {
+      kind: "stop",
+      warehouse: { id: warehouse.id, name: warehouse.name, state: warehouse.state, size: warehouse.clusterSize, autoStopMinutes: warehouse.autoStopMins, usdPerHour: usdPerHour(warehouse, deps.options) },
+      stopped: check2.alreadyStopped,
+      notes
+    },
+    changes: [check2.alreadyStopped ? `Sends nothing: ${warehouse.name} is already stopped.` : `Stops the warehouse ${warehouse.name}, ending its idle billing.`],
+    fingerprint: { id: warehouse.id, state: warehouse.state, size: warehouse.clusterSize, autoStopMinutes: warehouse.autoStopMins, minClusters: warehouse.minNumClusters, maxClusters: warehouse.maxNumClusters }
+  });
+};
+var planStart = async (input, call, deps) => {
+  const account = accountOf(input, deps);
+  const warehouse = await deps.databricks.getWarehouse(account, input.warehouse, call.signal);
+  const state = stateClass(warehouse.state);
+  const wait = input.wait ?? deps.options.wait;
+  const least = minStartUsd(warehouse, deps.options);
+  if (state === "hopeless") {
+    const refusal2 = startRefusal(warehouse, deps.options, { allowed: false, reasons: [`it is ${warehouse.state.toLowerCase()}`] });
+    throw new DatabricksError(refusal2.code, refusal2.detail, refusal2.next);
+  }
+  if (state === "startable") {
+    const verdict = startVerdict(warehouse, deps.options);
+    if (!verdict.allowed) {
+      const refusal2 = startRefusal(warehouse, deps.options, verdict);
+      throw new DatabricksError(refusal2.code, refusal2.detail, refusal2.next);
+    }
+  }
+  const notes = [
+    state === "ready" ? "It is already running, so committing sends nothing; the warehouse bills while it runs until it auto-stops." : state === "starting" ? `It is starting; committing waits up to ${wait} seconds for it to be running.` : `A start bills from the moment it is accepted until it auto-stops: at least ${least === void 0 ? "an unbounded amount" : `about $${least.toFixed(2)}`} at its size, auto-stop and clusters.`,
+    `The start is charged to the spend ledger before Databricks is asked, so a refuse budget stops it here.`,
+    "maxStartSize, maxStartAutoStopMinutes and the serverless requirement are the options that decide whether a start is allowed."
+  ];
+  const payload = { warehouse: warehouse.id, wait };
+  const fingerprint = {
+    id: warehouse.id,
+    state: warehouse.state,
+    size: warehouse.clusterSize,
+    autoStopMinutes: warehouse.autoStopMins,
+    minClusters: warehouse.minNumClusters,
+    maxClusters: warehouse.maxNumClusters,
+    wait
+  };
+  return controlPlan({
+    kind: "start",
+    method: "start",
+    account,
+    payload,
+    preview: {
+      kind: "start",
+      warehouse: { id: warehouse.id, name: warehouse.name, state: warehouse.state, size: warehouse.clusterSize, autoStopMinutes: warehouse.autoStopMins, usdPerHour: usdPerHour(warehouse, deps.options) },
+      wait,
+      notes
+    },
+    changes: [state === "ready" ? `Sends nothing: ${warehouse.name} is already running.` : `Starts the warehouse ${warehouse.name}, which bills until it auto-stops.`],
+    cost: { id: warehouse.id, name: warehouse.name, usdPerHour: usdPerHour(warehouse, deps.options), ...least === void 0 ? {} : { leastUsd: least } },
+    fingerprint
+  });
+};
 
 // src/handlers/changes/jobs.ts
 var OUTPUT_LIMIT = 8 * 1024;
@@ -192212,174 +193303,8 @@ var jobs = async (input, call, deps) => {
 };
 var jobs_default = jobs;
 
-// src/handlers/start.ts
-var sleep4 = (ms) => new Promise((resolve4) => setTimeout(resolve4, ms));
-async function waitForRunning3(deps, account, warehouseId, seconds, signal) {
-  const until = deps.clock.now() + Math.max(0, seconds) * 1e3;
-  let current = await deps.databricks.getWarehouse(account, warehouseId, signal);
-  while (current.state !== "RUNNING" && deps.clock.now() < until) {
-    if (signal.aborted) throw new DatabricksError("CANCELLED");
-    await sleep4(1e3);
-    current = await deps.databricks.getWarehouse(account, warehouseId, signal);
-    if (current.state !== "STARTING" && current.state !== "RUNNING") return current;
-  }
-  return current;
-}
-var start = async (input, call, deps) => {
-  const account = input.account ?? Object.keys(deps.options.accounts ?? {})[0] ?? "default";
-  const warehouse = await deps.databricks.getWarehouse(account, input.warehouse, call.signal);
-  const state = stateClass(warehouse.state);
-  if (state === "ready") return { state: "ok", trust: "untrusted", warehouse: warehouse.id, status: warehouse.state, usdPerHour: usdPerHour(warehouse, deps.options) };
-  if (state === "starting") {
-    const running2 = await waitForRunning3(deps, account, warehouse.id, input.wait ?? deps.options.wait, call.signal);
-    if (running2.state !== "RUNNING") throw new DatabricksError("UNAVAILABLE", `The warehouse is starting and did not reach RUNNING within ${input.wait ?? deps.options.wait} seconds.`, "Try again in a few seconds.");
-    return { state: "ok", trust: "untrusted", warehouse: running2.id, status: running2.state, usdPerHour: usdPerHour(running2, deps.options) };
-  }
-  if (state === "hopeless") {
-    const refusal2 = startRefusal(warehouse, deps.options, { allowed: false, reasons: [`it is ${warehouse.state.toLowerCase()}`] });
-    throw new DatabricksError(refusal2.code, refusal2.detail, refusal2.next);
-  }
-  const verdict = startVerdict(warehouse, deps.options);
-  if (!verdict.allowed) {
-    const refusal2 = startRefusal(warehouse, deps.options, verdict);
-    throw new DatabricksError(refusal2.code, refusal2.detail, refusal2.next);
-  }
-  const size = sizeOf(warehouse);
-  if (!size) throw new DatabricksError("START_REFUSED", `${describe4(warehouse, deps.options)} has a size this version's DBU table does not know.`, "Use another warehouse.");
-  const charged = await chargeStart(deps.ledger, deps.options, {
-    account,
-    sessionId: call.sessionID,
-    warehouseId: warehouse.id,
-    dbuHours: startDbuHours({ size, autoStopMinutes: warehouse.autoStopMins, clusters: Math.max(1, warehouse.numClusters ?? warehouse.minNumClusters ?? 1) })
-  });
-  await deps.databricks.startWarehouse(account, warehouse.id, call.signal);
-  const running = await waitForRunning3(deps, account, warehouse.id, input.wait ?? deps.options.wait, call.signal);
-  if (running.state !== "RUNNING") {
-    throw new DatabricksError(
-      "UNAVAILABLE",
-      `${describe4(warehouse, deps.options)} was started and did not reach RUNNING within ${input.wait ?? deps.options.wait} seconds.`,
-      "Check it with databricks_warehouses; the start already bills until it auto-stops."
-    );
-  }
-  return { state: "ok", trust: "untrusted", warehouse: running.id, status: running.state, usdPerHour: usdPerHour(running, deps.options), ...charged.warning ? { warnings: [charged.warning] } : {} };
-};
-var start_default = start;
-
-// src/handlers/changes/stop.ts
-var STOP_HISTORY_LOOKBACK_MS = 60 * 60 * 1e3;
-var stopNotPermitted = (detail2, next) => new DatabricksError("STOP_NOT_PERMITTED", detail2, next);
-var stop = async (input, call, deps) => {
-  const account = accountOf(input, deps);
-  const warehouse = await deps.databricks.getWarehouse(account, input.warehouse, call.signal);
-  if (warehouse.state === "STOPPED") return { state: "ok", trust: "untrusted", warehouse: input.warehouse, stopped: false, next: "It is already stopped: nothing was sent. An idle warehouse that is STOPPED bills nothing." };
-  const me = await deps.databricks.me(account, call.signal);
-  const mine = Number(me.id);
-  let page;
-  try {
-    page = await deps.databricks.history(account, { warehouseIds: [input.warehouse], startMs: deps.clock.now() - STOP_HISTORY_LOOKBACK_MS, maxResults: 1e3 }, call.signal);
-  } catch (error3) {
-    const code = error3 instanceof DatabricksError ? error3.code : void 0;
-    if (code === "PERMISSION_DENIED" || code === "AUTH_SCOPE_MISSING" || code === "UNAVAILABLE" || code === "RATE_LIMITED") {
-      throw stopNotPermitted("This call could not read Query History for the warehouse, so it cannot tell whose statements are running on it.", "Ask someone with Can monitor on the warehouse to stop it, or ask the warehouse's owner.");
-    }
-    throw error3;
-  }
-  if (page.nextPageToken) {
-    throw stopNotPermitted("The warehouse has more statements this call could read, so it cannot tell whether another user's statement is running.", "Try again when it is quieter, or stop it in Databricks.");
-  }
-  const foreign = page.items.filter((query2) => {
-    if (query2.status !== "RUNNING" && query2.status !== "QUEUED") return false;
-    const owner = query2.executedAsUserId ?? query2.userId;
-    return !Number.isSafeInteger(mine) || owner === void 0 || owner !== mine;
-  });
-  if (foreign.length > 0) {
-    throw stopNotPermitted(
-      `${foreign.length} statement${foreign.length === 1 ? "" : "s"} on the warehouse ${foreign.length === 1 ? "is" : "are"} still running, and ${foreign.length === 1 ? "it is" : "they are"} not this identity's.`,
-      "This tool never ends other people's queries; ask them to stop, or ask the warehouse's owner."
-    );
-  }
-  try {
-    await deps.databricks.stopWarehouse(account, input.warehouse, call.signal);
-  } catch (error3) {
-    if (error3 instanceof DatabricksError && error3.code === "PERMISSION_DENIED") {
-      throw stopNotPermitted("Stopping a warehouse needs Can manage on it, and this identity does not have it.", "Ask the warehouse's owner to stop it; stopping ends its billing until something starts it again.");
-    }
-    throw error3;
-  }
-  return {
-    state: "ok",
-    trust: "untrusted",
-    warehouse: input.warehouse,
-    stopped: true,
-    next: "A later query on it starts it again automatically, so stopping it only ends the idle billing for now."
-  };
-};
-var stop_default = stop;
-
-// src/handlers/changes/workspace.ts
-var SOURCE_LIMIT = 32 * 1024;
-var iso2 = (ms) => ms === void 0 ? void 0 : new Date(ms).toISOString();
-var workspace = async (input, call, deps) => {
-  const account = accountOf(input, deps);
-  const isVolume = /^\/Volumes(\/|$)/u.test(input.path);
-  if (isVolume) {
-    requireFeature(deps, account, "files", "Listing a volume path");
-    const entries2 = await deps.databricks.listDirectory(account, input.path, call.signal);
-    return {
-      state: "ok",
-      trust: "untrusted",
-      items: entries2.map((entry) => ({
-        path: entry.path,
-        kind: entry.isDirectory ? "DIRECTORY" : "FILE",
-        ...entry.size === void 0 ? {} : { size: entry.size },
-        ...iso2(entry.modifiedAt) ? { modifiedAt: iso2(entry.modifiedAt) } : {}
-      })),
-      ...input.export ? { next: "A volume path holds files, not notebooks: there is nothing to export." } : {}
-    };
-  }
-  requireFeature(deps, account, "workspace", "Listing a workspace path");
-  const entries = await deps.databricks.listWorkspace(account, input.path, call.signal);
-  const items = entries.map((entry) => ({
-    path: entry.path,
-    kind: entry.objectType,
-    ...entry.size === void 0 ? {} : { size: entry.size },
-    ...iso2(entry.modifiedAt) ? { modifiedAt: iso2(entry.modifiedAt) } : {}
-  }));
-  if (!input.export) return { state: "ok", trust: "untrusted", items };
-  const notebook = entries.find((entry) => entry.path === input.path && entry.objectType === "NOTEBOOK");
-  if (!notebook) {
-    const shown = input.path.length > 120 ? `${input.path.slice(0, 120)}\u2026` : input.path;
-    throw new DatabricksError("INPUT_INVALID", `export: true needs a notebook's path, and ${shown} is not a notebook this call listed${entries.length === 0 ? " (the path listed nothing)" : ""}.`, "List the folder first, then pass the notebook's own path with export: true.");
-  }
-  const exported = await deps.databricks.exportNotebook(account, input.path, call.signal);
-  const source3 = cutBytes(exported.source, SOURCE_LIMIT);
-  return { state: "ok", trust: "untrusted", items, source: source3.text, ...source3.cut ? { cut: true } : {} };
-};
-var workspace_default = workspace;
-
-// src/handlers/changes/index.ts
-var CHANGE_HANDLERS = {
-  jobs: jobs_default,
-  workspace: workspace_default,
-  plan_write: planWrite,
-  plan_delete: planDelete,
-  plan_share: planShare,
-  plan_export: planExport,
-  plan_run: planRun,
-  plan_admin: planAdmin,
-  write: commitTool("write"),
-  delete: commitTool("delete"),
-  share: commitTool("share"),
-  export: commitTool("export"),
-  run: commitTool("run"),
-  admin: commitTool("admin"),
-  cancel: cancel_default,
-  stop: stop_default,
-  start: start_default
-};
-
 // src/handlers/save/index.ts
-import { createHash as createHash7 } from "node:crypto";
+import { createHash as createHash8 } from "node:crypto";
 import { closeSync as closeSync3, existsSync as existsSync3, mkdirSync as mkdirSync3, renameSync as renameSync2, rmSync as rmSync2, statSync as statSync3, writeSync as writeSync3 } from "node:fs";
 import { dirname as dirname4 } from "node:path";
 
@@ -193255,75 +194180,28 @@ var ParquetWriter = class {
   }
 };
 
-// src/handlers/save/paths.ts
-import { constants, existsSync as existsSync2, lstatSync, openSync as openSync3, realpathSync } from "node:fs";
-import { basename, dirname as dirname3, isAbsolute, join as join3, relative, resolve as resolve3, sep } from "node:path";
-var EXTENSION = { csv: "csv", jsonl: "jsonl", parquet: "parquet", arrow: "arrow" };
-var inside = (path, root) => {
-  const rel = relative(resolve3(root), resolve3(path));
-  return rel === "" || !rel.startsWith("..") && !rel.startsWith(`..${sep}`) && !isAbsolute(rel);
-};
-var refused = () => new DatabricksError("SAVE_PATH_REFUSED", "The save path is outside the results directory.", "Save under the results directory.");
-function realPathOf(path) {
-  const absolute = resolve3(path);
-  const rest = [];
-  let at = absolute;
-  for (; ; ) {
-    let exists = false;
-    try {
-      lstatSync(at);
-      exists = true;
-    } catch {
-      exists = false;
-    }
-    if (exists) {
-      let real;
-      try {
-        real = realpathSync.native(at);
-      } catch {
-        throw refused();
-      }
-      return rest.length === 0 ? real : join3(real, ...rest.reverse());
-    }
-    const parent = dirname3(at);
-    if (parent === at) return absolute;
-    rest.push(basename(at));
-    at = parent;
-  }
-}
-function openTemporary(path) {
-  return openSync3(path, constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | constants.O_NOFOLLOW, 420);
-}
-function folderIsReal(target) {
-  try {
-    return realpathSync.native(dirname3(target)) === dirname3(target);
-  } catch {
-    return false;
-  }
-}
-function resolveTarget(input, deps) {
-  const cwd = process.cwd();
-  const results = resolve3(cwd, deps.options.resultsDir);
-  const lexical = input.path ? resolve3(cwd, input.path) : resolve3(results, `${input.statementId}.${EXTENSION[input.format]}`);
-  const target = realPathOf(lexical);
-  if (!inside(target, realPathOf(results))) {
-    throw new DatabricksError("SAVE_PATH_REFUSED", "The save path is outside the results directory.", `Save under ${deps.options.resultsDir}.`);
-  }
-  if (input.path && existsSync2(target) && input.overwrite !== true) {
-    throw new DatabricksError("SAVE_EXISTS", "A file already exists at the save path.", "Pass overwrite: true, or choose another path.");
-  }
-  return target;
-}
-
 // src/handlers/save/index.ts
 var INLINE_LIMIT = 25 * 1024 * 1024;
 var LinkUnavailable = class extends Error {
 };
-var save = async (input, call, deps) => {
-  const account = accountOf(input, deps);
-  const format = input.format ?? "csv";
+var sha2562 = (text8) => createHash8("sha256").update(text8).digest("hex");
+var save = async (_raw, call, deps) => {
+  const plan = storedControl(call, "save");
+  const input = plan.payload;
+  const account = plan.account;
+  const format = input.format;
   const limits = { maxRows: deps.options.maxSaveRows, maxBytes: bytesOf(deps.options.maxSaveBytes) };
   const parameters = input.params?.length ? input.params.map((param) => ({ name: param.name, value: param.value === null ? null : String(param.value), ...param.type ? { type: param.type } : {} })) : void 0;
+  if (sha2562(input.sql) !== plan.fingerprint.sql) {
+    throw planChanged("The save plan's SQL text is not the SQL it was planned with.", "Plan the save again with databricks_plan_save and show the new preview before committing it.");
+  }
+  if (format !== plan.fingerprint.format) {
+    throw planChanged(`The save plan was made for ${String(plan.fingerprint.format)}, and it would write ${format} now.`, "Plan the save again with databricks_plan_save and show the new preview before committing it.");
+  }
+  const explicit = input.path ? resolveTarget({ ...input.path ? { path: input.path } : {}, format, statementId: "pending", ...input.overwrite === void 0 ? {} : { overwrite: input.overwrite } }, deps) : void 0;
+  if ((explicit ?? "") !== plan.fingerprint.path) {
+    throw planChanged("The save plan's file path is not the path it was planned for.", "Plan the save again with databricks_plan_save and show the new preview before committing it.");
+  }
   const prepared = await deps.reads.prepare(
     {
       account,
@@ -193339,7 +194217,9 @@ var save = async (input, call, deps) => {
     },
     call.signal
   );
-  const explicit = input.path ? resolveTarget({ ...input.path ? { path: input.path } : {}, format, statementId: "pending", ...input.overwrite === void 0 ? {} : { overwrite: input.overwrite } }, deps) : void 0;
+  unchanged(plan, "warehouse", prepared.warehouse.id);
+  unchanged(plan, "size", prepared.warehouse.clusterSize);
+  unchanged(plan, "autoStopMinutes", prepared.warehouse.autoStopMins);
   const warnings = [...prepared.warnings];
   const run = async (inline, target) => {
     const attempt2 = await submitAndWait(deps, {
@@ -193365,10 +194245,15 @@ var save = async (input, call, deps) => {
   } catch (error3) {
     if (!(error3 instanceof LinkUnavailable)) throw error3;
     warnings.push({ code: "SAVE_INLINE_FALLBACK", message: WARNINGS.SAVE_INLINE_FALLBACK });
-    written = await run(true, explicit);
+    try {
+      written = await run(true, explicit);
+    } catch (again) {
+      if (!(again instanceof LinkUnavailable)) throw again;
+      throw new DatabricksError("UNAVAILABLE", "Databricks returned no rows and no links for the result, so there was nothing to write.", "Check the statement with databricks_statement; a result with no rows and no columns writes no file.");
+    }
   }
   const fit = fitsCharts(format, written.rows, written.bytes);
-  return {
+  return withOutcome({
     state: "ok",
     trust: "untrusted",
     path: written.target,
@@ -193384,7 +194269,7 @@ var save = async (input, call, deps) => {
     ...fit ? {} : {
       next: `charts_quick does not read ${format} files${format === "arrow" ? "" : " at this size"}; save it as csv, jsonl or parquet under 100,000 rows and 32 MB to chart it.`
     }
-  };
+  });
 };
 async function submitAndWait(deps, input) {
   const request = {
@@ -193459,7 +194344,7 @@ async function write4(target, format, attempt2, context) {
   if (!folderIsReal(target)) throw new DatabricksError("SAVE_PATH_REFUSED", "The save folder changed into a link after it was checked.", "Save again, under a folder that is not a link.");
   const temp = `${target}.${deps.clock.uuid()}.tmp`;
   let fd = openTemporary(temp);
-  const hash2 = createHash7("sha256");
+  const hash2 = createHash8("sha256");
   let rows = 0;
   const sink = (bytes) => {
     writeSync3(fd, bytes);
@@ -193558,9 +194443,9 @@ async function write4(target, format, attempt2, context) {
     fd = -1;
     const bytes = statSync3(temp).size;
     if (bytes > limits.maxBytes) throw new DatabricksError("SAVE_LIMIT", `The result is over maxSaveBytes (${limits.maxBytes}); the partial file was removed.`, "Filter or aggregate the query, or raise maxSaveBytes.");
-    const sha2562 = hash2.digest("hex");
+    const sha2564 = hash2.digest("hex");
     renameSync2(temp, target);
-    return { rows, bytes, sha256: sha2562 };
+    return { rows, bytes, sha256: sha2564 };
   } catch (error3) {
     if (fd >= 0) closeSync3(fd);
     if (existsSync3(temp)) rmSync2(temp, { force: true });
@@ -193624,6 +194509,134 @@ function inlineArrowType(typeName) {
   }
 }
 var save_default = save;
+
+// src/handlers/start.ts
+var sleep4 = (ms) => new Promise((resolve4) => setTimeout(resolve4, ms));
+async function waitForRunning3(deps, account, warehouseId, seconds, signal) {
+  const until = deps.clock.now() + Math.max(0, seconds) * 1e3;
+  let current = await deps.databricks.getWarehouse(account, warehouseId, signal);
+  while (current.state !== "RUNNING" && deps.clock.now() < until) {
+    if (signal.aborted) throw new DatabricksError("CANCELLED");
+    await sleep4(1e3);
+    current = await deps.databricks.getWarehouse(account, warehouseId, signal);
+    if (current.state !== "STARTING" && current.state !== "RUNNING") return current;
+  }
+  return current;
+}
+var start = async (_input, call, deps) => {
+  const plan = storedControl(call, "start");
+  const account = plan.account;
+  const wait = plan.payload.wait;
+  const warehouse = await deps.databricks.getWarehouse(account, plan.payload.warehouse, call.signal);
+  unchanged(plan, "id", warehouse.id);
+  unchanged(plan, "state", warehouse.state);
+  unchanged(plan, "size", warehouse.clusterSize);
+  unchanged(plan, "autoStopMinutes", warehouse.autoStopMins);
+  unchanged(plan, "minClusters", warehouse.minNumClusters);
+  unchanged(plan, "maxClusters", warehouse.maxNumClusters);
+  const state = stateClass(warehouse.state);
+  if (state === "ready") return withOutcome({ state: "ok", trust: "untrusted", warehouse: warehouse.id, status: warehouse.state, usdPerHour: usdPerHour(warehouse, deps.options) });
+  if (state === "starting") {
+    const running2 = await waitForRunning3(deps, account, warehouse.id, wait, call.signal);
+    if (running2.state !== "RUNNING") throw new DatabricksError("UNAVAILABLE", `The warehouse is starting and did not reach RUNNING within ${wait} seconds.`, "Try again in a few seconds.");
+    return withOutcome({ state: "ok", trust: "untrusted", warehouse: running2.id, status: running2.state, usdPerHour: usdPerHour(running2, deps.options) });
+  }
+  if (state === "hopeless") {
+    const refusal2 = startRefusal(warehouse, deps.options, { allowed: false, reasons: [`it is ${warehouse.state.toLowerCase()}`] });
+    throw new DatabricksError(refusal2.code, refusal2.detail, refusal2.next);
+  }
+  const verdict = startVerdict(warehouse, deps.options);
+  if (!verdict.allowed) {
+    const refusal2 = startRefusal(warehouse, deps.options, verdict);
+    throw planChanged(refusal2.detail, `Plan the start again; ${refusal2.next}`);
+  }
+  const size = sizeOf(warehouse);
+  if (!size) throw new DatabricksError("START_REFUSED", `${describe4(warehouse, deps.options)} has a size this version's DBU table does not know.`, "Use another warehouse.");
+  const charged = await chargeStart(deps.ledger, deps.options, {
+    account,
+    sessionId: call.sessionID,
+    warehouseId: warehouse.id,
+    dbuHours: startDbuHours({ size, autoStopMinutes: warehouse.autoStopMins, clusters: Math.max(1, warehouse.numClusters ?? warehouse.minNumClusters ?? 1) })
+  });
+  await deps.databricks.startWarehouse(account, warehouse.id, call.signal);
+  const running = await waitForRunning3(deps, account, warehouse.id, wait, call.signal);
+  if (running.state !== "RUNNING") {
+    throw new DatabricksError(
+      "UNAVAILABLE",
+      `${describe4(warehouse, deps.options)} was started and did not reach RUNNING within ${wait} seconds.`,
+      "Check it with databricks_warehouses; the start already bills until it auto-stops."
+    );
+  }
+  return withOutcome({ state: "ok", trust: "untrusted", warehouse: running.id, status: running.state, usdPerHour: usdPerHour(running, deps.options), ...charged.warning ? { warnings: [charged.warning] } : {} });
+};
+var start_default = start;
+
+// src/handlers/changes/workspace.ts
+var SOURCE_LIMIT = 32 * 1024;
+var iso2 = (ms) => ms === void 0 ? void 0 : new Date(ms).toISOString();
+var workspace = async (input, call, deps) => {
+  const account = accountOf(input, deps);
+  const isVolume = /^\/Volumes(\/|$)/u.test(input.path);
+  if (isVolume) {
+    requireFeature(deps, account, "files", "Listing a volume path");
+    const entries2 = await deps.databricks.listDirectory(account, input.path, call.signal);
+    return {
+      state: "ok",
+      trust: "untrusted",
+      items: entries2.map((entry) => ({
+        path: entry.path,
+        kind: entry.isDirectory ? "DIRECTORY" : "FILE",
+        ...entry.size === void 0 ? {} : { size: entry.size },
+        ...iso2(entry.modifiedAt) ? { modifiedAt: iso2(entry.modifiedAt) } : {}
+      })),
+      ...input.export ? { next: "A volume path holds files, not notebooks: there is nothing to export." } : {}
+    };
+  }
+  requireFeature(deps, account, "workspace", "Listing a workspace path");
+  const entries = await deps.databricks.listWorkspace(account, input.path, call.signal);
+  const items = entries.map((entry) => ({
+    path: entry.path,
+    kind: entry.objectType,
+    ...entry.size === void 0 ? {} : { size: entry.size },
+    ...iso2(entry.modifiedAt) ? { modifiedAt: iso2(entry.modifiedAt) } : {}
+  }));
+  if (!input.export) return { state: "ok", trust: "untrusted", items };
+  const notebook = entries.find((entry) => entry.path === input.path && entry.objectType === "NOTEBOOK");
+  if (!notebook) {
+    const shown = input.path.length > 120 ? `${input.path.slice(0, 120)}\u2026` : input.path;
+    throw new DatabricksError("INPUT_INVALID", `export: true needs a notebook's path, and ${shown} is not a notebook this call listed${entries.length === 0 ? " (the path listed nothing)" : ""}.`, "List the folder first, then pass the notebook's own path with export: true.");
+  }
+  const exported = await deps.databricks.exportNotebook(account, input.path, call.signal);
+  const source3 = cutBytes(exported.source, SOURCE_LIMIT);
+  return { state: "ok", trust: "untrusted", items, source: source3.text, ...source3.cut ? { cut: true } : {} };
+};
+var workspace_default = workspace;
+
+// src/handlers/changes/index.ts
+var CHANGE_HANDLERS = {
+  jobs: jobs_default,
+  workspace: workspace_default,
+  plan_write: planWrite,
+  plan_delete: planDelete,
+  plan_share: planShare,
+  plan_export: planExport,
+  plan_run: planRun,
+  plan_admin: planAdmin,
+  plan_save: planSave,
+  plan_cancel: planCancel,
+  plan_stop: planStop,
+  plan_start: planStart,
+  save: save_default,
+  write: commitTool("write"),
+  delete: commitTool("delete"),
+  share: commitTool("share"),
+  export: commitTool("export"),
+  run: commitTool("run"),
+  admin: commitTool("admin"),
+  cancel: cancel_default,
+  stop: stop_default,
+  start: start_default
+};
 
 // src/handlers/sources/errors.ts
 function sourceError(code, what, next, extra = {}) {
@@ -194495,11 +195508,11 @@ var runs = {
 var ADAPTERS = { queries, runs };
 
 // src/handlers/sources/saved.ts
-import { createHash as createHash8 } from "node:crypto";
+import { createHash as createHash9 } from "node:crypto";
 var MAX_COLUMNS = 8;
 var MAX_ROWS = 100;
 var CELL = 200;
-var sha256 = (text8) => createHash8("sha256").update(text8).digest("hex");
+var sha2563 = (text8) => createHash9("sha256").update(text8).digest("hex");
 function cell(value) {
   if (value === null || value === void 0) return null;
   if (typeof value === "boolean" || typeof value === "number") return value;
@@ -194524,7 +195537,7 @@ async function savedRead(deps, input, call) {
   } catch (error3) {
     throw sourceErrorOf(error3);
   }
-  if (wantedSha !== void 0 && sha256(query2.queryText) !== wantedSha) {
+  if (wantedSha !== void 0 && sha2563(query2.queryText) !== wantedSha) {
     throw sourceError("INPUT_INVALID", "The saved query changed since you chose it.", "Choose the query again in the source's binding, and read it with its new sha256.");
   }
   if (query2.warehouseId === void 0 || query2.warehouseId.length === 0) {
@@ -194662,7 +195675,7 @@ async function savedList(deps, input, call) {
       throw sourceErrorOf(error3);
     }
     for (const query2 of page.items) {
-      options.push({ id: `${query2.id}#${sha256(query2.queryText)}`, label: query2.name.slice(0, 200) });
+      options.push({ id: `${query2.id}#${sha2563(query2.queryText)}`, label: query2.name.slice(0, 200) });
       if (options.length >= 64) break;
     }
     pageToken = page.nextPageToken;
@@ -194897,7 +195910,7 @@ function jsonSchema(schema, io) {
   delete generated["$schema"];
   return generated;
 }
-var PLAN_METHODS = /* @__PURE__ */ new Set(["plan_write", "plan_delete", "plan_share", "plan_export", "plan_run", "plan_admin"]);
+var PLAN_METHODS = /* @__PURE__ */ new Set(["plan_write", "plan_delete", "plan_share", "plan_export", "plan_run", "plan_admin", "plan_save", "plan_cancel", "plan_stop", "plan_start"]);
 function inputSchema(name2) {
   if (name2 === "events_list") return EVENTS_LIST_INPUT_SCHEMA;
   const entry = methodOf(name2);
@@ -194912,13 +195925,9 @@ function outputSchema(name2) {
   if (PLAN_METHODS.has(name2)) return { type: "object", additionalProperties: true };
   return jsonSchema(Outputs[name2], "output");
 }
-function capabilityFor(name2, plan) {
-  if (name2 === "run") {
-    const stored2 = plan;
-    const kind = stored2?.plan?.payload?.kind;
-    return kind === "job" || kind === "notebook" ? "databricks.runs" : "databricks.queries";
-  }
-  return "databricks.queries";
+function capabilityFor(_name, plan) {
+  const kind = plan?.plan?.payload?.kind ?? plan?.plan?.kind;
+  return kind === "job" || kind === "notebook" || kind === "run" ? "databricks.runs" : "databricks.queries";
 }
 var WRITES = /* @__PURE__ */ new Set(["write", "delete", "share", "export", "run", "admin", "cancel", "start", "stop"]);
 function wrap2(name2, handler2, deps) {
@@ -194928,7 +195937,7 @@ function wrap2(name2, handler2, deps) {
     input: inputSchema(name2),
     output: outputSchema(name2),
     async run(raw, call) {
-      const withAccount = entry.commits === void 0 && entry.accounts === "optional" ? { ...raw, account: call.account } : raw;
+      const withAccount = entry.commits !== void 0 ? raw : entry.accounts === "optional" ? { ...raw, account: call.account } : raw;
       const parsed = Inputs[name2].safeParse(withAccount);
       if (!parsed.success) {
         throw new RegisterError(refusal("INPUT_INVALID", `The input does not fit ${name2}: ${parsed.error.issues.map((issue3) => `${issue3.path.join(".") || "input"}: ${issue3.message}`).join("; ")}`, "Pass only the input the method describes."));
@@ -194960,7 +195969,6 @@ function createHandlers(parts) {
   const base = {
     ...READ_HANDLERS,
     ...CHANGE_HANDLERS,
-    save: save_default,
     ...SOURCE_HANDLERS,
     probe: probe_default,
     saved_list: saved_list_default

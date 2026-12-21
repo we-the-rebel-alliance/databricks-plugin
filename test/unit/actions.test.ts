@@ -94,7 +94,7 @@ describe("the declared actions", () => {
       const preview = methodOf(action.preview as never)
       const commit = methodOf(action.commit as never)
       expect({ action: action.id, plans: preview?.plans }).toEqual({ action: action.id, plans: true })
-      expect({ action: action.id, commits: commit?.commits }).toEqual({ action: action.id, commits: action.preview.slice("plan_".length) })
+      expect({ action: action.id, commits: commit?.commits }).toEqual({ action: action.id, commits: action.preview })
     }
   })
 

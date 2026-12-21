@@ -1,5 +1,38 @@
 # Changelog
 
+## Unreleased
+
+- **Every write is now previewed before it commits.** `save`, `cancel`, `stop` and `start` become commits of their own
+  plans, `plan_save`, `plan_cancel`, `plan_stop` and `plan_start`, which take only `{ planId }` like the six change
+  commits. Their previews send nothing that changes anything: a save preview runs the read path and checks the path, a
+  cancel preview reads whose statement or run it is and whether it is still running, a stop preview reads the warehouse
+  and the statements on it, and a start preview checks the start policy and answers the least a start costs.
+- **Ten actions, one per non-read method.** `databricks.save`, `databricks.cancel`, `databricks.stop` and
+  `databricks.start` join the six change actions in `capabilities.actions`, so every non-read method has an
+  `act()` door. `databricks.start` keeps effect `spend` because a start bills until it auto-stops.
+- **The method table grows to 36 methods**, 26 of them reads: the four new plans are class `read`, and each commit names
+  its plan through `commits` as the contract requires.
+- **`plan_save` refuses before a file is written.** An inline fallback that finds no rows and no links now answers
+  `UNAVAILABLE` rather than escaping as a plain error, so a save that cannot write is a refusal the contract can carry.
+- **The recorded fixture, docs and skills follow:** `fixtures/conformance.json` records the four new actions and the ten
+  plans' RPC inputs, `plugin-kit docs` regenerates the method and action tables, and both skills describe the control
+  plans.
+- **A control commit re-checks every field its preview showed.** A save that finds its warehouse resized, its auto-stop
+  or the planned SQL changed answers `PLAN_CHANGED` before a statement runs; stop and start re-check `state`, `size`,
+  `autoStopMinutes`, `minClusters` and `maxClusters`, so a warehouse that stopped, restarted or was resized since the
+  preview is refused rather than acted on. `plan_stop` refuses a warehouse that is `STOPPING`, `DELETING` or `DELETED`
+  with the commit's own code, rather than promising a no-op that would fail later.
+- **A preview answers no empty save path and no oversized change.** `plan_save` refuses `path: ""` instead of previewing
+  `pending.<format>`, and every preview's `changes` stay inside the contract's limits: 20 lines of at most 500
+  characters each, with the overflow folded into the last.
+- **A control plan declares only the operations it reads.** `plan_cancel`, `plan_stop` and `plan_start` drop their
+  mutating operations (`sql.statements.cancel`, `sql.warehouses.stop`, `sql.warehouses.start`), so each preview's
+  declared operations match what it actually calls, as the six change plans already did. The four control actions'
+  `output` schemas describe what their plan and commit answer.
+- **Every refusal names the plan first.** The `next` text on a read that wants a save, a cancel or a start now names
+  `databricks_plan_save`, `databricks_plan_cancel` or `databricks_plan_start` before the commit, and the plan-error list
+  covers all ten plan methods.
+
 ## 0.0.6 (2026-12-20)
 
 - Export `presentation.v1.json` and the SVG and PNG icons for neutral and branded hosts.

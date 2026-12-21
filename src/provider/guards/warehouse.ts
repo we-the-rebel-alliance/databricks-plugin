@@ -99,7 +99,7 @@ export function stoppedRefusal(warehouse: Warehouse, options: Options, state: Wa
   return {
     code: "WAREHOUSE_STOPPED",
     detail: `${describe(warehouse, options)} ${stopped}, and this call does not start one.${least === undefined ? "" : ` Starting it would cost at least about $${least.toFixed(2)}, billing until it auto-stops.`}`,
-    next: "Use a warehouse that is already running (databricks_warehouses lists them), or call databricks_start for this one.",
+    next: "Use a warehouse that is already running (databricks_warehouses lists them), or plan a start with databricks_plan_start and commit it with databricks_start.",
   }
 }
 

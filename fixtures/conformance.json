@@ -379,14 +379,160 @@
           }
         }
       }
+    },
+    {
+      "id": "databricks.save",
+      "preview": {
+        "answer": {
+          "output": {
+            "state": "planned",
+            "trust": "untrusted",
+            "kind": "save",
+            "format": "csv",
+            "path": "results/orders.csv",
+            "rows": 1000000,
+            "bytes": 268435456
+          },
+          "changes": [
+            "Write the orders result as csv under the results directory."
+          ],
+          "trust": "untrusted"
+        }
+      },
+      "commit": {
+        "answer": {
+          "state": "ok",
+          "trust": "untrusted",
+          "path": "results/orders.csv",
+          "format": "csv",
+          "rows": 42,
+          "bytes": 1024,
+          "output": {
+            "state": "ok",
+            "trust": "untrusted",
+            "path": "results/orders.csv",
+            "format": "csv",
+            "rows": 42,
+            "bytes": 1024
+          }
+        }
+      }
+    },
+    {
+      "id": "databricks.cancel",
+      "preview": {
+        "answer": {
+          "output": {
+            "state": "planned",
+            "trust": "untrusted",
+            "kind": "cancel",
+            "target": {
+              "kind": "statement",
+              "id": "stmt_fixture_1",
+              "state": "RUNNING",
+              "owner": "42"
+            }
+          },
+          "changes": [
+            "Cancel the statement stmt_fixture_1."
+          ],
+          "trust": "untrusted"
+        }
+      },
+      "commit": {
+        "answer": {
+          "state": "ok",
+          "trust": "untrusted",
+          "cancelled": "statement stmt_fixture_1",
+          "output": {
+            "state": "ok",
+            "trust": "untrusted",
+            "cancelled": "statement stmt_fixture_1"
+          }
+        }
+      }
+    },
+    {
+      "id": "databricks.stop",
+      "preview": {
+        "answer": {
+          "output": {
+            "state": "planned",
+            "trust": "untrusted",
+            "kind": "stop",
+            "warehouse": {
+              "id": "wh-small",
+              "state": "RUNNING",
+              "size": "Small",
+              "autoStopMinutes": 5
+            },
+            "stopped": false
+          },
+          "changes": [
+            "Stop the warehouse wh-small."
+          ],
+          "trust": "untrusted"
+        }
+      },
+      "commit": {
+        "answer": {
+          "state": "ok",
+          "trust": "untrusted",
+          "warehouse": "wh-small",
+          "stopped": true,
+          "output": {
+            "state": "ok",
+            "trust": "untrusted",
+            "warehouse": "wh-small",
+            "stopped": true
+          }
+        }
+      }
+    },
+    {
+      "id": "databricks.start",
+      "preview": {
+        "answer": {
+          "output": {
+            "state": "planned",
+            "trust": "untrusted",
+            "kind": "start",
+            "wait": 5,
+            "warehouse": {
+              "id": "wh-small",
+              "state": "STOPPED",
+              "size": "Small",
+              "autoStopMinutes": 5
+            }
+          },
+          "changes": [
+            "Start the warehouse wh-small."
+          ],
+          "trust": "untrusted"
+        }
+      },
+      "commit": {
+        "answer": {
+          "state": "ok",
+          "trust": "untrusted",
+          "warehouse": "wh-small",
+          "status": "RUNNING",
+          "output": {
+            "state": "ok",
+            "trust": "untrusted",
+            "warehouse": "wh-small",
+            "status": "RUNNING"
+          }
+        }
+      }
     }
   ],
   "grants": {
-    "publicKey": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEANzzDZ2RvUwXYLqEpg5KvYY8ZIOI2L7qbYy4t9GMqa0o=\n-----END PUBLIC KEY-----\n",
+    "publicKey": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAESPBbwqE3dImShIZtyxiofJt74T+kzlhC4AcGOjhezY=\n-----END PUBLIC KEY-----\n",
     "cases": [
       {
         "name": "valid",
-        "token": "eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoiaG9zdF8yMDI2XzEyIiwidHlwIjoicGx1Z2luLWNvbnRyYWN0LWFjdCtqd3QifQ.eyJhdWQiOiJAd2UtdGhlLXJlYmVsLWFsbGlhbmNlL2RhdGFicmlja3MtcGx1Z2luIiwiY29uc3VtZXIiOiJjb25zdW1lcjppbmJveCIsImNhcGFiaWxpdHkiOiJkYXRhYnJpY2tzLndyaXRlIiwiYWNjb3VudCI6IndvcmsiLCJzY29wZSI6e30sImFjdCI6ImRhdGFicmlja3Mud3JpdGUiLCJkaWdlc3QiOiJzaGEyNTY6NmY2ZDVkYWJhNjVhMGFhNGFkNmMxNTAzYjRjNTdmZjljOTkwOWI1YTU5OGFhMmRjMjA2MzRiMjQ0NjUyZDVlYyIsIm1hbmlmZXN0Ijoic2hhMjU2OmZhM2UxNWU3MjBmMGNkYmE3NTg4ZmYzMzg2ZTkzZThkZGVlNDYxZTk4YWM0ZTZhOWM2ZGFiZTU5NmY3NTExZjYiLCJpYXQiOjE3OTk5OTk5OTUsImV4cCI6MTgwMDAwMDA1NSwianRpIjoiZGF0YWJyaWNrc19maXh0dXJlX3ZhbGlkXzEiLCJjZm0iOnRydWV9.9uyJnDbUAMVt7QV7sX6blQtPVkY6BLeRfO5zXeHN32BmD7_YpiDIjjM04JPdifqscIgH2d_mYUZ_74kEon9LCQ",
+        "token": "eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoiaG9zdF8yMDI2XzEyIiwidHlwIjoicGx1Z2luLWNvbnRyYWN0LWFjdCtqd3QifQ.eyJhdWQiOiJAd2UtdGhlLXJlYmVsLWFsbGlhbmNlL2RhdGFicmlja3MtcGx1Z2luIiwiY29uc3VtZXIiOiJjb25zdW1lcjppbmJveCIsImNhcGFiaWxpdHkiOiJkYXRhYnJpY2tzLndyaXRlIiwiYWNjb3VudCI6IndvcmsiLCJzY29wZSI6e30sImFjdCI6ImRhdGFicmlja3Mud3JpdGUiLCJkaWdlc3QiOiJzaGEyNTY6NmY2ZDVkYWJhNjVhMGFhNGFkNmMxNTAzYjRjNTdmZjljOTkwOWI1YTU5OGFhMmRjMjA2MzRiMjQ0NjUyZDVlYyIsIm1hbmlmZXN0Ijoic2hhMjU2OjUzNTI4MmM0N2MwN2Q3YWEwOGYyMTk0MjkwOTIwNDFlYjcwNTljNWFiYzFmNDUwZTFhYzM1YTgyY2YxNWUwYzYiLCJpYXQiOjE3OTk5OTk5OTUsImV4cCI6MTgwMDAwMDA1NSwianRpIjoiZGF0YWJyaWNrc19maXh0dXJlX3ZhbGlkXzEiLCJjZm0iOnRydWV9.4YeOkDYK2E-e9EEWBAeorLYYdfLu7EkP_tKxbDe3Z6Z7DBRWwd_skcVSSuZpGuN45FwidBkkYf8rsKGQGif3BQ",
         "input": {
           "planId": "plan_fixture_1"
         },
@@ -400,7 +546,7 @@
           "capability": "databricks.write",
           "account": "work",
           "scope": {},
-          "manifest": "sha256:fa3e15e720f0cdba7588ff3386e93e8ddee461e98ac4e6a9c6dabe596f7511f6",
+          "manifest": "sha256:535282c47c07d7aa08f219429092041eb7059c5abc1f450e1ac35a82cf15e0c6",
           "now": 1800000000
         },
         "store": {
@@ -412,7 +558,7 @@
       },
       {
         "name": "wrong-audience",
-        "token": "eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoiaG9zdF8yMDI2XzEyIiwidHlwIjoicGx1Z2luLWNvbnRyYWN0LWFjdCtqd3QifQ.eyJhdWQiOiJAd2UtdGhlLXJlYmVsLWFsbGlhbmNlL290aGVyLXBsdWdpbiIsImNvbnN1bWVyIjoiY29uc3VtZXI6aW5ib3giLCJjYXBhYmlsaXR5IjoiZGF0YWJyaWNrcy53cml0ZSIsImFjY291bnQiOiJ3b3JrIiwic2NvcGUiOnt9LCJhY3QiOiJkYXRhYnJpY2tzLndyaXRlIiwiZGlnZXN0Ijoic2hhMjU2OjZmNmQ1ZGFiYTY1YTBhYTRhZDZjMTUwM2I0YzU3ZmY5Yzk5MDliNWE1OThhYTJkYzIwNjM0YjI0NDY1MmQ1ZWMiLCJtYW5pZmVzdCI6InNoYTI1NjpmYTNlMTVlNzIwZjBjZGJhNzU4OGZmMzM4NmU5M2U4ZGRlZTQ2MWU5OGFjNGU2YTljNmRhYmU1OTZmNzUxMWY2IiwiaWF0IjoxNzk5OTk5OTk1LCJleHAiOjE4MDAwMDAwNTUsImp0aSI6ImRhdGFicmlja3NfZml4dHVyZV93cm9uZ19hdWRpZW5jZV8xIiwiY2ZtIjp0cnVlfQ.JVG7ML4DDcPlsvmOXJav5EHijQl6_6uw9k83w03_NPCZDh9LiQWMFeDqTsqhS3h6Uiyqzj5ex5ZiD5Z6_CQRBw",
+        "token": "eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoiaG9zdF8yMDI2XzEyIiwidHlwIjoicGx1Z2luLWNvbnRyYWN0LWFjdCtqd3QifQ.eyJhdWQiOiJAd2UtdGhlLXJlYmVsLWFsbGlhbmNlL290aGVyLXBsdWdpbiIsImNvbnN1bWVyIjoiY29uc3VtZXI6aW5ib3giLCJjYXBhYmlsaXR5IjoiZGF0YWJyaWNrcy53cml0ZSIsImFjY291bnQiOiJ3b3JrIiwic2NvcGUiOnt9LCJhY3QiOiJkYXRhYnJpY2tzLndyaXRlIiwiZGlnZXN0Ijoic2hhMjU2OjZmNmQ1ZGFiYTY1YTBhYTRhZDZjMTUwM2I0YzU3ZmY5Yzk5MDliNWE1OThhYTJkYzIwNjM0YjI0NDY1MmQ1ZWMiLCJtYW5pZmVzdCI6InNoYTI1Njo1MzUyODJjNDdjMDdkN2FhMDhmMjE5NDI5MDkyMDQxZWI3MDU5YzVhYmMxZjQ1MGUxYWMzNWE4MmNmMTVlMGM2IiwiaWF0IjoxNzk5OTk5OTk1LCJleHAiOjE4MDAwMDAwNTUsImp0aSI6ImRhdGFicmlja3NfZml4dHVyZV93cm9uZ19hdWRpZW5jZV8xIiwiY2ZtIjp0cnVlfQ.R-QJ8X5oLcfeDVtaCmKmT4LkvhBiiuDNZfh_MUpEzCbGXMhY8cyT3KJR-9f5Jov4SdKCki5l-ImJQLCvB-j-Aw",
         "input": {
           "planId": "plan_fixture_1"
         },
@@ -426,7 +572,7 @@
           "capability": "databricks.write",
           "account": "work",
           "scope": {},
-          "manifest": "sha256:fa3e15e720f0cdba7588ff3386e93e8ddee461e98ac4e6a9c6dabe596f7511f6",
+          "manifest": "sha256:535282c47c07d7aa08f219429092041eb7059c5abc1f450e1ac35a82cf15e0c6",
           "now": 1800000000
         },
         "store": {
@@ -439,7 +585,7 @@
       },
       {
         "name": "digest-mismatch",
-        "token": "eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoiaG9zdF8yMDI2XzEyIiwidHlwIjoicGx1Z2luLWNvbnRyYWN0LWFjdCtqd3QifQ.eyJhdWQiOiJAd2UtdGhlLXJlYmVsLWFsbGlhbmNlL2RhdGFicmlja3MtcGx1Z2luIiwiY29uc3VtZXIiOiJjb25zdW1lcjppbmJveCIsImNhcGFiaWxpdHkiOiJkYXRhYnJpY2tzLndyaXRlIiwiYWNjb3VudCI6IndvcmsiLCJzY29wZSI6e30sImFjdCI6ImRhdGFicmlja3Mud3JpdGUiLCJkaWdlc3QiOiJzaGEyNTY6NmY2ZDVkYWJhNjVhMGFhNGFkNmMxNTAzYjRjNTdmZjljOTkwOWI1YTU5OGFhMmRjMjA2MzRiMjQ0NjUyZDVlYyIsIm1hbmlmZXN0Ijoic2hhMjU2OmZhM2UxNWU3MjBmMGNkYmE3NTg4ZmYzMzg2ZTkzZThkZGVlNDYxZTk4YWM0ZTZhOWM2ZGFiZTU5NmY3NTExZjYiLCJpYXQiOjE3OTk5OTk5OTUsImV4cCI6MTgwMDAwMDA1NSwianRpIjoiZGF0YWJyaWNrc19maXh0dXJlX2RpZ2VzdF8xIiwiY2ZtIjp0cnVlfQ.FQZNplqEplFO9dMCG-b2HlmMNPBBbjHlYwQ7zOfFlh4nvmcc8Br2TBw1FHAA0sYGey548BGdnXKaCNlEll1tDQ",
+        "token": "eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoiaG9zdF8yMDI2XzEyIiwidHlwIjoicGx1Z2luLWNvbnRyYWN0LWFjdCtqd3QifQ.eyJhdWQiOiJAd2UtdGhlLXJlYmVsLWFsbGlhbmNlL2RhdGFicmlja3MtcGx1Z2luIiwiY29uc3VtZXIiOiJjb25zdW1lcjppbmJveCIsImNhcGFiaWxpdHkiOiJkYXRhYnJpY2tzLndyaXRlIiwiYWNjb3VudCI6IndvcmsiLCJzY29wZSI6e30sImFjdCI6ImRhdGFicmlja3Mud3JpdGUiLCJkaWdlc3QiOiJzaGEyNTY6NmY2ZDVkYWJhNjVhMGFhNGFkNmMxNTAzYjRjNTdmZjljOTkwOWI1YTU5OGFhMmRjMjA2MzRiMjQ0NjUyZDVlYyIsIm1hbmlmZXN0Ijoic2hhMjU2OjUzNTI4MmM0N2MwN2Q3YWEwOGYyMTk0MjkwOTIwNDFlYjcwNTljNWFiYzFmNDUwZTFhYzM1YTgyY2YxNWUwYzYiLCJpYXQiOjE3OTk5OTk5OTUsImV4cCI6MTgwMDAwMDA1NSwianRpIjoiZGF0YWJyaWNrc19maXh0dXJlX2RpZ2VzdF8xIiwiY2ZtIjp0cnVlfQ._sCoHIhN0CzUxVFDSOLQBhPgMNgXNOUMgDEQ-cO9sSN6eJA6sl15qtKo8YtSfsBevr4WdTaODO3GmUj6phBzCA",
         "input": {
           "planId": "plan_fixture_2"
         },
@@ -453,7 +599,7 @@
           "capability": "databricks.write",
           "account": "work",
           "scope": {},
-          "manifest": "sha256:fa3e15e720f0cdba7588ff3386e93e8ddee461e98ac4e6a9c6dabe596f7511f6",
+          "manifest": "sha256:535282c47c07d7aa08f219429092041eb7059c5abc1f450e1ac35a82cf15e0c6",
           "now": 1800000000
         },
         "store": {
@@ -466,7 +612,7 @@
       },
       {
         "name": "expired",
-        "token": "eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoiaG9zdF8yMDI2XzEyIiwidHlwIjoicGx1Z2luLWNvbnRyYWN0LWFjdCtqd3QifQ.eyJhdWQiOiJAd2UtdGhlLXJlYmVsLWFsbGlhbmNlL2RhdGFicmlja3MtcGx1Z2luIiwiY29uc3VtZXIiOiJjb25zdW1lcjppbmJveCIsImNhcGFiaWxpdHkiOiJkYXRhYnJpY2tzLndyaXRlIiwiYWNjb3VudCI6IndvcmsiLCJzY29wZSI6e30sImFjdCI6ImRhdGFicmlja3Mud3JpdGUiLCJkaWdlc3QiOiJzaGEyNTY6NmY2ZDVkYWJhNjVhMGFhNGFkNmMxNTAzYjRjNTdmZjljOTkwOWI1YTU5OGFhMmRjMjA2MzRiMjQ0NjUyZDVlYyIsIm1hbmlmZXN0Ijoic2hhMjU2OmZhM2UxNWU3MjBmMGNkYmE3NTg4ZmYzMzg2ZTkzZThkZGVlNDYxZTk4YWM0ZTZhOWM2ZGFiZTU5NmY3NTExZjYiLCJpYXQiOjE3OTk5OTk4ODAsImV4cCI6MTc5OTk5OTk0MCwianRpIjoiZGF0YWJyaWNrc19maXh0dXJlX2V4cGlyZWRfMSIsImNmbSI6dHJ1ZX0.bBy6OJNOqJD2_ZaLKtWF7gzMetTdEXwdn5I9f6K9oNhdqFE_Yfn4VOgM6ndLlFAuHG81pdzqd1Gaj7NAl4FTBQ",
+        "token": "eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoiaG9zdF8yMDI2XzEyIiwidHlwIjoicGx1Z2luLWNvbnRyYWN0LWFjdCtqd3QifQ.eyJhdWQiOiJAd2UtdGhlLXJlYmVsLWFsbGlhbmNlL2RhdGFicmlja3MtcGx1Z2luIiwiY29uc3VtZXIiOiJjb25zdW1lcjppbmJveCIsImNhcGFiaWxpdHkiOiJkYXRhYnJpY2tzLndyaXRlIiwiYWNjb3VudCI6IndvcmsiLCJzY29wZSI6e30sImFjdCI6ImRhdGFicmlja3Mud3JpdGUiLCJkaWdlc3QiOiJzaGEyNTY6NmY2ZDVkYWJhNjVhMGFhNGFkNmMxNTAzYjRjNTdmZjljOTkwOWI1YTU5OGFhMmRjMjA2MzRiMjQ0NjUyZDVlYyIsIm1hbmlmZXN0Ijoic2hhMjU2OjUzNTI4MmM0N2MwN2Q3YWEwOGYyMTk0MjkwOTIwNDFlYjcwNTljNWFiYzFmNDUwZTFhYzM1YTgyY2YxNWUwYzYiLCJpYXQiOjE3OTk5OTk4ODAsImV4cCI6MTc5OTk5OTk0MCwianRpIjoiZGF0YWJyaWNrc19maXh0dXJlX2V4cGlyZWRfMSIsImNmbSI6dHJ1ZX0.-wZOg76g85ZpFwaIiL6jZnuVBvRgXbqlSF3_8CweDTCy2i0-7hiT5R-kFchlwceRvjmj8CBUO5gs7dljLeOeBg",
         "input": {
           "planId": "plan_fixture_1"
         },
@@ -480,7 +626,7 @@
           "capability": "databricks.write",
           "account": "work",
           "scope": {},
-          "manifest": "sha256:fa3e15e720f0cdba7588ff3386e93e8ddee461e98ac4e6a9c6dabe596f7511f6",
+          "manifest": "sha256:535282c47c07d7aa08f219429092041eb7059c5abc1f450e1ac35a82cf15e0c6",
           "now": 1800000000
         },
         "store": {
@@ -493,7 +639,7 @@
       },
       {
         "name": "replayed",
-        "token": "eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoiaG9zdF8yMDI2XzEyIiwidHlwIjoicGx1Z2luLWNvbnRyYWN0LWFjdCtqd3QifQ.eyJhdWQiOiJAd2UtdGhlLXJlYmVsLWFsbGlhbmNlL2RhdGFicmlja3MtcGx1Z2luIiwiY29uc3VtZXIiOiJjb25zdW1lcjppbmJveCIsImNhcGFiaWxpdHkiOiJkYXRhYnJpY2tzLndyaXRlIiwiYWNjb3VudCI6IndvcmsiLCJzY29wZSI6e30sImFjdCI6ImRhdGFicmlja3Mud3JpdGUiLCJkaWdlc3QiOiJzaGEyNTY6NmY2ZDVkYWJhNjVhMGFhNGFkNmMxNTAzYjRjNTdmZjljOTkwOWI1YTU5OGFhMmRjMjA2MzRiMjQ0NjUyZDVlYyIsIm1hbmlmZXN0Ijoic2hhMjU2OmZhM2UxNWU3MjBmMGNkYmE3NTg4ZmYzMzg2ZTkzZThkZGVlNDYxZTk4YWM0ZTZhOWM2ZGFiZTU5NmY3NTExZjYiLCJpYXQiOjE3OTk5OTk5OTUsImV4cCI6MTgwMDAwMDA1NSwianRpIjoiZGF0YWJyaWNrc19maXh0dXJlX3ZhbGlkXzEiLCJjZm0iOnRydWV9.9uyJnDbUAMVt7QV7sX6blQtPVkY6BLeRfO5zXeHN32BmD7_YpiDIjjM04JPdifqscIgH2d_mYUZ_74kEon9LCQ",
+        "token": "eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoiaG9zdF8yMDI2XzEyIiwidHlwIjoicGx1Z2luLWNvbnRyYWN0LWFjdCtqd3QifQ.eyJhdWQiOiJAd2UtdGhlLXJlYmVsLWFsbGlhbmNlL2RhdGFicmlja3MtcGx1Z2luIiwiY29uc3VtZXIiOiJjb25zdW1lcjppbmJveCIsImNhcGFiaWxpdHkiOiJkYXRhYnJpY2tzLndyaXRlIiwiYWNjb3VudCI6IndvcmsiLCJzY29wZSI6e30sImFjdCI6ImRhdGFicmlja3Mud3JpdGUiLCJkaWdlc3QiOiJzaGEyNTY6NmY2ZDVkYWJhNjVhMGFhNGFkNmMxNTAzYjRjNTdmZjljOTkwOWI1YTU5OGFhMmRjMjA2MzRiMjQ0NjUyZDVlYyIsIm1hbmlmZXN0Ijoic2hhMjU2OjUzNTI4MmM0N2MwN2Q3YWEwOGYyMTk0MjkwOTIwNDFlYjcwNTljNWFiYzFmNDUwZTFhYzM1YTgyY2YxNWUwYzYiLCJpYXQiOjE3OTk5OTk5OTUsImV4cCI6MTgwMDAwMDA1NSwianRpIjoiZGF0YWJyaWNrc19maXh0dXJlX3ZhbGlkXzEiLCJjZm0iOnRydWV9.4YeOkDYK2E-e9EEWBAeorLYYdfLu7EkP_tKxbDe3Z6Z7DBRWwd_skcVSSuZpGuN45FwidBkkYf8rsKGQGif3BQ",
         "input": {
           "planId": "plan_fixture_1"
         },
@@ -507,7 +653,7 @@
           "capability": "databricks.write",
           "account": "work",
           "scope": {},
-          "manifest": "sha256:fa3e15e720f0cdba7588ff3386e93e8ddee461e98ac4e6a9c6dabe596f7511f6",
+          "manifest": "sha256:535282c47c07d7aa08f219429092041eb7059c5abc1f450e1ac35a82cf15e0c6",
           "now": 1800000000
         },
         "store": {
@@ -561,14 +707,60 @@
   },
   "rpc": {
     "inputs": {
-      "save": {
-        "sql": "SELECT 1"
-      },
-      "start": {
+      "plan_write": {
+        "sql": "CREATE TABLE main.default.orders (id INT)",
         "warehouse": "wh-small"
+      },
+      "plan_delete": {
+        "sql": "DROP TABLE main.default.orders",
+        "warehouse": "wh-small"
+      },
+      "plan_share": {
+        "sql": "GRANT SELECT ON TABLE main.default.orders TO analysts",
+        "warehouse": "wh-small"
+      },
+      "plan_export": {
+        "sql": "SELECT * FROM main.default.orders",
+        "warehouse": "wh-small"
+      },
+      "plan_run": {
+        "job": {
+          "jobId": 42
+        }
+      },
+      "plan_admin": {
+        "warehouse": {
+          "id": "wh-small",
+          "edit": {
+            "size": "Small"
+          }
+        },
+        "reason": "Resize for the nightly load."
+      },
+      "plan_save": {
+        "sql": "SELECT 1",
+        "warehouse": "wh-small"
+      },
+      "plan_cancel": {
+        "statementId": "stmt_fixture_1"
+      },
+      "plan_stop": {
+        "warehouse": "wh-small"
+      },
+      "plan_start": {
+        "warehouse": "wh-small"
+      },
+      "save": {
+        "planId": "plan_fixture_save"
+      },
+      "cancel": {
+        "planId": "plan_fixture_cancel"
       },
       "stop": {
-        "warehouse": "wh-small"
+        "planId": "plan_fixture_stop"
+      },
+      "start": {
+        "planId": "plan_fixture_start"
       }
     }
   }

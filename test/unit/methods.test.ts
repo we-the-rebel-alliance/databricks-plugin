@@ -8,11 +8,11 @@ describe("the method table", () => {
     expect([...METHOD_NAMES].sort()).toEqual(declared)
   })
 
-  it("has 32 methods: 22 reads and one of each other class", () => {
+  it("has 36 methods: 26 reads and one of each other class", () => {
     const entries = METHOD_NAMES.map(methodOf)
     const byClass = entries.reduce<Record<string, number>>((counts, method) => ({ ...counts, [method.class]: (counts[method.class] ?? 0) + 1 }), {})
-    expect(entries.length).toBe(32)
-    expect(byClass.read).toBe(22)
+    expect(entries.length).toBe(36)
+    expect(byClass.read).toBe(26)
     expect(byClass.write).toBe(4)
     expect(byClass.delete).toBe(2)
     expect(byClass.share).toBe(1)
@@ -24,10 +24,24 @@ describe("the method table", () => {
   it("binds every plan to exactly one commit and every commit to one plan", () => {
     const entries = METHOD_NAMES.map(methodOf)
     const plans = entries.filter((method) => method.plans === true)
-    expect(plans.map((plan) => plan.name).sort()).toEqual(["plan_admin", "plan_delete", "plan_export", "plan_run", "plan_share", "plan_write"])
+    expect(plans.map((plan) => plan.name).sort()).toEqual([
+      "plan_admin",
+      "plan_cancel",
+      "plan_delete",
+      "plan_export",
+      "plan_run",
+      "plan_save",
+      "plan_share",
+      "plan_start",
+      "plan_stop",
+      "plan_write",
+    ])
     for (const plan of plans) {
-      const commits = entries.filter((method) => method.commits === plan.name.slice("plan_".length) as never)
-      expect(commits.length).toBe(1)
+      // `commits` names the plan method, and exactly one commit method names each plan.
+      const commits = entries.filter((method) => method.commits === plan.name)
+      expect({ plan: plan.name, commits: commits.length }).toEqual({ plan: plan.name, commits: 1 })
+      // Each plan is `plan_<commit>`, including the four control plans, so the commit name is the plan's own category.
+      expect(commits[0]?.name).toBe(plan.name.slice("plan_".length))
     }
     for (const method of entries.filter((entry) => entry.commits !== undefined)) {
       expect(method.plans).toBeUndefined()
@@ -37,7 +51,9 @@ describe("the method table", () => {
 
   it("keeps the manifest's class, operations and account on every method", () => {
     for (const method of METHOD_NAMES.map(methodOf)) {
-      const item = (packageJson.capabilities.methods as Record<string, { class: string; accounts: string; operations?: readonly string[] }>)[method.name]!
+      const item = (packageJson.capabilities.methods as Record<string, { class: string; accounts: string; operations?: readonly string[] } | undefined>)[method.name]
+      expect(item, method.name).toBeDefined()
+      if (item === undefined) continue
       expect(item.class).toBe(method.class)
       expect(item.accounts).toBe(method.accounts)
       expect(item.operations ?? []).toEqual(method.operations)

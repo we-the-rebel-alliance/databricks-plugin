@@ -30,8 +30,9 @@ takes the plan id only, re-checks what the preview showed, and runs once. A comm
 host-signed action grant; an allow rule alone is not a confirmation.
 
 Each class has its own plan method (`databricks.plan_write`, `databricks.plan_delete`, `databricks.plan_share`,
-`databricks.plan_export`, `databricks.plan_run`, `databricks.plan_admin`), and a rule on one planner reaches only its
-class.
+`databricks.plan_export`, `databricks.plan_run`, `databricks.plan_admin`), and each control action has one too
+(`databricks.plan_save`, `databricks.plan_cancel`, `databricks.plan_stop`, `databricks.plan_start`). A rule on one
+planner reaches only its class.
 
 ## Redaction
 

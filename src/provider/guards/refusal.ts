@@ -3,7 +3,7 @@
  * `src/provider/guards/read.ts` turns it into a `DatabricksError`, so a guard can decide without throwing (a test reads it as
  * data) while every refusal a caller sees is still the family form.
  */
-import type { Category } from "../../methods.js"
+import type { SqlCategory } from "../../methods.js"
 import type { Code } from "../../domain/errors.js"
 
 export interface Refusal {
@@ -11,5 +11,5 @@ export interface Refusal {
   readonly detail: string
   readonly next?: string
   /** For NEEDS_PLAN: the category the plan would take. */
-  readonly category?: Category
+  readonly category?: SqlCategory
 }

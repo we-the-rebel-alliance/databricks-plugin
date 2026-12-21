@@ -103,7 +103,7 @@ async function ensureWarehouse(
   if (input.request.runningOnly) {
     // A source read never starts one (design §11.3): no start: true, no policy, no charge.
     if (state !== "ready") {
-      throw new DatabricksError("UNAVAILABLE", `${describe(warehouse, deps.options)} is ${warehouse.state.toLowerCase()}, and this source never starts one.`, "Call databricks_start for it, or pick a warehouse that is already running.")
+      throw new DatabricksError("UNAVAILABLE", `${describe(warehouse, deps.options)} is ${warehouse.state.toLowerCase()}, and this source never starts one.`, "Plan a start with databricks_plan_start and commit it with databricks_start, or pick a warehouse that is already running.")
     }
     checkRunSize(deps, warehouse)
     return { warehouse, warnings: [] }

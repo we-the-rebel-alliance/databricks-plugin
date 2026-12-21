@@ -34,7 +34,7 @@ export interface InlineInput {
 /** The refusal that withholds the rows, or undefined when they may be returned inline. */
 export function inlineRefusal(input: InlineInput): Refusal | undefined {
   if (!INLINE_TOOLS.has(input.tool)) return undefined
-  const save = "Run it with databricks_save({ sql }) to write the rows to a file instead."
+  const save = "Plan it with databricks_plan_save({ sql }) and commit the planId with databricks_save to write the rows to a file instead."
   if (input.options.inlinePii === "save-only") {
     return { code: "INLINE_WITHHELD", detail: "inlinePii is save-only on this account, so no rows are returned inline.", next: save }
   }
@@ -43,7 +43,7 @@ export function inlineRefusal(input: InlineInput): Refusal | undefined {
     return {
       code: "DEPENDENCIES_UNKNOWN",
       detail: `inline.piiTags is set, and this version cannot read Unity Catalog tag assignments, so it cannot tell whether a source carries one (${inline.piiTags.map((tag) => quoted(tag, 40)).join(", ")}).`,
-      next: "Remove inline.piiTags for this account, or run the query with databricks_save.",
+      next: "Remove inline.piiTags for this account, or plan the query with databricks_plan_save and commit it with databricks_save.",
     }
   }
   for (const table of input.tables) {

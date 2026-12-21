@@ -13,7 +13,7 @@
  */
 import type { ParserRuleContext, ParseTree, Token } from "antlr4ng"
 import { TerminalNode } from "antlr4ng"
-import type { Category } from "../../methods.js"
+import type { SqlCategory } from "../../methods.js"
 import type { Code } from "../../domain/errors.js"
 import { decideFunction, type FunctionDecision, KEYWORD_FORMS, NILADIC_FIXED, PATH_RULE } from "../functions.js"
 import { SqlBaseLexer } from "./generated/SqlBaseLexer.js"
@@ -36,7 +36,7 @@ export interface Refusal {
   /** The plugin's own words; never the caller's text beyond validated names. */
   readonly detail: string
   /** For NEEDS_PLAN: the category the plan would take. */
-  readonly category?: Category
+  readonly category?: SqlCategory
   /** A next step more exact than the code's own, in the plugin's words. */
   readonly next?: string
 }
@@ -100,7 +100,7 @@ export interface ReadAnalysis {
 
 export type ReadResult = ReadAnalysis | { readonly ok: false; readonly refusal: Refusal }
 
-const refuse = (code: Code, detail: string, category?: Category): { ok: false; refusal: Refusal } => ({ ok: false, refusal: { code, detail, ...(category ? { category } : {}) } })
+const refuse = (code: Code, detail: string, category?: SqlCategory): { ok: false; refusal: Refusal } => ({ ok: false, refusal: { code, detail, ...(category ? { category } : {}) } })
 
 // ── step 1: text and token rules ─────────────────────────────────────────
 

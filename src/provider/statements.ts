@@ -384,5 +384,5 @@ async function stopping(source: StatementSource, options: PollOptions, stopped: 
     () => false,
   )
   if (confirmed) return stopped
-  return new DatabricksError("CANCELLED", "The call was stopped, but Databricks did not confirm the cancel, so the statement may still be running.", "Check databricks_history; databricks_cancel can end it.")
+  return new DatabricksError("CANCELLED", "The call was stopped, but Databricks did not confirm the cancel, so the statement may still be running.", "Check databricks_history, then plan a cancel with databricks_plan_cancel and commit it with databricks_cancel.")
 }
