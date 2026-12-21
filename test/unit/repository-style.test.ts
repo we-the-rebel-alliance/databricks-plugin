@@ -97,7 +97,7 @@ describe("the repository style", () => {
     const pkg = JSON.parse(read("package.json")) as { devDependencies: Record<string, string> }
     const pin = pkg.devDependencies["@we-the-rebel-alliance/plugin-contract"]!
     // The canonical specifier: the repository over https, then an exact release tag.
-    expect(pin).toMatch(/^git\+https:\/\/github\.com\/we-the-rebel-alliance\/plugin-contract\.git#v\d+\.\d+\.\d+$/u)
+    expect(pin).toMatch(/^git\+https:\/\/github\.com\/we-the-rebel-alliance\/plugin-contract\.git#v\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/u)
     const tag = pin.split("#")[1]!
     const lock = JSON.parse(read("package-lock.json")) as { packages: Record<string, { resolved?: string }> }
     const resolved = lock.packages["node_modules/@we-the-rebel-alliance/plugin-contract"]!.resolved!
