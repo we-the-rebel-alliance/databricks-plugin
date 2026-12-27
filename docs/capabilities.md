@@ -105,7 +105,7 @@ declares a `promptField`.
 |---|---|---|---|---|
 | `databricks.write` | none | none | omitted | Authoring action: writes arbitrary DDL or DML against tables or schemas that no single query or run event represents. |
 | `databricks.delete` | none | none | omitted | Authoring action: drops tables, schemas or objects from caller-supplied SQL rather than acting on a single emitted event. |
-| `databricks.share` | none | none | omitted | Authoring action: changes Unity Catalog grants and governance rules across objects rather than one query or run event. |
+| `databricks.share` | none | none | omitted | Authoring action: changes grants and governance rules across catalogue objects rather than one query or run event. |
 | `databricks.export` | none | none | omitted | Authoring action: runs an export statement chosen by the caller and is not tied to a single past event. |
 | `databricks.run` | none | none | omitted | Authoring action: launches SQL, a job or a notebook from structured input rather than acting on one emitted event. |
 | `databricks.admin` | none | none | omitted | Authoring action: edits workspace or warehouse settings with a required reason and is not bound to a single event. |
