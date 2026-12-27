@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.0.0-beta.6 (2026-12-27)
+
+- Updates `@we-the-rebel-alliance/plugin-contract` to `v0.0.0-beta.5` (runtime account guard and tool prompting updates) and rebuilds the bundle.
+
 ## 0.0.0-beta.5 (2026-12-27)
 
 - **Contract `beta.4` pin:** moves `@we-the-rebel-alliance/plugin-contract` to `v0.0.0-beta.4` (commit
