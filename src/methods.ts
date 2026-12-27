@@ -71,6 +71,22 @@ export const METHODS = [
     description: "List every configured Databricks account alias with its integration, mode, non-secret connection details and whether its sign-in is active.",
   },
   {
+    name: "accounts_add",
+    class: "admin",
+    accounts: "none",
+    effect: "ask",
+    operations: [],
+    description: "Add a dynamic Databricks account alias at runtime without restarting the plugin. Inputs: optional alias, profile, label and ownerId.",
+  },
+  {
+    name: "accounts_remove",
+    class: "admin",
+    accounts: "none",
+    effect: "ask",
+    operations: [],
+    description: "Remove one dynamic Databricks account alias at runtime without disturbing sibling accounts. Input: alias.",
+  },
+  {
     name: "catalog",
     class: "read",
     accounts: "optional",

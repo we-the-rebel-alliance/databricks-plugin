@@ -27,22 +27,16 @@ import type { Warning } from "../../provider/guards/dependencies.js"
 /** The account a call runs for: its explicit `account` input, or the sole configured or active account. */
 export function accountOf(input: { readonly account?: string }, deps: Deps): string {
   if (input.account !== undefined && input.account !== "") return input.account
-  const names = Object.keys(deps.options.accounts ?? {})
+  const liveAliases = deps.auth?.aliases?.() ?? []
+  const staticNames = Object.keys(deps.options.accounts ?? {})
+  const knownNames = (deps.auth?.accounts?.() ?? []).map((entry) => entry.alias)
+  const names = liveAliases.length > 0 ? liveAliases : [...new Set([...staticNames, ...knownNames])]
   if (names.length === 1) return names[0]!
   if (names.length > 1) {
     throw new DatabricksError(
       "INPUT_INVALID",
       `${names.length} Databricks accounts are configured and the call names none.`,
       `Pass account, one of: ${names.join(", ")}.`,
-    )
-  }
-  const known = deps.auth?.accounts?.() ?? []
-  if (known.length === 1 && known[0]) return known[0].alias
-  if (known.length > 1) {
-    throw new DatabricksError(
-      "INPUT_INVALID",
-      `${known.length} Databricks accounts are available and the call names none.`,
-      `Pass account, one of: ${known.map((entry) => entry.alias).join(", ")}.`,
     )
   }
   throw new DatabricksError(

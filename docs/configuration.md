@@ -26,6 +26,7 @@ rules enforce; `accounts` maps an alias to its workspace profile.
 | `runTimeoutSeconds` | integer | `3600` | The timeout for a one-time notebook run. |
 | `admin` | object | `{"enabled":true,"requireReason":true}` | Whether admin plans are enabled, and whether they need a reason. |
 | `allowUntestedHost` | boolean | `false` | Accepted and has no effect. Other OpenCode releases than 2.6.7 start and report untested status. |
+| `oauth` | object | none | Optional redirect and client metadata settings for connected apps. Validated locally and not forwarded as a shared client ID to Databricks workspace OAuth endpoints. |
 <!-- /generated:configuration -->
 
 An example with two accounts:
@@ -34,7 +35,7 @@ An example with two accounts:
 {
   "plugins": [
     {
-      "package": "github:we-the-rebel-alliance/databricks-plugin#v0.0.0-beta.4",
+      "package": "github:we-the-rebel-alliance/databricks-plugin#v0.0.0-beta.5",
       "options": {
         "access": "ask-changes",
         "accounts": {

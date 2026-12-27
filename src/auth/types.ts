@@ -65,12 +65,16 @@ export interface HostConnection {
 export interface AuthContext {
   readonly integration: {
     transform(callback: (draft: IntegrationDraft) => void): Promise<Registration>
+    reload?(): Promise<unknown>
     readonly connection: {
       active(integrationID: string): Promise<HostConnection | undefined>
       resolve(connection: HostConnection): Promise<HostCredential | undefined>
     }
   }
-  readonly mcp: { transform(callback: (editor: unknown) => void): Promise<Registration> }
+  readonly mcp: {
+    transform(callback: (editor: unknown) => void): Promise<Registration>
+    reload?(): Promise<unknown>
+  }
   readonly storage: { get(key: string): Promise<unknown>; set(key: string, value: unknown): Promise<void> }
   readonly event?:
     | {

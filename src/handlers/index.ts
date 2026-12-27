@@ -18,6 +18,7 @@ import { CHANGE_HANDLERS } from "./changes/index.js"
 import { SOURCE_HANDLERS, probe, savedList } from "./sources/index.js"
 import type { AccountListEntry } from "../accounts.js"
 import { createAccountsListHandler } from "./accounts.js"
+import { createAccountsAddHandler, createAccountsRemoveHandler, type DynamicAccountsController } from "./accounts-manage.js"
 import { createStatusHandler } from "./status.js"
 
 export interface HandlerParts {
@@ -27,6 +28,8 @@ export interface HandlerParts {
   readonly hostVersion: string
   readonly accountProblems: readonly string[]
   readonly accountDetails?: ((alias: string) => Promise<AccountListEntry>) | undefined
+  readonly dynamicAccounts?: DynamicAccountsController | undefined
+  readonly onAccountsChanged?: (() => Promise<void>) | undefined
 }
 
 /** The contract code a plugin code maps to (contract §12). */
@@ -98,11 +101,25 @@ function contractCode(code: string): ErrorCode {
 function toRegisterError(error: unknown): RegisterError {
   if (error instanceof RegisterError) return error
   if (error instanceof DatabricksError) {
-    return new RegisterError(refusal(contractCode(error.code), error.detail, error.nextStep))
+    return new RegisterError(
+      refusal(
+        contractCode(error.code),
+        error.detail,
+        error.nextStep,
+        error.retryAfterSec === undefined ? {} : { retryAfterSec: error.retryAfterSec },
+      ),
+    )
   }
-  const held = error as { code?: unknown; what?: unknown; next?: unknown; message?: unknown } | undefined
+  const held = error as { code?: unknown; what?: unknown; next?: unknown; message?: unknown; retryAfterSec?: unknown } | undefined
   if (held && typeof held.code === "string" && typeof held.what === "string" && typeof held.next === "string") {
-    return new RegisterError(refusal(errorCodeOf(held.code) ?? "UNAVAILABLE", held.what, held.next))
+    return new RegisterError(
+      refusal(
+        errorCodeOf(held.code) ?? "UNAVAILABLE",
+        held.what,
+        held.next,
+        typeof held.retryAfterSec === "number" ? { retryAfterSec: held.retryAfterSec } : {},
+      ),
+    )
   }
   const reason = error instanceof Error ? error.message.split("\n", 1)[0] ?? "unknown error" : String(error)
   return new RegisterError(refusal("UNAVAILABLE", reason.slice(0, 300), "Try again; if it keeps failing, check the plugin's status."))
@@ -205,6 +222,14 @@ export function createHandlers(parts: HandlerParts): Readonly<Record<string, Met
     }
     if (method === "accounts_list") {
       table.accounts_list = createAccountsListHandler({ manifest, deps, accountDetails })
+      continue
+    }
+    if (method === "accounts_add") {
+      table.accounts_add = createAccountsAddHandler({ controller: parts.dynamicAccounts, onAccountsChanged: parts.onAccountsChanged })
+      continue
+    }
+    if (method === "accounts_remove") {
+      table.accounts_remove = createAccountsRemoveHandler({ controller: parts.dynamicAccounts, onAccountsChanged: parts.onAccountsChanged })
       continue
     }
     const handler = base[method]

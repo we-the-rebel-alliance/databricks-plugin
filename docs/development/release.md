@@ -1,6 +1,6 @@
 # Release
 
-An annotated tag `v<version>` on a green commit of `master` starts `release.yml`. `v0.0.0-beta.4` is a beta release for
+An annotated tag `v<version>` on a green commit of `master` starts `release.yml`. `v0.0.0-beta.5` is a beta release for
 OpenCode 2.6.7.
 
 ## Cut a release
@@ -35,7 +35,7 @@ The workflow checks the files against `SHA256SUMS` before it creates the Release
 There is no npm publish. A consumer installs the tag:
 
 ```sh
-opencode plugin add github:we-the-rebel-alliance/databricks-plugin#v0.0.0-beta.4
+opencode plugin add github:we-the-rebel-alliance/databricks-plugin#v0.0.0-beta.5
 ```
 
 ## Before a release

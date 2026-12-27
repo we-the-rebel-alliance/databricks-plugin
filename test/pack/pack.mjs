@@ -29,7 +29,7 @@ try {
   execFileSync("tar", ["-xzf", archive, "-C", extract])
   const packedDir = join(extract, "package")
   const manifest = JSON.parse(readFileSync(join(packedDir, "package.json"), "utf8"))
-  if (manifest.version !== "0.0.0-beta.4") throw new Error(`the packed version is ${manifest.version}, not 0.0.0-beta.4`)
+  if (manifest.version !== "0.0.0-beta.5") throw new Error(`the packed version is ${manifest.version}, not 0.0.0-beta.5`)
   if (manifest.exports?.["./server"] !== "./dist/index.js") throw new Error("the packed package does not export ./server from dist/index.js")
   if (manifest.capabilities?.version !== 2 || manifest.capabilities?.plugin?.name !== "databricks") throw new Error("the packed manifest is not the databricks v2 manifest")
   if (manifest.capabilities.plugin.host.opencode !== "2.6.7" || manifest.capabilities.plugin.host.tested.length !== 0) throw new Error("the packed host declaration is not the exact 2.6.7 beta host")
@@ -49,7 +49,7 @@ try {
     if (run.failure !== undefined || run.refusal !== undefined || run.definition?.id !== "databricks") {
       throw new Error(`the packed plugin did not load: ${run.failure ?? run.refusal ?? "wrong id"}`)
     }
-    if (run.tools.length !== 36) throw new Error(`the packed plugin loaded ${run.tools.length} tools, not 36`)
+    if (run.tools.length !== 38) throw new Error(`the packed plugin loaded ${run.tools.length} tools, not 38`)
   } finally {
     await run.close()
   }
@@ -72,7 +72,7 @@ try {
   readFileSync(join(installedDir, "dist", "index.js"))
   readFileSync(join(installedDir, "skills", "databricks", "SKILL.md"))
 
-  console.log(`pack: ${files.length} files, ${bytes.length} bytes, sha256 ${digest}, host-loaded 36 tools, clean install verified`)
+  console.log(`pack: ${files.length} files, ${bytes.length} bytes, sha256 ${digest}, host-loaded 38 tools, clean install verified`)
 } finally {
   rmSync(work, { recursive: true, force: true })
   rmSync(isolated, { recursive: true, force: true })

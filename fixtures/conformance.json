@@ -24,7 +24,20 @@
         "other": "personal",
         "code": "CURSOR_INVALID"
       }
-    ]
+    ],
+    "ownerSwap": {
+      "method": "events_list",
+      "account": "work",
+      "previousOwner": "databricks:42",
+      "nextOwner": "databricks:99",
+      "code": "CURSOR_INVALID"
+    },
+    "isolation": {
+      "method": "events_list",
+      "first": "work",
+      "second": "personal",
+      "isolated": true
+    }
   },
   "sources": {
     "databricks.queries": {
@@ -608,11 +621,11 @@
     }
   ],
   "grants": {
-    "publicKey": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA90yQbDGMauo7wc/HQwIgIZW+CAocANAdEkSUkXjqHeE=\n-----END PUBLIC KEY-----\n",
+    "publicKey": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEALI5r2SSTqJpjQiZ0fU7XEEeBrEvU3LhXG2KsGJfTprs=\n-----END PUBLIC KEY-----\n",
     "cases": [
       {
         "name": "valid",
-        "token": "eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoiaG9zdF8yMDI2XzEyIiwidHlwIjoicGx1Z2luLWNvbnRyYWN0LWFjdCtqd3QifQ.eyJhdWQiOiJAd2UtdGhlLXJlYmVsLWFsbGlhbmNlL2RhdGFicmlja3MtcGx1Z2luIiwiY29uc3VtZXIiOiJjb25zdW1lcjppbmJveCIsImNhcGFiaWxpdHkiOiJkYXRhYnJpY2tzLndyaXRlIiwiYWNjb3VudCI6IndvcmsiLCJzY29wZSI6e30sImFjdCI6ImRhdGFicmlja3Mud3JpdGUiLCJkaWdlc3QiOiJzaGEyNTY6NmY2ZDVkYWJhNjVhMGFhNGFkNmMxNTAzYjRjNTdmZjljOTkwOWI1YTU5OGFhMmRjMjA2MzRiMjQ0NjUyZDVlYyIsIm1hbmlmZXN0Ijoic2hhMjU2Ojg2MzMyYzZhMmUxYTlmMGM4ZGU4MGYxN2YyZjlhY2NkYmU1OGZjZjNjNjM1MGQ3N2Q0NmRjZDMxMDY2OTRkZTEiLCJpYXQiOjE3OTk5OTk5OTUsImV4cCI6MTgwMDAwMDA1NSwianRpIjoiZGF0YWJyaWNrc19maXh0dXJlX3ZhbGlkXzEiLCJjZm0iOnRydWV9.NwJJkO_b_JcYQJ1NNnOpshqKdep1DL26cNbRjIDiRWYcM1WAmmh3DfksXscDzs7xl1qsHvPwzLV5E2XYfVl0CA",
+        "token": "eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoiaG9zdF8yMDI2XzEyIiwidHlwIjoicGx1Z2luLWNvbnRyYWN0LWFjdCtqd3QifQ.eyJhdWQiOiJAd2UtdGhlLXJlYmVsLWFsbGlhbmNlL2RhdGFicmlja3MtcGx1Z2luIiwiY29uc3VtZXIiOiJjb25zdW1lcjppbmJveCIsImNhcGFiaWxpdHkiOiJkYXRhYnJpY2tzLndyaXRlIiwiYWNjb3VudCI6IndvcmsiLCJzY29wZSI6e30sImFjdCI6ImRhdGFicmlja3Mud3JpdGUiLCJkaWdlc3QiOiJzaGEyNTY6NmY2ZDVkYWJhNjVhMGFhNGFkNmMxNTAzYjRjNTdmZjljOTkwOWI1YTU5OGFhMmRjMjA2MzRiMjQ0NjUyZDVlYyIsIm1hbmlmZXN0Ijoic2hhMjU2OjhmZDIyZWE4M2ZjN2U0YTE3MDlmMDFlYzc1NGE1NGVmZDY5Y2Y4MDNlMjZjNzFlOTNkZjhhNjQzZTY2OGE5MjIiLCJpYXQiOjE3OTk5OTk5OTUsImV4cCI6MTgwMDAwMDA1NSwianRpIjoiZGF0YWJyaWNrc19maXh0dXJlX3ZhbGlkXzEiLCJjZm0iOnRydWV9.e1vfcJPnin-AfxwJ9PaqX08JTj-comqIra56Jd-0bJ_vq3dJaeUt7AFDi601e4-hOMwoXbGSqgpmZ0sopdJKAw",
         "input": {
           "planId": "plan_fixture_1"
         },
@@ -626,7 +639,7 @@
           "capability": "databricks.write",
           "account": "work",
           "scope": {},
-          "manifest": "sha256:86332c6a2e1a9f0c8de80f17f2f9accdbe58fcf3c6350d77d46dcd3106694de1",
+          "manifest": "sha256:8fd22ea83fc7e4a1709f01ec754a54efd69cf803e26c71e93df8a643e668a922",
           "now": 1800000000
         },
         "store": {
@@ -638,7 +651,7 @@
       },
       {
         "name": "wrong-audience",
-        "token": "eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoiaG9zdF8yMDI2XzEyIiwidHlwIjoicGx1Z2luLWNvbnRyYWN0LWFjdCtqd3QifQ.eyJhdWQiOiJAd2UtdGhlLXJlYmVsLWFsbGlhbmNlL290aGVyLXBsdWdpbiIsImNvbnN1bWVyIjoiY29uc3VtZXI6aW5ib3giLCJjYXBhYmlsaXR5IjoiZGF0YWJyaWNrcy53cml0ZSIsImFjY291bnQiOiJ3b3JrIiwic2NvcGUiOnt9LCJhY3QiOiJkYXRhYnJpY2tzLndyaXRlIiwiZGlnZXN0Ijoic2hhMjU2OjZmNmQ1ZGFiYTY1YTBhYTRhZDZjMTUwM2I0YzU3ZmY5Yzk5MDliNWE1OThhYTJkYzIwNjM0YjI0NDY1MmQ1ZWMiLCJtYW5pZmVzdCI6InNoYTI1Njo4NjMzMmM2YTJlMWE5ZjBjOGRlODBmMTdmMmY5YWNjZGJlNThmY2YzYzYzNTBkNzdkNDZkY2QzMTA2Njk0ZGUxIiwiaWF0IjoxNzk5OTk5OTk1LCJleHAiOjE4MDAwMDAwNTUsImp0aSI6ImRhdGFicmlja3NfZml4dHVyZV93cm9uZ19hdWRpZW5jZV8xIiwiY2ZtIjp0cnVlfQ.JWM6R43SkZoUKxW6MQvBtC0zIK_lHmGL8tcL9uK9u3VQNh4l7QnIHVJwsTHx1n7vYXXOdT8gV-Zlm7BO8apJDQ",
+        "token": "eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoiaG9zdF8yMDI2XzEyIiwidHlwIjoicGx1Z2luLWNvbnRyYWN0LWFjdCtqd3QifQ.eyJhdWQiOiJAd2UtdGhlLXJlYmVsLWFsbGlhbmNlL290aGVyLXBsdWdpbiIsImNvbnN1bWVyIjoiY29uc3VtZXI6aW5ib3giLCJjYXBhYmlsaXR5IjoiZGF0YWJyaWNrcy53cml0ZSIsImFjY291bnQiOiJ3b3JrIiwic2NvcGUiOnt9LCJhY3QiOiJkYXRhYnJpY2tzLndyaXRlIiwiZGlnZXN0Ijoic2hhMjU2OjZmNmQ1ZGFiYTY1YTBhYTRhZDZjMTUwM2I0YzU3ZmY5Yzk5MDliNWE1OThhYTJkYzIwNjM0YjI0NDY1MmQ1ZWMiLCJtYW5pZmVzdCI6InNoYTI1Njo4ZmQyMmVhODNmYzdlNGExNzA5ZjAxZWM3NTRhNTRlZmQ2OWNmODAzZTI2YzcxZTkzZGY4YTY0M2U2NjhhOTIyIiwiaWF0IjoxNzk5OTk5OTk1LCJleHAiOjE4MDAwMDAwNTUsImp0aSI6ImRhdGFicmlja3NfZml4dHVyZV93cm9uZ19hdWRpZW5jZV8xIiwiY2ZtIjp0cnVlfQ.DrNaYwXR6xUiQUKdXwQlzMts7cTKLtumR06GQPOe-eX-KlYthPxytSOxExNx9Yqtp1WnAfEEh2GavXjpluDtBw",
         "input": {
           "planId": "plan_fixture_1"
         },
@@ -652,7 +665,7 @@
           "capability": "databricks.write",
           "account": "work",
           "scope": {},
-          "manifest": "sha256:86332c6a2e1a9f0c8de80f17f2f9accdbe58fcf3c6350d77d46dcd3106694de1",
+          "manifest": "sha256:8fd22ea83fc7e4a1709f01ec754a54efd69cf803e26c71e93df8a643e668a922",
           "now": 1800000000
         },
         "store": {
@@ -665,7 +678,7 @@
       },
       {
         "name": "digest-mismatch",
-        "token": "eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoiaG9zdF8yMDI2XzEyIiwidHlwIjoicGx1Z2luLWNvbnRyYWN0LWFjdCtqd3QifQ.eyJhdWQiOiJAd2UtdGhlLXJlYmVsLWFsbGlhbmNlL2RhdGFicmlja3MtcGx1Z2luIiwiY29uc3VtZXIiOiJjb25zdW1lcjppbmJveCIsImNhcGFiaWxpdHkiOiJkYXRhYnJpY2tzLndyaXRlIiwiYWNjb3VudCI6IndvcmsiLCJzY29wZSI6e30sImFjdCI6ImRhdGFicmlja3Mud3JpdGUiLCJkaWdlc3QiOiJzaGEyNTY6NmY2ZDVkYWJhNjVhMGFhNGFkNmMxNTAzYjRjNTdmZjljOTkwOWI1YTU5OGFhMmRjMjA2MzRiMjQ0NjUyZDVlYyIsIm1hbmlmZXN0Ijoic2hhMjU2Ojg2MzMyYzZhMmUxYTlmMGM4ZGU4MGYxN2YyZjlhY2NkYmU1OGZjZjNjNjM1MGQ3N2Q0NmRjZDMxMDY2OTRkZTEiLCJpYXQiOjE3OTk5OTk5OTUsImV4cCI6MTgwMDAwMDA1NSwianRpIjoiZGF0YWJyaWNrc19maXh0dXJlX2RpZ2VzdF8xIiwiY2ZtIjp0cnVlfQ.eyzmvwyd5H-_NYGT9PMtdizG8FoMz7zit0HUk6g1OSRPPwqBeBH5myouMxEwpHbWYNO5Uc9oOlgYV8rpjA3CDw",
+        "token": "eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoiaG9zdF8yMDI2XzEyIiwidHlwIjoicGx1Z2luLWNvbnRyYWN0LWFjdCtqd3QifQ.eyJhdWQiOiJAd2UtdGhlLXJlYmVsLWFsbGlhbmNlL2RhdGFicmlja3MtcGx1Z2luIiwiY29uc3VtZXIiOiJjb25zdW1lcjppbmJveCIsImNhcGFiaWxpdHkiOiJkYXRhYnJpY2tzLndyaXRlIiwiYWNjb3VudCI6IndvcmsiLCJzY29wZSI6e30sImFjdCI6ImRhdGFicmlja3Mud3JpdGUiLCJkaWdlc3QiOiJzaGEyNTY6NmY2ZDVkYWJhNjVhMGFhNGFkNmMxNTAzYjRjNTdmZjljOTkwOWI1YTU5OGFhMmRjMjA2MzRiMjQ0NjUyZDVlYyIsIm1hbmlmZXN0Ijoic2hhMjU2OjhmZDIyZWE4M2ZjN2U0YTE3MDlmMDFlYzc1NGE1NGVmZDY5Y2Y4MDNlMjZjNzFlOTNkZjhhNjQzZTY2OGE5MjIiLCJpYXQiOjE3OTk5OTk5OTUsImV4cCI6MTgwMDAwMDA1NSwianRpIjoiZGF0YWJyaWNrc19maXh0dXJlX2RpZ2VzdF8xIiwiY2ZtIjp0cnVlfQ.yRtXbYENoNCs025GjwsZoCrxZtw1wAlZ319a2gJ-yvo3l1zKZHXhl5v4XSVF4vjbhTLNmGHOljkdszJCnUtrCw",
         "input": {
           "planId": "plan_fixture_2"
         },
@@ -679,7 +692,7 @@
           "capability": "databricks.write",
           "account": "work",
           "scope": {},
-          "manifest": "sha256:86332c6a2e1a9f0c8de80f17f2f9accdbe58fcf3c6350d77d46dcd3106694de1",
+          "manifest": "sha256:8fd22ea83fc7e4a1709f01ec754a54efd69cf803e26c71e93df8a643e668a922",
           "now": 1800000000
         },
         "store": {
@@ -692,7 +705,7 @@
       },
       {
         "name": "expired",
-        "token": "eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoiaG9zdF8yMDI2XzEyIiwidHlwIjoicGx1Z2luLWNvbnRyYWN0LWFjdCtqd3QifQ.eyJhdWQiOiJAd2UtdGhlLXJlYmVsLWFsbGlhbmNlL2RhdGFicmlja3MtcGx1Z2luIiwiY29uc3VtZXIiOiJjb25zdW1lcjppbmJveCIsImNhcGFiaWxpdHkiOiJkYXRhYnJpY2tzLndyaXRlIiwiYWNjb3VudCI6IndvcmsiLCJzY29wZSI6e30sImFjdCI6ImRhdGFicmlja3Mud3JpdGUiLCJkaWdlc3QiOiJzaGEyNTY6NmY2ZDVkYWJhNjVhMGFhNGFkNmMxNTAzYjRjNTdmZjljOTkwOWI1YTU5OGFhMmRjMjA2MzRiMjQ0NjUyZDVlYyIsIm1hbmlmZXN0Ijoic2hhMjU2Ojg2MzMyYzZhMmUxYTlmMGM4ZGU4MGYxN2YyZjlhY2NkYmU1OGZjZjNjNjM1MGQ3N2Q0NmRjZDMxMDY2OTRkZTEiLCJpYXQiOjE3OTk5OTk4ODAsImV4cCI6MTc5OTk5OTk0MCwianRpIjoiZGF0YWJyaWNrc19maXh0dXJlX2V4cGlyZWRfMSIsImNmbSI6dHJ1ZX0.kieuYB_wJCTCdwogbIsx7-O5cVw3gkHWVkzHhd8SN1LRoGi1EZRqxMmuGzByMO8Ke7Q6NTN4yJk8N_4DEuCeAQ",
+        "token": "eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoiaG9zdF8yMDI2XzEyIiwidHlwIjoicGx1Z2luLWNvbnRyYWN0LWFjdCtqd3QifQ.eyJhdWQiOiJAd2UtdGhlLXJlYmVsLWFsbGlhbmNlL2RhdGFicmlja3MtcGx1Z2luIiwiY29uc3VtZXIiOiJjb25zdW1lcjppbmJveCIsImNhcGFiaWxpdHkiOiJkYXRhYnJpY2tzLndyaXRlIiwiYWNjb3VudCI6IndvcmsiLCJzY29wZSI6e30sImFjdCI6ImRhdGFicmlja3Mud3JpdGUiLCJkaWdlc3QiOiJzaGEyNTY6NmY2ZDVkYWJhNjVhMGFhNGFkNmMxNTAzYjRjNTdmZjljOTkwOWI1YTU5OGFhMmRjMjA2MzRiMjQ0NjUyZDVlYyIsIm1hbmlmZXN0Ijoic2hhMjU2OjhmZDIyZWE4M2ZjN2U0YTE3MDlmMDFlYzc1NGE1NGVmZDY5Y2Y4MDNlMjZjNzFlOTNkZjhhNjQzZTY2OGE5MjIiLCJpYXQiOjE3OTk5OTk4ODAsImV4cCI6MTc5OTk5OTk0MCwianRpIjoiZGF0YWJyaWNrc19maXh0dXJlX2V4cGlyZWRfMSIsImNmbSI6dHJ1ZX0.cBJZaWGX_5kaq5Zgr5wEaHSz0f1_3_lg4rmQsIElXpRF0B688lKg8ihxSFVGuD20dPi5WWtp7dq5No6pUrteCQ",
         "input": {
           "planId": "plan_fixture_1"
         },
@@ -706,7 +719,7 @@
           "capability": "databricks.write",
           "account": "work",
           "scope": {},
-          "manifest": "sha256:86332c6a2e1a9f0c8de80f17f2f9accdbe58fcf3c6350d77d46dcd3106694de1",
+          "manifest": "sha256:8fd22ea83fc7e4a1709f01ec754a54efd69cf803e26c71e93df8a643e668a922",
           "now": 1800000000
         },
         "store": {
@@ -719,7 +732,7 @@
       },
       {
         "name": "replayed",
-        "token": "eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoiaG9zdF8yMDI2XzEyIiwidHlwIjoicGx1Z2luLWNvbnRyYWN0LWFjdCtqd3QifQ.eyJhdWQiOiJAd2UtdGhlLXJlYmVsLWFsbGlhbmNlL2RhdGFicmlja3MtcGx1Z2luIiwiY29uc3VtZXIiOiJjb25zdW1lcjppbmJveCIsImNhcGFiaWxpdHkiOiJkYXRhYnJpY2tzLndyaXRlIiwiYWNjb3VudCI6IndvcmsiLCJzY29wZSI6e30sImFjdCI6ImRhdGFicmlja3Mud3JpdGUiLCJkaWdlc3QiOiJzaGEyNTY6NmY2ZDVkYWJhNjVhMGFhNGFkNmMxNTAzYjRjNTdmZjljOTkwOWI1YTU5OGFhMmRjMjA2MzRiMjQ0NjUyZDVlYyIsIm1hbmlmZXN0Ijoic2hhMjU2Ojg2MzMyYzZhMmUxYTlmMGM4ZGU4MGYxN2YyZjlhY2NkYmU1OGZjZjNjNjM1MGQ3N2Q0NmRjZDMxMDY2OTRkZTEiLCJpYXQiOjE3OTk5OTk5OTUsImV4cCI6MTgwMDAwMDA1NSwianRpIjoiZGF0YWJyaWNrc19maXh0dXJlX3ZhbGlkXzEiLCJjZm0iOnRydWV9.NwJJkO_b_JcYQJ1NNnOpshqKdep1DL26cNbRjIDiRWYcM1WAmmh3DfksXscDzs7xl1qsHvPwzLV5E2XYfVl0CA",
+        "token": "eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoiaG9zdF8yMDI2XzEyIiwidHlwIjoicGx1Z2luLWNvbnRyYWN0LWFjdCtqd3QifQ.eyJhdWQiOiJAd2UtdGhlLXJlYmVsLWFsbGlhbmNlL2RhdGFicmlja3MtcGx1Z2luIiwiY29uc3VtZXIiOiJjb25zdW1lcjppbmJveCIsImNhcGFiaWxpdHkiOiJkYXRhYnJpY2tzLndyaXRlIiwiYWNjb3VudCI6IndvcmsiLCJzY29wZSI6e30sImFjdCI6ImRhdGFicmlja3Mud3JpdGUiLCJkaWdlc3QiOiJzaGEyNTY6NmY2ZDVkYWJhNjVhMGFhNGFkNmMxNTAzYjRjNTdmZjljOTkwOWI1YTU5OGFhMmRjMjA2MzRiMjQ0NjUyZDVlYyIsIm1hbmlmZXN0Ijoic2hhMjU2OjhmZDIyZWE4M2ZjN2U0YTE3MDlmMDFlYzc1NGE1NGVmZDY5Y2Y4MDNlMjZjNzFlOTNkZjhhNjQzZTY2OGE5MjIiLCJpYXQiOjE3OTk5OTk5OTUsImV4cCI6MTgwMDAwMDA1NSwianRpIjoiZGF0YWJyaWNrc19maXh0dXJlX3ZhbGlkXzEiLCJjZm0iOnRydWV9.e1vfcJPnin-AfxwJ9PaqX08JTj-comqIra56Jd-0bJ_vq3dJaeUt7AFDi601e4-hOMwoXbGSqgpmZ0sopdJKAw",
         "input": {
           "planId": "plan_fixture_1"
         },
@@ -733,7 +746,7 @@
           "capability": "databricks.write",
           "account": "work",
           "scope": {},
-          "manifest": "sha256:86332c6a2e1a9f0c8de80f17f2f9accdbe58fcf3c6350d77d46dcd3106694de1",
+          "manifest": "sha256:8fd22ea83fc7e4a1709f01ec754a54efd69cf803e26c71e93df8a643e668a922",
           "now": 1800000000
         },
         "store": {
@@ -754,7 +767,7 @@
     ],
     "status": {
       "name": "databricks",
-      "version": "0.0.0-beta.4",
+      "version": "0.0.0-beta.5",
       "host": {
         "version": "2.6.7",
         "range": "2.6.7",
@@ -786,6 +799,16 @@
   },
   "rpc": {
     "inputs": {
+      "accounts_add": {
+        "alias": "a0123456789ab",
+        "profile": {
+          "host": "https://dbc-dyn-1.cloud.databricks.com"
+        },
+        "label": "Dynamic workspace"
+      },
+      "accounts_remove": {
+        "alias": "a0123456789ab"
+      },
       "plan_write": {
         "sql": "CREATE TABLE main.default.orders (id INT)",
         "warehouse": "wh-small"
@@ -908,6 +931,20 @@
       },
       {
         "method": "start",
+        "ask": "denied",
+        "expect": {
+          "code": "PERMISSION_DENIED"
+        }
+      },
+      {
+        "method": "accounts_add",
+        "ask": "denied",
+        "expect": {
+          "code": "PERMISSION_DENIED"
+        }
+      },
+      {
+        "method": "accounts_remove",
         "ask": "denied",
         "expect": {
           "code": "PERMISSION_DENIED"

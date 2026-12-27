@@ -9,7 +9,7 @@
  */
 import type { Feature } from "../methods.js"
 import { DatabricksError } from "../domain/errors.js"
-import type { Options } from "../options.js"
+import { AccountSchema, type Options } from "../options.js"
 import type { AccountInfo, Mode } from "../ports.js"
 import { parseWorkspaceHost } from "./host.js"
 import type { ScopeChoice } from "./scopes.js"
@@ -25,16 +25,15 @@ export interface AccountSettings {
   readonly catalog?: string
   readonly schema?: string
   readonly scopes: ScopeChoice
+  readonly fence?: { readonly allow?: readonly string[]; readonly deny?: readonly string[] }
+  readonly inline?: { readonly deny?: readonly string[]; readonly piiTags?: readonly string[] }
   readonly tokenEnv?: string
   readonly clientSecretEnv?: string
   readonly profile?: string
 }
 
-/** Every configured account; empty when `options.accounts` is absent. */
-export function accountSettings(options: Options): AccountSettings[] {
-  const configured = options.accounts
-  if (!configured) return []
-  return Object.entries(configured).map(([alias, account]) => ({
+function toAccountSettings(alias: string, account: NonNullable<Options["accounts"]>[string]): AccountSettings {
+  return {
     alias,
     mode: account.mode,
     ...(account.host !== undefined ? { host: account.host } : {}),
@@ -45,10 +44,35 @@ export function accountSettings(options: Options): AccountSettings[] {
     ...(account.catalog !== undefined ? { catalog: account.catalog } : {}),
     ...(account.schema !== undefined ? { schema: account.schema } : {}),
     scopes: account.scopes,
+    ...(account.fence !== undefined ? { fence: account.fence } : {}),
+    ...(account.inline !== undefined ? { inline: account.inline } : {}),
     ...(account.tokenEnv !== undefined ? { tokenEnv: account.tokenEnv } : {}),
     ...(account.clientSecretEnv !== undefined ? { clientSecretEnv: account.clientSecretEnv } : {}),
     ...(account.profile !== undefined ? { profile: account.profile } : {}),
-  }))
+  }
+}
+
+/** Parse one account profile object (static or dynamic) into validated `AccountSettings`. */
+export function settingsFromProfile(alias: string, rawProfile: Readonly<Record<string, unknown>> | undefined): AccountSettings {
+  const parsed = AccountSchema.safeParse(rawProfile ?? {})
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0]
+    const path = issue?.code === "unrecognized_keys" ? [...issue.path, issue.keys[0]].join(".") : issue?.path.join(".")
+    const message = issue?.code === "unrecognized_keys" ? "this option does not exist" : (issue?.message ?? "invalid value")
+    throw new DatabricksError(
+      "OPTIONS_INVALID",
+      path ? `accounts.${alias}.${path} is invalid: ${message}.` : `accounts.${alias} profile is invalid: ${message}.`,
+      "Pass only supported Databricks account profile fields.",
+    )
+  }
+  return toAccountSettings(alias, parsed.data)
+}
+
+/** Every configured account; empty when `options.accounts` is absent. */
+export function accountSettings(options: Options): AccountSettings[] {
+  const configured = options.accounts
+  if (!configured) return []
+  return Object.entries(configured).map(([alias, account]) => toAccountSettings(alias, account))
 }
 
 /** The account `alias`, or the sole configured account when omitted; undefined when ambiguous or unknown. */
@@ -67,44 +91,49 @@ function invalidOption(alias: string, key: string, why: string, next: string): n
 const CLIENT_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{7,127}$/u
 export const ROLE_GROUP = /^\d{1,40}$/u
 
+/** Check one account's mode-specific settings. */
+export function validateAccountSettings(account: AccountSettings, allowCustomHost: boolean): void {
+  const { alias, mode } = account
+  if (account.host !== undefined) parseWorkspaceHost(account.host, allowCustomHost)
+  if (account.clientId !== undefined && !CLIENT_ID.test(account.clientId)) {
+    invalidOption(alias, "clientId", "is not an OAuth client ID", "Copy the client ID from the app connection in the account console.")
+  }
+  if (account.role !== undefined && !ROLE_GROUP.test(account.role)) {
+    invalidOption(
+      alias,
+      "role",
+      "is not a numeric group ID",
+      "Use the numeric ID of the role's backing group (account console → Identity and access → Groups); Databricks' assume_group takes the group ID.",
+    )
+  }
+  if (mode === "interactive") return
+  if (mode === "pat" && account.role !== undefined) {
+    invalidOption(alias, "role", "cannot apply to mode pat", "A personal access token is the person's own identity; use interactive or m2m to assume a role.")
+  }
+  if (account.host === undefined) invalidOption(alias, "host", "is required for a headless mode", "Set the workspace URL, such as https://dbc-1234abcd-5678.cloud.databricks.com.")
+  if (mode === "pat" && account.tokenEnv === undefined) {
+    invalidOption(alias, "tokenEnv", "is required for mode pat", "Name the environment variable that holds the personal access token, for example DATABRICKS_TOKEN.")
+  }
+  if (mode === "m2m") {
+    if (account.clientId === undefined) {
+      invalidOption(alias, "clientId", "is required for mode m2m", "Set the service principal's client ID, which is its application ID.")
+    }
+    if (account.clientSecretEnv === undefined) {
+      invalidOption(alias, "clientSecretEnv", "is required for mode m2m", "Name the environment variable that holds the OAuth secret, for example DATABRICKS_CLIENT_SECRET.")
+    }
+  }
+  if (mode === "cli" && account.profile === undefined) {
+    invalidOption(alias, "profile", "is required for mode cli", "Name the Databricks CLI profile, such as DEFAULT, that `databricks auth login` created.")
+  }
+}
+
 /**
  * Check every account's mode-specific settings at setup. Interactive accounts may leave `host` and `clientId` to the
  * sign-in form; a host that is set must be valid now, so a typo fails at startup instead of at the browser.
  */
 export function validateAccounts(options: Options): void {
   for (const account of accountSettings(options)) {
-    const { alias, mode } = account
-    if (account.host !== undefined) parseWorkspaceHost(account.host, options.allowCustomHost)
-    if (account.clientId !== undefined && !CLIENT_ID.test(account.clientId)) {
-      invalidOption(alias, "clientId", "is not an OAuth client ID", "Copy the client ID from the app connection in the account console.")
-    }
-    if (account.role !== undefined && !ROLE_GROUP.test(account.role)) {
-      invalidOption(
-        alias,
-        "role",
-        "is not a numeric group ID",
-        "Use the numeric ID of the role's backing group (account console → Identity and access → Groups); Databricks' assume_group takes the group ID.",
-      )
-    }
-    if (mode === "interactive") continue
-    if (mode === "pat" && account.role !== undefined) {
-      invalidOption(alias, "role", "cannot apply to mode pat", "A personal access token is the person's own identity; use interactive or m2m to assume a role.")
-    }
-    if (account.host === undefined) invalidOption(alias, "host", "is required for a headless mode", "Set the workspace URL, such as https://dbc-1234abcd-5678.cloud.databricks.com.")
-    if (mode === "pat" && account.tokenEnv === undefined) {
-      invalidOption(alias, "tokenEnv", "is required for mode pat", "Name the environment variable that holds the personal access token, for example DATABRICKS_TOKEN.")
-    }
-    if (mode === "m2m") {
-      if (account.clientId === undefined) {
-        invalidOption(alias, "clientId", "is required for mode m2m", "Set the service principal's client ID, which is its application ID.")
-      }
-      if (account.clientSecretEnv === undefined) {
-        invalidOption(alias, "clientSecretEnv", "is required for mode m2m", "Name the environment variable that holds the OAuth secret, for example DATABRICKS_CLIENT_SECRET.")
-      }
-    }
-    if (mode === "cli" && account.profile === undefined) {
-      invalidOption(alias, "profile", "is required for mode cli", "Name the Databricks CLI profile, such as DEFAULT, that `databricks auth login` created.")
-    }
+    validateAccountSettings(account, options.allowCustomHost)
   }
 }
 
@@ -140,6 +169,8 @@ export function accountInfo(account: AccountSettings, snapshotHost: string | und
     ...(account.warehouse !== undefined ? { warehouse: account.warehouse } : {}),
     ...(account.catalog !== undefined ? { catalog: account.catalog } : {}),
     ...(account.schema !== undefined ? { schema: account.schema } : {}),
+    ...(account.fence !== undefined ? { fence: account.fence } : {}),
+    ...(account.inline !== undefined ? { inline: account.inline } : {}),
   }
 }
 

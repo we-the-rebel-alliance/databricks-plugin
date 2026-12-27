@@ -29,6 +29,8 @@ export interface InlineInput {
   readonly tool: string
   /** Every source table the read resolved, `catalog.schema.table`. */
   readonly tables: readonly string[]
+  /** Optional inline override from a dynamic account profile. */
+  readonly inline?: { readonly deny?: readonly string[]; readonly piiTags?: readonly string[] }
 }
 
 /** The refusal that withholds the rows, or undefined when they may be returned inline. */
@@ -38,7 +40,7 @@ export function inlineRefusal(input: InlineInput): Refusal | undefined {
   if (input.options.inlinePii === "save-only") {
     return { code: "INLINE_WITHHELD", detail: "inlinePii is save-only on this account, so no rows are returned inline.", next: save }
   }
-  const inline = input.options.accounts?.[input.account]?.inline
+  const inline = input.inline ?? input.options.accounts?.[input.account]?.inline
   if (inline?.piiTags?.length) {
     return {
       code: "DEPENDENCIES_UNKNOWN",

@@ -31,6 +31,8 @@ export interface AccountInfo {
   readonly warehouse?: string
   readonly catalog?: string
   readonly schema?: string
+  readonly fence?: { readonly allow?: readonly string[]; readonly deny?: readonly string[] }
+  readonly inline?: { readonly deny?: readonly string[]; readonly piiTags?: readonly string[] }
   /**
    * Which guarantee holds: the person's identity, a service principal, or a role requested at sign-in. Status and
    * `PreparedRead.enforcement` read this field. See `Enforcement` in handlers/schemas.ts.
@@ -50,6 +52,8 @@ export interface Token {
 export interface AuthPort {
   accounts(): readonly AccountInfo[]
   account(alias?: string): AccountInfo
+  /** Live aliases (static plus dynamic), in order. */
+  aliases?(): readonly string[]
   /** A current token for `account` that carries every scope in `scopes`, or AUTH_REQUIRED / AUTH_SCOPE_MISSING. */
   token(account: string, scopes: readonly string[], signal: AbortSignal): Promise<Token>
   /** Cached non-secret sign-in summary (including verified `userId` when known). */

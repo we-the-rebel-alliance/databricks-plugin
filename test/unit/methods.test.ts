@@ -8,16 +8,16 @@ describe("the method table", () => {
     expect([...METHOD_NAMES].sort()).toEqual(declared)
   })
 
-  it("has 36 methods: 26 reads and one of each other class", () => {
+  it("has 38 methods: 26 reads, 3 admin and the other change classes", () => {
     const entries = METHOD_NAMES.map(methodOf)
     const byClass = entries.reduce<Record<string, number>>((counts, method) => ({ ...counts, [method.class]: (counts[method.class] ?? 0) + 1 }), {})
-    expect(entries.length).toBe(36)
+    expect(entries.length).toBe(38)
     expect(byClass.read).toBe(26)
     expect(byClass.write).toBe(4)
     expect(byClass.delete).toBe(2)
     expect(byClass.share).toBe(1)
     expect(byClass.export).toBe(2)
-    expect(byClass.admin).toBe(1)
+    expect(byClass.admin).toBe(3)
     expect(byClass.send).toBeUndefined()
   })
 

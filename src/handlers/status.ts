@@ -26,19 +26,24 @@ export function createStatusHandler(parts: StatusParts): MethodHandler {
     input: { type: "object", properties: {}, additionalProperties: false },
     output: STATUS_SCHEMA,
     async run(_input, call) {
-      const plan = accountsOf(manifest, deps.options as unknown as Record<string, unknown>)
-      if (!plan.ok) {
-        return statusAnswer({
-          manifest,
-          version,
-          hostVersion,
-          accounts: [],
-          problems: [...accountProblems, ...plan.problems],
-          unguardedAgents: await call.unguardedAgents(),
-        })
+      const live = deps.getAccounts?.()
+      let profiles = live
+      if (profiles === undefined) {
+        const plan = accountsOf(manifest, deps.options as unknown as Record<string, unknown>)
+        if (!plan.ok) {
+          return statusAnswer({
+            manifest,
+            version,
+            hostVersion,
+            accounts: [],
+            problems: [...accountProblems, ...plan.problems],
+            unguardedAgents: await call.unguardedAgents(),
+          })
+        }
+        profiles = plan.value.accounts
       }
       const signals: Record<string, { state: "ready" | "needs_sign_in" | "error"; owner?: { id: string; label: string }; reason?: string }> = {}
-      for (const profile of plan.value.accounts) {
+      for (const profile of profiles) {
         try {
           const host = deps.auth.account(profile.alias).host
           const epoch = deps.auth.identityEpoch?.(profile.alias)
@@ -54,7 +59,8 @@ export function createStatusHandler(parts: StatusParts): MethodHandler {
           }
         }
       }
-      const accounts = accountStatuses(plan.value.accounts, signals)
+      const accounts = accountStatuses(profiles, signals)
+      await deps.onStatuses?.(accounts)
       accountEvents.record(accounts, {
         traceparent: call.traceparent,
         ...(call.tracestate === undefined ? {} : { tracestate: call.tracestate }),

@@ -41,8 +41,8 @@ describe("the handler table", () => {
   })
 
   it("requires trust on every plugin-owned success answer schema", () => {
-    // status and saved_list use the contract's closed STATUS_SCHEMA and LIST_OPTIONS_SCHEMA, which do not define trust.
-    const contractOwned = new Set(["status", "saved_list"])
+    // status, saved_list, accounts_add and accounts_remove use closed contract schemas that do not define trust.
+    const contractOwned = new Set(["status", "saved_list", "accounts_add", "accounts_remove"])
     for (const [name, schema] of Object.entries(Outputs)) {
       if (contractOwned.has(name)) continue
       const json = z.toJSONSchema(schema, { io: "output", unrepresentable: "any" }) as { required?: string[] }

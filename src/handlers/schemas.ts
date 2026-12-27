@@ -108,6 +108,15 @@ const CommitInput = z.strictObject({ planId: z.string().min(1).max(128) })
 export const Inputs = {
   status: z.strictObject({ account: AccountInput }),
   accounts_list: z.strictObject({}),
+  accounts_add: z.strictObject({
+    alias: z.string().regex(/^[a-z][a-z0-9]{0,31}$/u).optional(),
+    profile: z.record(z.string(), z.unknown()).optional(),
+    label: z.string().min(1).max(160).optional(),
+    ownerId: z.string().min(1).max(320).optional(),
+  }),
+  accounts_remove: z.strictObject({
+    alias: z.string().regex(/^[a-z][a-z0-9]{0,31}$/u),
+  }),
   catalog: z.strictObject({
     account: AccountInput,
     catalog: z.string().max(255).optional(),
@@ -228,6 +237,20 @@ export const Outputs = {
       }),
     ),
     ...Untrusted,
+  }),
+  accounts_add: z.strictObject({
+    alias: z.string().min(1),
+    name: z.string().min(1),
+    addedAt: z.string().min(1),
+    label: z.string().min(1).optional(),
+    ownerId: z.string().min(1).optional(),
+    problems: z.array(z.string()),
+  }),
+  accounts_remove: z.strictObject({
+    alias: z.string().min(1),
+    name: z.string().min(1),
+    removed: z.literal(true),
+    problems: z.array(z.string()),
   }),
   catalog: z.object({
     ...Base,

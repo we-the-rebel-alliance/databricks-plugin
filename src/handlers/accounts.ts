@@ -56,8 +56,14 @@ export function createAccountsListHandler(parts: AccountsListParts): MethodHandl
       if (extra.length > 0) {
         throw new RegisterError(refusal("INPUT_INVALID", `accounts_list takes no input fields; remove ${extra.join(", ")}`, "Pass {} with no extra fields."))
       }
-      const plan = accountsOf(parts.manifest, (parts.deps.options ?? {}) as unknown as Record<string, unknown>)
-      const aliases = plan.ok ? plan.value.accounts.map((account) => account.alias) : []
+      const live = parts.deps.getAccounts?.()
+      const aliases =
+        live !== undefined
+          ? live.map((account) => account.alias)
+          : (() => {
+              const plan = accountsOf(parts.manifest, (parts.deps.options ?? {}) as unknown as Record<string, unknown>)
+              return plan.ok ? plan.value.accounts.map((account) => account.alias) : []
+            })()
       const accounts = await Promise.all(
         aliases.map((alias) => (parts.accountDetails !== undefined ? parts.accountDetails(alias) : fallbackEntry(parts.deps, alias))),
       )
