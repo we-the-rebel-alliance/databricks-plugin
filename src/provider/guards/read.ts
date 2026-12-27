@@ -160,6 +160,7 @@ export async function prepareRead(deps: GuardDeps, request: ReadRequest, signal:
       host: account.host,
       ...(roleGroupId !== undefined ? { roleGroupId } : {}),
       ...(userId !== undefined ? { userId } : {}),
+      ...(account.fence !== undefined ? { fence: account.fence } : {}),
       ...(catalog ? { catalog } : {}),
       ...(schema ? { schema } : {}),
       analysis,
@@ -167,9 +168,9 @@ export async function prepareRead(deps: GuardDeps, request: ReadRequest, signal:
     },
     signal,
   )
-  const fence = fenceRefusal(deps.options, account.alias, resolved.tables)
+  const fence = fenceRefusal(deps.options, account.alias, resolved.tables, account.fence)
   if (fence) throwRefusal(fence)
-  const inline = inlineRefusal({ options: deps.options, account: account.alias, tool: request.tool, tables: resolved.tables })
+  const inline = inlineRefusal({ options: deps.options, account: account.alias, tool: request.tool, tables: resolved.tables, ...(account.inline !== undefined ? { inline: account.inline } : {}) })
   if (inline) throwRefusal(inline)
   const warehouseWarnings: Warning[] = []
   const wait = request.wait ?? deps.options.wait

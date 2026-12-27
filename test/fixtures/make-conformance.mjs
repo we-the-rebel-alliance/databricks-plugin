@@ -244,6 +244,19 @@ const fixture = {
     required: { method: "catalog", code: "ACCOUNT_REQUIRED" },
     unknown: { method: "catalog", account: "nobodyhere", code: "ACCOUNT_UNKNOWN" },
     cursors: [{ method: "events_list", account: "work", other: "personal", code: "CURSOR_INVALID" }],
+    ownerSwap: {
+      method: "events_list",
+      account: "work",
+      previousOwner: "databricks:42",
+      nextOwner: "databricks:99",
+      code: "CURSOR_INVALID",
+    },
+    isolation: {
+      method: "events_list",
+      first: "work",
+      second: "personal",
+      isolated: true,
+    },
   },
   sources: {
     "databricks.queries": {
@@ -276,6 +289,14 @@ const fixture = {
   events: { emitted: ["changed"], status },
   rpc: {
     inputs: {
+      accounts_add: {
+        alias: "a0123456789ab",
+        profile: { host: "https://dbc-dyn-1.cloud.databricks.com" },
+        label: "Dynamic workspace",
+      },
+      accounts_remove: {
+        alias: "a0123456789ab",
+      },
       /** Every plan's input, so T1 can prove a commit refuses an allow rule with no planId and accepts one it minted. */
       plan_write: { sql: "CREATE TABLE main.default.orders (id INT)", warehouse: "wh-small" },
       plan_delete: { sql: "DROP TABLE main.default.orders", warehouse: "wh-small" },
@@ -292,7 +313,7 @@ const fixture = {
       stop: { planId: "plan_fixture_stop" },
       start: { planId: "plan_fixture_start" },
     },
-    calls: ["write", "delete", "share", "export", "run", "admin", "save", "cancel", "stop", "start"].map((method) => ({
+    calls: ["write", "delete", "share", "export", "run", "admin", "save", "cancel", "stop", "start", "accounts_add", "accounts_remove"].map((method) => ({
       method,
       ask: "denied",
       expect: { code: "PERMISSION_DENIED" },

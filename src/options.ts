@@ -2,6 +2,7 @@
 // ignored, so a typo cannot silently leave the plugin more open than the user meant. No option holds a secret:
 // `tokenEnv` and `clientSecretEnv` name environment variables, and `profile` names a CLI profile.
 import * as z from "zod"
+import { oauthClientOptions, type OAuthClientOptions } from "@we-the-rebel-alliance/plugin-contract/accounts"
 import { ACCESS_VALUES } from "./constants.js"
 import { SIZES, USD_PER_DBU, positiveUsdMicrosOf } from "./provider/cost.js"
 import { DatabricksError } from "./domain/errors.js"
@@ -31,6 +32,16 @@ const BudgetLimit = z.strictObject({ starts: z.number().int().min(0).optional(),
 /** A positive USD rate that converts exactly to whole safe integer microdollars. */
 const UsdRate = z.number().finite().refine((value) => positiveUsdMicrosOf(value) !== undefined, "must be a positive USD rate convertible exactly to whole microdollars")
 
+const OAuthOptionSchema = z.unknown().superRefine((value, ctx) => {
+  const checked = oauthClientOptions({ oauth: value })
+  if (!checked.ok) {
+    ctx.addIssue({ code: "custom", message: checked.problems.join("; ") })
+  }
+}).transform((value) => {
+  const checked = oauthClientOptions({ oauth: value })
+  return checked.ok ? checked.value : undefined
+})
+
 export const OptionsSchema = z.strictObject({
   access: z.enum(ACCESS_VALUES).default("all"),
   accounts: z.record(z.string().regex(/^[a-z][a-z0-9]{0,31}$/u, "an alias: lower-case letters and digits, starting with a letter"), AccountSchema).optional(),
@@ -52,11 +63,12 @@ export const OptionsSchema = z.strictObject({
   runTimeoutSeconds: z.number().int().min(60).max(172800).default(3600),
   admin: z.strictObject({ enabled: z.boolean().default(true), requireReason: z.boolean().default(true) }).default({ enabled: true, requireReason: true }),
   allowUntestedHost: z.boolean().default(false),
+  oauth: OAuthOptionSchema.optional(),
 })
 
-export type Options = z.output<typeof OptionsSchema>
+export type Options = Omit<z.output<typeof OptionsSchema>, "oauth"> & { readonly oauth?: OAuthClientOptions | undefined }
 
-const EXAMPLE = `"plugins": [{ "package": "github:we-the-rebel-alliance/databricks-plugin#v0.0.0-beta.4", "options": { "access": "ask-changes" } }]`
+const EXAMPLE = `"plugins": [{ "package": "github:we-the-rebel-alliance/databricks-plugin#v0.0.0-beta.5", "options": { "access": "ask-changes" } }]`
 
 /** Bytes for a size option: a number, or "32KiB", "256MiB", "1GiB". */
 export function bytesOf(value: number | string): number {

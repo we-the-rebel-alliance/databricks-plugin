@@ -19,7 +19,7 @@ import type { EnforcementKind } from "../handlers/schemas.js"
 import { DatabricksError } from "../domain/errors.js"
 import type { Options } from "../options.js"
 import type { AccountInfo, AuthPort, Token } from "../ports.js"
-import { accountSettings, accountInfo, settingsOf, validateAccounts, type AccountBase, type AccountSettings } from "./accounts.js"
+import { accountSettings, accountInfo, settingsFromProfile, settingsOf, validateAccountSettings, validateAccounts, type AccountBase, type AccountSettings } from "./accounts.js"
 import { readSignIn, type SignIn } from "./credential.js"
 import { authorizeDatabricks, OAUTH_METHOD_ID } from "./oauth.js"
 import { integrationIdFor, readSignInAnswer, signInForm } from "./form.js"
@@ -29,7 +29,20 @@ import { normalizeHost, parseWorkspaceHost } from "./host.js"
 import { bindingOfSignIn, deleteRefreshAlias, refreshKey, refreshSignIn, refreshState, type RefreshState } from "./refresh.js"
 import { featureOfScope, requestedScopes } from "./scopes.js"
 import { SignInSummaries, type SummaryStorage } from "./store.js"
-import { accountsOf, registerAccounts, type IntegrationMethodRegistration } from "@we-the-rebel-alliance/plugin-contract/accounts"
+import {
+  DEFAULT_ALIAS,
+  accountsOf,
+  createDynamicAccountsManager,
+  oauthClientOptions,
+  type AccountProfile,
+  type AccountStatus,
+  type DynamicAccountAddInput,
+  type DynamicAccountAddOutput,
+  type DynamicAccountRemoveInput,
+  type DynamicAccountRemoveOutput,
+  type DynamicAccountResult,
+  type IntegrationMethodRegistration,
+} from "@we-the-rebel-alliance/plugin-contract/accounts"
 import type { Manifest } from "@we-the-rebel-alliance/plugin-contract/manifest"
 import type { AuthContext, HostCredential } from "./types.js"
 
@@ -47,6 +60,8 @@ export interface CoreInput {
   readonly fetch: typeof globalThis.fetch
   /** Contract-supplied single-account profiles when `options.accounts` is absent or empty. */
   readonly fallbackAccounts?: readonly AccountSettings[]
+  /** Optional live merged static + dynamic settings provider (from `createDynamicAccountsManager`). */
+  readonly getSettings?: () => readonly AccountSettings[]
   /** Optional callback invoked when an alias is revoked (for example, to clear cached probe records). */
   readonly onRevoke?: (alias: string, host?: string) => void
   readonly runCli?: CliRunner
@@ -125,6 +140,11 @@ export class AuthCore implements AuthPort {
       // Probe-record cleanup must not block revocation state updates.
     }
     await this.input.summaries.forget(alias)
+  }
+
+  /** Live aliases (static plus dynamic), in order. */
+  aliases(): readonly string[] {
+    return this.allSettings().map((account) => account.alias)
   }
 
   /** The account as far as a display goes: only one whose workspace is known (from the options or the summary). */
@@ -327,6 +347,7 @@ export class AuthCore implements AuthPort {
   }
 
   private allSettings(): readonly AccountSettings[] {
+    if (this.input.getSettings !== undefined) return this.input.getSettings()
     const configured = accountSettings(this.input.options)
     if (configured.length > 0) return configured
     return this.input.fallbackAccounts ?? []
@@ -466,6 +487,8 @@ export interface CreateAuthInput {
   readonly authorizeEndpoint?: string
   readonly tokenEndpoint?: string
   readonly timeoutMs?: number
+  /** Defer `manager.sync()` and event watching until the returned `sync()` is called (so `register` installs guards first). */
+  readonly deferSync?: boolean
 }
 
 /** Non-secret per-alias summary returned by `accounts_list`. */
@@ -479,11 +502,16 @@ export interface AccountListEntry {
   readonly active: boolean
 }
 
-/** One OAuth integration per interactive account, plus non-secret account listing, revoke and watcher disposal. */
+/** One OAuth integration per interactive account, plus non-secret account listing, dynamic account management, revoke and watcher disposal. */
 export interface AuthSetup {
   readonly port: AuthPort
   readonly problems: readonly string[]
+  readonly profiles?: () => readonly AccountProfile[]
+  readonly sync?: () => Promise<void>
+  readonly addAccount?: (input?: DynamicAccountAddInput) => Promise<DynamicAccountResult<DynamicAccountAddOutput>>
+  readonly removeAccount?: (input: DynamicAccountRemoveInput) => Promise<DynamicAccountResult<DynamicAccountRemoveOutput>>
   readonly accountDetails?: (alias: string) => Promise<AccountListEntry>
+  readonly statuses?: () => Promise<readonly AccountStatus[]>
   readonly revoke?: (alias: string) => Promise<void>
   readonly dispose?: () => Promise<void>
 }
@@ -511,6 +539,10 @@ function safeHost(raw: string | undefined, allowCustomHost: boolean): string | u
  * a headless alias reads its token from the environment or the CLI and needs no sign-in.
  */
 export async function createAuth(input: CreateAuthInput & { readonly manifest: Manifest }): Promise<AuthSetup> {
+  const oauthChecked = oauthClientOptions(input.options as unknown as Record<string, unknown>)
+  if (!oauthChecked.ok) {
+    throw new DatabricksError("OPTIONS_INVALID", oauthChecked.problems.join("; "), "Fix options.oauth in opencode.json (no client secret, no callback port, HTTPS URLs only).")
+  }
   validateAccounts(input.options)
   const context = input.ctx as AuthContext
   const fetch = input.fetch ?? globalThis.fetch
@@ -523,8 +555,26 @@ export async function createAuth(input: CreateAuthInput & { readonly manifest: M
     if (!plan.ok) return []
     return plan.value.accounts.map((account) => ({ alias: account.alias, mode: "interactive" as const, features: [], scopes: "fine" as const }))
   })()
+
+  const profileToSettings = (account: AccountProfile): AccountSettings | undefined => {
+    const staticEntry = settingsOf(input.options, account.alias)
+    if (staticEntry !== undefined) return staticEntry
+    if (account.profile === undefined) {
+      return fallbackAccounts.find((entry) => entry.alias === account.alias) ?? { alias: account.alias, mode: "interactive", features: [], scopes: "fine" }
+    }
+    try {
+      return settingsFromProfile(account.alias, account.profile)
+    } catch {
+      return undefined
+    }
+  }
+
+  let getLiveSettings = (): readonly AccountSettings[] => (configuredAccounts.length > 0 ? configuredAccounts : fallbackAccounts)
   const lookupSettings = (alias: string): AccountSettings | undefined =>
-    settingsOf(input.options, alias) ?? fallbackAccounts.find((account) => account.alias === alias)
+    getLiveSettings().find((account) => account.alias === alias) ??
+    settingsOf(input.options, alias) ??
+    fallbackAccounts.find((account) => account.alias === alias)
+
   const core = new AuthCore({
     options: input.options,
     credentials: { read: (alias, signal) => readHostCredential(context.integration.connection, alias, signal) },
@@ -533,18 +583,26 @@ export async function createAuth(input: CreateAuthInput & { readonly manifest: M
     now,
     fetch,
     ...(fallbackAccounts.length > 0 ? { fallbackAccounts } : {}),
+    getSettings: () => getLiveSettings(),
     ...(input.onRevoke !== undefined ? { onRevoke: input.onRevoke } : {}),
     ...(input.runCli !== undefined ? { runCli: input.runCli } : {}),
     ...(input.cliCommand !== undefined ? { cliCommand: input.cliCommand } : {}),
     ...(input.tokenEndpoint !== undefined ? { tokenEndpoint: input.tokenEndpoint } : {}),
   })
   await core.load()
-  const registered = await registerAccounts(context, {
+
+  const manager = createDynamicAccountsManager(context, {
     manifest: input.manifest,
-    options: input.options,
+    options: input.options as unknown as Record<string, unknown>,
+    // `options.oauth` is validated above and intentionally not forwarded to Databricks workspace OAuth endpoints.
     auth: (account): readonly IntegrationMethodRegistration[] => {
-      const settings = lookupSettings(account.alias)
+      const settings = profileToSettings(account)
       if (settings === undefined || settings.mode !== "interactive") return []
+      try {
+        validateAccountSettings(settings, input.options.allowCustomHost)
+      } catch {
+        return []
+      }
       return [
         {
           integrationID: "",
@@ -590,35 +648,72 @@ export async function createAuth(input: CreateAuthInput & { readonly manifest: M
     },
   })
 
-  const interactiveAliases = (configuredAccounts.length > 0 ? configuredAccounts : fallbackAccounts)
-    .filter((account) => account.mode === "interactive")
-    .map((account) => account.alias)
+  getLiveSettings = () => {
+    const live = manager.profiles()
+    const resolved: AccountSettings[] = []
+    for (const profile of live) {
+      const settings = profileToSettings(profile)
+      if (settings !== undefined) resolved.push(settings)
+    }
+    if (resolved.length > 0) return resolved
+    return configuredAccounts.length > 0 ? configuredAccounts : fallbackAccounts
+  }
+
+  const problems: string[] = []
   const lastConnections = new Map<string, string | undefined>()
+  const aliasGenerations = new Map<string, number>()
+
+  let accountOpQueue: Promise<void> = Promise.resolve()
+  const runAccountOp = <T>(work: () => Promise<T>): Promise<T> => {
+    const run = accountOpQueue.then(work, work)
+    accountOpQueue = run.then(
+      () => undefined,
+      () => undefined,
+    )
+    return run
+  }
+
+  const aliasGeneration = (alias: string): number => aliasGenerations.get(alias) ?? 0
+  const bumpAliasGeneration = (alias: string): void => {
+    aliasGenerations.set(alias, aliasGeneration(alias) + 1)
+  }
+
+  const interactiveAliases = (): string[] =>
+    getLiveSettings()
+      .filter((account) => account.mode === "interactive")
+      .map((account) => account.alias)
 
   const checkAlias = async (alias: string): Promise<void> => {
+    const generation = aliasGeneration(alias)
+    if (!interactiveAliases().includes(alias)) return
     const conn = await context.integration?.connection?.active(integrationIdFor(alias)).catch(() => undefined)
-    const id = conn?.type === "credential" && typeof conn.id === "string" && conn.id !== "" ? conn.id : undefined
-    const previous = lastConnections.get(alias)
-    if (id !== undefined) lastConnections.set(alias, id)
-    else lastConnections.delete(alias)
-    if (previous !== undefined && previous !== id) {
-      await core.revoke(alias)
-    }
+    await runAccountOp(async () => {
+      if (aliasGeneration(alias) !== generation || !interactiveAliases().includes(alias)) return
+      const id = conn?.type === "credential" && typeof conn.id === "string" && conn.id !== "" ? conn.id : undefined
+      const previous = lastConnections.get(alias)
+      if (id !== undefined) lastConnections.set(alias, id)
+      else lastConnections.delete(alias)
+      if (previous !== undefined && previous !== id) {
+        await core.revoke(alias)
+      }
+    })
   }
 
   const stopped = new AbortController()
   let watchTask: Promise<void> | undefined
-  const subscribe = context.event?.subscribe
-  if (subscribe !== undefined && interactiveAliases.length > 0) {
+  const startWatcher = (): void => {
+    if (watchTask !== undefined || stopped.signal.aborted) return
+    const subscribe = context.event?.subscribe
+    if (subscribe === undefined) return
     watchTask = (async () => {
       try {
-        for (const alias of interactiveAliases) {
+        for (const alias of interactiveAliases()) {
           if (stopped.signal.aborted) break
           await checkAlias(alias).catch(() => undefined)
         }
         for await (const _event of subscribe({ types: [...WATCHED_EVENTS], signal: stopped.signal })) {
           if (stopped.signal.aborted) break
-          for (const alias of interactiveAliases) {
+          for (const alias of interactiveAliases()) {
             if (stopped.signal.aborted) break
             await checkAlias(alias).catch(() => undefined)
           }
@@ -629,8 +724,93 @@ export async function createAuth(input: CreateAuthInput & { readonly manifest: M
     })()
   }
 
+  const sync = async (): Promise<void> =>
+    runAccountOp(async () => {
+      const registered = await manager.sync()
+      problems.splice(0, problems.length, ...registered.problems)
+      startWatcher()
+    })
+
+  if (input.deferSync !== true) {
+    await sync()
+  }
+
+  const addAccount = async (rawInput?: DynamicAccountAddInput): Promise<DynamicAccountResult<DynamicAccountAddOutput>> =>
+    runAccountOp(async () => {
+      if (rawInput !== undefined && typeof rawInput === "object" && rawInput !== null && !Array.isArray(rawInput)) {
+        const candidate = rawInput.alias
+        if (candidate !== undefined) {
+          if (typeof candidate !== "string" || candidate === "__proto__" || candidate === "constructor" || candidate === "prototype") {
+            return {
+              ok: false,
+              code: "ACCOUNT_INVALID",
+              what: `alias "${String(candidate)}" is invalid or reserved`,
+              next: "Choose a lowercase letter followed by up to 31 lowercase letters or digits, or omit alias to generate one.",
+            }
+          }
+          const isStatic = Object.hasOwn(input.options.accounts ?? {}, candidate)
+          const existingAliases = new Set(manager.profiles().map((profile) => profile.alias))
+          if (isStatic || (existingAliases.has(candidate) && candidate !== DEFAULT_ALIAS)) {
+            return {
+              ok: false,
+              code: "ACCOUNT_DUPLICATE",
+              what: `account "${candidate}" already exists`,
+              next: "Choose a different alias or omit it to generate one.",
+            }
+          }
+          if (candidate === DEFAULT_ALIAS) {
+            return {
+              ok: false,
+              code: "ACCOUNT_INVALID",
+              what: `"${DEFAULT_ALIAS}" is reserved for the default account`,
+              next: "Choose a different alias or omit it to generate one.",
+            }
+          }
+        }
+        if (rawInput.profile !== undefined) {
+          if (typeof rawInput.profile !== "object" || rawInput.profile === null || Array.isArray(rawInput.profile)) {
+            return {
+              ok: false,
+              code: "ACCOUNT_INVALID",
+              what: "profile must be an object",
+              next: "Pass a profile matching the manifest's profile schema.",
+            }
+          }
+          const probeAlias = typeof candidate === "string" && /^[a-z][a-z0-9]{0,31}$/u.test(candidate) ? candidate : "account"
+          try {
+            const settings = settingsFromProfile(probeAlias, rawInput.profile)
+            validateAccountSettings(settings, input.options.allowCustomHost)
+          } catch (error) {
+            if (error instanceof DatabricksError) {
+              return { ok: false, code: "ACCOUNT_INVALID", what: error.detail, next: error.nextStep }
+            }
+            return { ok: false, code: "ACCOUNT_INVALID", what: error instanceof Error ? error.message : String(error), next: "Fix the account profile and try again." }
+          }
+        }
+      }
+      const result = await manager.add(rawInput)
+      if (result.ok) {
+        bumpAliasGeneration(result.value.alias)
+        lastConnections.delete(result.value.alias)
+        problems.splice(0, problems.length, ...result.value.problems)
+      }
+      return result
+    })
+
+  const removeAccount = async (rawInput: DynamicAccountRemoveInput): Promise<DynamicAccountResult<DynamicAccountRemoveOutput>> =>
+    runAccountOp(async () => {
+      const result = await manager.remove(rawInput)
+      if (result.ok) {
+        bumpAliasGeneration(result.value.alias)
+        lastConnections.delete(result.value.alias)
+        await core.revoke(result.value.alias)
+        problems.splice(0, problems.length, ...result.value.problems)
+      }
+      return result
+    })
+
   const accountDetails = async (alias: string): Promise<AccountListEntry> => {
-    const settings = settingsOf(input.options, alias)
+    const settings = lookupSettings(alias)
     const integration = integrationIdFor(alias)
     const mode = settings?.mode ?? "interactive"
     const summary = core.summary(alias)
@@ -664,14 +844,29 @@ export async function createAuth(input: CreateAuthInput & { readonly manifest: M
     }
   }
 
+  const statuses = async (): Promise<readonly AccountStatus[]> => {
+    const entries = await Promise.all(manager.profiles().map((profile) => accountDetails(profile.alias)))
+    return entries.map((entry) => ({
+      alias: entry.account,
+      state: entry.active ? "ready" : "needs_sign_in",
+    }))
+  }
+
   return {
     port: core.port,
-    problems: registered.problems,
+    problems,
+    profiles: () => manager.profiles(),
+    sync,
+    addAccount,
+    removeAccount,
     accountDetails,
-    revoke: async (alias: string) => {
-      lastConnections.delete(alias)
-      await core.revoke(alias)
-    },
+    statuses,
+    revoke: async (alias: string) =>
+      runAccountOp(async () => {
+        bumpAliasGeneration(alias)
+        lastConnections.delete(alias)
+        await core.revoke(alias)
+      }),
     dispose: async () => {
       stopped.abort()
       await watchTask?.catch(() => undefined)

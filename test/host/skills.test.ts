@@ -29,8 +29,71 @@ interface Host {
   close(): Promise<void>
 }
 
+async function runHostWithPlugin(
+  definition: Plugin.Plugin,
+  expectedConnected: boolean,
+  ids: readonly string[],
+  options?: Record<string, unknown>,
+): Promise<void> {
+  const project = mkdtempSync(join(tmpdir(), "databricks-skill-project-"))
+  const wrapped: Plugin.Plugin =
+    options === undefined
+      ? definition
+      : {
+          ...definition,
+          setup: (ctx) => definition.setup({ ...ctx, options }),
+        }
+  try {
+    const host = (await OpenCode.create({
+      plugins: [wrapped],
+      config: { directory: project },
+      app: { name: "opencode", version: "2.6.7" },
+      log: { level: "error", emit: () => undefined },
+    })) as unknown as Host
+
+    try {
+      const session = await host.sessions.create({ location: { directory: project }, agent: "build", permissions: [] })
+      await host.sessions.prompt({ sessionID: session.id, text: "activate the skill registration", delivery: "queue" }).catch(() => undefined)
+      await waitForActivation({
+        isActive: async () => {
+          const list = await host.plugin.list({ location: { directory: project } }).catch(() => undefined)
+          return list?.data.some((candidate) => candidate.id === definition.id) ?? false
+        },
+        timeoutMs: 20_000,
+      })
+      const answer = await host.skill.list({ location: { directory: project } })
+      for (const id of ids) {
+        const skill = answer.data.find((candidate) => candidate.id === id)
+        if (!expectedConnected) {
+          expect(skill, `the host registered ${id} while disconnected`).toBeUndefined()
+          continue
+        }
+        expect(skill, `the host did not register the ${id} skill`).toBeDefined()
+        expect(skill!.name).toBe(id)
+        expect(skill!.path).toBe(join(root, "skills", id, "SKILL.md"))
+        expect(skill!.content.trim().length).toBeGreaterThan(0)
+        const text = readFileSync(skill!.path, "utf8")
+        const frontmatter = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(text)
+        expect(frontmatter, `the ${id} skill has no frontmatter`).not.toBeNull()
+        const parsed = parseYaml(frontmatter![1] ?? "") as { readonly description?: unknown }
+        expect(typeof parsed.description, `the ${id} skill has no YAML description`).toBe("string")
+        const expected = parsed.description as string
+        expect(expected.trim(), `the ${id} skill has an empty description`).not.toBe("")
+        for (const marker of [">", "|", ">-", "|-", ">+", "|+"]) {
+          expect(expected.trim(), `the ${id} skill registers the block marker ${marker}, not its text`).not.toBe(marker)
+        }
+        expect(skill!.description, `the ${id} skill description is not the YAML text`).toBe(expected)
+      }
+    } finally {
+      await host.close()
+    }
+  } finally {
+    rmSync(project, { recursive: true, force: true })
+  }
+}
+
 describe("the packaged skills", () => {
-  it("are all registered on the embedded OpenCode 2.6.7 host with their YAML descriptions", async () => {
+  it("stay quiet when disconnected and register on the embedded OpenCode 2.6.7 host when connected", async () => {
     const entry = resolve({ directory: root }).server
     expect(entry, "the package has no server entry").toBeDefined()
     const module = (await load(entry!)) as { readonly default?: Plugin.Plugin }
@@ -46,49 +109,22 @@ describe("the packaged skills", () => {
 
     // An empty project: OpenCode discovers `<project>/skills/` itself, so using the repository root here would let
     // the test pass without `registerSkills`. The skills must come from the plugin's transform alone.
-    const project = mkdtempSync(join(tmpdir(), "databricks-skill-project-"))
-    try {
-      const host = (await OpenCode.create({
-        plugins: [definition],
-        config: { directory: project },
-        app: { name: "opencode", version: "2.6.7" },
-        log: { level: "error", emit: () => undefined },
-      })) as unknown as Host
+    await runHostWithPlugin(definition, false, ids)
 
-      try {
-        const session = await host.sessions.create({ location: { directory: project }, agent: "build", permissions: [] })
-        await host.sessions.prompt({ sessionID: session.id, text: "activate the skill registration", delivery: "queue" }).catch(() => undefined)
-        await waitForActivation({
-          isActive: async () => {
-            const list = await host.plugin.list({ location: { directory: project } }).catch(() => undefined)
-            return list?.data.some((candidate) => candidate.id === definition.id) ?? false
+    const envKey = "DATABRICKS_SKILL_HOST_TEST_CRED"
+    process.env[envKey] = "synthetic-test-value"
+    try {
+      await runHostWithPlugin(definition, true, ids, {
+        accounts: {
+          work: {
+            mode: "pat",
+            host: "https://dbc-skill-test.cloud.databricks.com",
+            tokenEnv: envKey,
           },
-          timeoutMs: 20_000,
-        })
-        const answer = await host.skill.list({ location: { directory: project } })
-        for (const id of ids) {
-          const skill = answer.data.find((candidate) => candidate.id === id)
-          expect(skill, `the host did not register the ${id} skill`).toBeDefined()
-          expect(skill!.name).toBe(id)
-          expect(skill!.path).toBe(join(root, "skills", id, "SKILL.md"))
-          expect(skill!.content.trim().length).toBeGreaterThan(0)
-          const text = readFileSync(skill!.path, "utf8")
-          const frontmatter = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(text)
-          expect(frontmatter, `the ${id} skill has no frontmatter`).not.toBeNull()
-          const parsed = parseYaml(frontmatter![1] ?? "") as { readonly description?: unknown }
-          expect(typeof parsed.description, `the ${id} skill has no YAML description`).toBe("string")
-          const expected = parsed.description as string
-          expect(expected.trim(), `the ${id} skill has an empty description`).not.toBe("")
-          for (const marker of [">", "|", ">-", "|-", ">+", "|+"]) {
-            expect(expected.trim(), `the ${id} skill registers the block marker ${marker}, not its text`).not.toBe(marker)
-          }
-          expect(skill!.description, `the ${id} skill description is not the YAML text`).toBe(expected)
-        }
-      } finally {
-        await host.close()
-      }
+        },
+      })
     } finally {
-      rmSync(project, { recursive: true, force: true })
+      delete process.env[envKey]
     }
-  }, 90_000)
+  }, 120_000)
 })

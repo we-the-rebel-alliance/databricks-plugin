@@ -21,7 +21,7 @@ const OLD_TOOLS = [
   "plan", "events_list", "saved_read", "save", "write", "delete", "share", "export", "run", "admin", "cancel", "stop",
 ] as const
 const PLAN_METHODS = ["plan_write", "plan_delete", "plan_share", "plan_export", "plan_run", "plan_admin", "plan_save", "plan_cancel", "plan_stop", "plan_start"] as const
-const NEW_METHODS = ["accounts_list", "start", "probe", "saved_list"] as const
+const NEW_METHODS = ["accounts_add", "accounts_list", "accounts_remove", "start", "probe", "saved_list"] as const
 const EXPECTED_TOOLS = [...OLD_TOOLS.filter((name) => name !== "plan"), ...PLAN_METHODS, ...NEW_METHODS].sort()
 
 afterAll(() => rmSync(work, { recursive: true, force: true }))
@@ -32,7 +32,7 @@ describe("parity after load", () => {
     try {
       expect(run.failure).toBeUndefined()
       expect(run.refusal).toBeUndefined()
-      expect(EXPECTED_TOOLS).toHaveLength(36)
+      expect(EXPECTED_TOOLS).toHaveLength(38)
       expect(run.tools.map((tool) => tool.name).sort()).toEqual(EXPECTED_TOOLS)
       expect([...(run.rpc?.methods ?? [])].sort()).toEqual(EXPECTED_TOOLS)
       expect([...METHOD_NAMES].sort()).toEqual(EXPECTED_TOOLS)
@@ -41,8 +41,10 @@ describe("parity after load", () => {
     }
   }, 90_000)
 
-  it("registers both skills and leaves the removed commands and agents absent", async () => {
+  it("registers both skills once connected and leaves the removed commands and agents absent", async () => {
     expect(existsSync(join(work, "skills"))).toBe(false)
+    const envKey = "DATABRICKS_PARITY_TEST_CRED"
+    process.env[envKey] = "synthetic-parity-value"
     const { OpenCode } = (await import("@opencode/sdk")) as typeof import("@opencode/sdk")
     let ready = false
     const probe = Plugin.define({ id: "databricks-parity-probe", setup: () => { ready = true } })
@@ -51,7 +53,20 @@ describe("parity after load", () => {
       app: { version: "2.6.7" },
       config: {
         content: JSON.stringify({
-          plugins: [{ package: repo, options: {} }],
+          plugins: [
+            {
+              package: repo,
+              options: {
+                accounts: {
+                  work: {
+                    mode: "pat",
+                    host: "https://dbc-parity.cloud.databricks.com",
+                    tokenEnv: envKey,
+                  },
+                },
+              },
+            },
+          ],
           providers: { lmstudio: { settings: { baseURL: "" } }, ollama: { settings: { baseURL: "" } }, vllm: { settings: { baseURL: "" } } },
         }),
         directory: work,
@@ -94,6 +109,7 @@ describe("parity after load", () => {
       expect(agents.filter((id) => id.includes("databricks"))).toEqual([])
     } finally {
       await client.close()
+      delete process.env[envKey]
     }
   }, 90_000)
 })

@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.0.0-beta.5 (2026-12-27)
+
+- **Contract `beta.4` pin:** moves `@we-the-rebel-alliance/plugin-contract` to `v0.0.0-beta.4` (commit
+  `df67af905f984eb7d88ec2eae63bedfa25e61bc2`) over `git+https://`.
+- **Options-based `oauth` validation:** accepts and validates `options.oauth` via `oauthClientOptions` (with
+  `OAUTH_CLIENT_OPTIONS_SCHEMA` in `package.json`), rejecting client secrets, fixed callback ports and non-HTTPS URLs,
+  without reading `process.env` or forwarding a shared CIMD client ID to Databricks workspace OAuth endpoints.
+- **Quiet skills until connected:** gates skill registration with `createQuietSurface({ connected: hasConnectedAccount(...) })`,
+  updating on `status` and dynamic account changes, and disposing on teardown and partial setup failure.
+- **Live multi-account management:** migrates `createAuth` to `createDynamicAccountsManager` (`accounts.dynamic.v1`),
+  passes `getAccounts` to `register(...)` before syncing integrations, and exposes `accounts_add` and
+  `accounts_remove` on the primary `databricks` RPC door (`class: "admin"`, `effect: "ask"`, `accounts: "none"`).
+  Dynamic accounts preserve `fence`, `inline` and default workspace settings, and removing an alias clears only that
+  alias's cached state without disturbing siblings.
+- **Rate-limit retry preservation:** forwards `retryAfterSec` across `SourceError`, `DatabricksError` and contract
+  `refusal` responses.
+- **Conformance:** adds `ownerSwap`, `isolation`, and `accounts_add`/`accounts_remove` entries to
+  `fixtures/conformance.json`.
+
 ## 0.0.0-beta.4 (2026-12-27)
 
 - **No hardcoded default account name in shared multi-account paths:** removes `"default"` and `DEFAULT_ALIAS`

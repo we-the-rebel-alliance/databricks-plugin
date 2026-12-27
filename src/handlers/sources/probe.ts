@@ -23,7 +23,10 @@ const probe: Handler<"probe"> = async (input, call, deps) => {
   const asked = input.source ?? "queries"
   const name = SOURCES[asked]
   if (name === undefined) throw new RegisterError(refusal("SOURCE_UNKNOWN", `This plugin has no source "${asked}".`, "Pass databricks.queries, databricks.runs or databricks.saved."))
-  const aliases = Object.keys(deps.options.accounts ?? {})
+  const liveAliases = deps.auth?.aliases?.() ?? []
+  const staticAliases = Object.keys(deps.options.accounts ?? {})
+  const knownAliases = (deps.auth?.accounts?.() ?? []).map((entry) => entry.alias)
+  const aliases = liveAliases.length > 0 ? liveAliases : [...new Set([...staticAliases, ...knownAliases])]
   let account: string
   if (input.account !== undefined && input.account !== "") {
     account = input.account
@@ -32,14 +35,7 @@ const probe: Handler<"probe"> = async (input, call, deps) => {
   } else if (aliases.length > 1) {
     throw new RegisterError(refusal("ACCOUNT_REQUIRED", `${aliases.length} Databricks accounts are configured and the call names none.`, `Pass account, one of: ${aliases.join(", ")}.`))
   } else {
-    const known = deps.auth?.accounts?.() ?? []
-    if (known.length === 1 && known[0]) {
-      account = known[0].alias
-    } else if (known.length > 1) {
-      throw new RegisterError(refusal("ACCOUNT_REQUIRED", `${known.length} Databricks accounts are available and the call names none.`, `Pass account, one of: ${known.map((entry) => entry.alias).join(", ")}.`))
-    } else {
-      throw new RegisterError(refusal("ACCOUNT_REQUIRED", "No Databricks account is configured for this call.", "Configure an account under options.accounts, or pass account explicitly."))
-    }
+    throw new RegisterError(refusal("ACCOUNT_REQUIRED", "No Databricks account is configured for this call.", "Configure an account under options.accounts, or pass account explicitly."))
   }
   if (aliases.length > 0 && !aliases.includes(account)) {
     throw new RegisterError(refusal("ACCOUNT_UNKNOWN", `This plugin has no account "${account}".`, `Pass one of: ${aliases.join(", ")}.`))

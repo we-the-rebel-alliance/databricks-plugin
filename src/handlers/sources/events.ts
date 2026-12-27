@@ -174,7 +174,8 @@ export interface PageRequest {
 
 /** The account a source's `events_list` is for, checked against the plugin's accounts. */
 function accountOf(deps: Deps, requested: string | undefined): string {
-  const names = Object.keys(deps.options.accounts ?? {})
+  const liveAliases = deps.auth?.aliases?.() ?? []
+  const names = liveAliases.length > 0 ? liveAliases : Object.keys(deps.options.accounts ?? {})
   const chosen = sourceAccountOf(deps.options.accounts, requested, deps.auth)
   try {
     deps.auth.account(chosen)

@@ -20,21 +20,21 @@ export interface Fence {
   readonly deny?: readonly string[]
 }
 
-export function fenceOf(options: Options, account: string): Fence | undefined {
-  const fence = options.accounts?.[account]?.fence
+export function fenceOf(options: Options, account: string, override?: Fence): Fence | undefined {
+  const fence = override ?? options.accounts?.[account]?.fence
   if (!fence) return undefined
   if (!fence.allow?.length && !fence.deny?.length) return undefined
   return fence
 }
 
 /** Whether the account has a fence at all: a view with unknown dependencies is refused when it does. */
-export function fenceApplies(options: Options, account: string): boolean {
-  return fenceOf(options, account) !== undefined
+export function fenceApplies(options: Options, account: string, override?: Fence): boolean {
+  return fenceOf(options, account, override) !== undefined
 }
 
 /** The refusal for the first table the fence excludes, or undefined when every table passes. */
-export function fenceRefusal(options: Options, account: string, tables: readonly string[]): Refusal | undefined {
-  const fence = fenceOf(options, account)
+export function fenceRefusal(options: Options, account: string, tables: readonly string[], override?: Fence): Refusal | undefined {
+  const fence = fenceOf(options, account, override)
   if (!fence) return undefined
   for (const table of tables) {
     const denied = firstMatch(fence.deny, table)

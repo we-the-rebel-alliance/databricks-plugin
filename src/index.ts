@@ -4,8 +4,9 @@
  * the plugin's ports, handlers and packaged skills.
  */
 import { Plugin } from "@opencode/plugin"
+import { createQuietSurface, hasConnectedAccount, type QuietSurface } from "@we-the-rebel-alliance/plugin-contract/accounts"
 import { assertHost, register } from "@we-the-rebel-alliance/plugin-contract/register"
-import { createAuth } from "./accounts.js"
+import { createAuth, type AuthSetup } from "./accounts.js"
 import { manifest, packageName, version } from "./manifest.js"
 import { grantWiringFor } from "./grant.js"
 import { loadOptions } from "./options.js"
@@ -23,47 +24,85 @@ export default Plugin.define({
     assertHost(ctx, manifest)
     // Check every skill before anything registers, so a malformed file fails setup with one clear error.
     const skills = readSkills()
-    const skillRegistration = await registerSkills(ctx, skills)
+    let skillSurface: QuietSurface | undefined
+    let auth: AuthSetup | undefined
+    let registration: Awaited<ReturnType<typeof register>> | undefined
     try {
       const options = loadOptions(ctx.options)
       const probeRecords = fileRecords()
-      const auth = await createAuth({
+      auth = await createAuth({
         ctx,
         manifest,
         options,
         onRevoke: (alias) => probeRecords.delete?.(alias),
+        deferSync: true,
       })
+      const activeAuth = auth
+      const refreshSkillSurface = async () => {
+        if (activeAuth.statuses === undefined) return
+        const current = await activeAuth.statuses()
+        await skillSurface?.setConnected(hasConnectedAccount(current))
+      }
       const grant = grantWiringFor(ctx, packageName)
       const ports = {
         options,
         access: options.access,
-        auth: auth.port,
-        databricks: createDatabricksClient({ auth: auth.port }),
+        auth: activeAuth.port,
+        databricks: createDatabricksClient({ auth: activeAuth.port }),
         ledger: createLedger(),
         clock: { now: Date.now, uuid: () => crypto.randomUUID() },
         spendAuthority: hostRegistration === undefined && grant === undefined ? ("plugin-local" as const) : ("host" as const),
       }
-      const deps: Deps = { ...ports, reads: createReadGuard(ports) }
+      const deps: Deps = {
+        ...ports,
+        reads: createReadGuard(ports),
+        ...(activeAuth.profiles === undefined ? {} : { getAccounts: () => activeAuth.profiles!() }),
+        onStatuses: async (statuses) => {
+          await skillSurface?.setConnected(hasConnectedAccount(statuses))
+        },
+      }
       useRecords(deps, probeRecords)
+      const dynamicAccounts =
+        activeAuth.addAccount !== undefined && activeAuth.removeAccount !== undefined
+          ? {
+              add: activeAuth.addAccount,
+              remove: activeAuth.removeAccount,
+            }
+          : undefined
       const handlers = createHandlers({
         deps,
         manifest,
         version,
         hostVersion: ctx.app.version,
-        accountProblems: auth.problems,
-        ...(auth.accountDetails === undefined ? {} : { accountDetails: auth.accountDetails }),
+        accountProblems: activeAuth.problems,
+        ...(activeAuth.accountDetails === undefined ? {} : { accountDetails: activeAuth.accountDetails }),
+        ...(dynamicAccounts === undefined ? {} : { dynamicAccounts }),
+        onAccountsChanged: refreshSkillSurface,
       })
-      const registration = await (hostRegistration ?? register)(ctx, manifest, handlers, {
+      // Install rules and guards before syncing dynamic integrations.
+      registration = await (hostRegistration ?? register)(ctx, manifest, handlers, {
         ...(grant === undefined ? {} : { grant }),
         telemetry: { version },
+        ...(activeAuth.profiles === undefined ? {} : { getAccounts: () => activeAuth.profiles!() }),
+      })
+      await activeAuth.sync?.()
+      const initialStatuses = activeAuth.statuses === undefined ? [] : await activeAuth.statuses()
+      skillSurface = await createQuietSurface({
+        connected: hasConnectedAccount(initialStatuses),
+        register: async () => {
+          const skillRegistration = await registerSkills(ctx, skills)
+          return () => skillRegistration.dispose()
+        },
       })
       return async () => {
-        await auth.dispose?.().catch(() => undefined)
-        await skillRegistration.dispose()
-        await registration.dispose()
+        await skillSurface?.dispose()
+        await activeAuth.dispose?.().catch(() => undefined)
+        await registration?.dispose()
       }
     } catch (error) {
-      await skillRegistration.dispose().catch(() => undefined)
+      await skillSurface?.dispose().catch(() => undefined)
+      await auth?.dispose?.().catch(() => undefined)
+      await registration?.dispose().catch(() => undefined)
       throw error
     }
   },

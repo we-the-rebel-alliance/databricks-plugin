@@ -55,7 +55,7 @@ import type { Options } from "../../options.js"
 import type { DatabricksPort, Dependency, FunctionInfo, TableInfo } from "../../ports.js"
 import { pathIsSafe } from "../functions.js"
 import { RESOLUTION_TTL_MS, ttlCache, type TtlCache } from "./cache.js"
-import { fenceApplies } from "./fence.js"
+import { fenceApplies, type Fence } from "./fence.js"
 import { quoted, safeText } from "./pattern.js"
 
 /** A warning in the result's shape, restricted to the codes `src/domain/errors.ts` declares. */
@@ -137,6 +137,8 @@ export interface ReadContext {
 interface ResolveInput extends ReadContext {
   readonly ports: ResolverPorts
   readonly account: string
+  /** Optional fence override from a dynamic account profile. */
+  readonly fence?: Fence
   /** Workspace host for cache isolation when aliases are reused or rotated. */
   readonly host?: string
   /** Assumed role group id for cache isolation when known. */
@@ -189,7 +191,7 @@ class Resolver {
   }
 
   private fence(): boolean {
-    return fenceApplies(this.ports.options, this.account)
+    return fenceApplies(this.ports.options, this.account, this.input.fence)
   }
 
   private cacheKey(full: string): string {
