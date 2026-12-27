@@ -1,11 +1,43 @@
 # Changelog
 
-## Unreleased
+## 0.0.0-beta (2026-12-27)
 
-- Move the `@we-the-rebel-alliance/plugin-contract` pin from `v0.10.0` to `v0.0.0-beta`, at commit
-  `06404083bb6a9f201e05c95410afefcbee0ca570`. The repository-style test accepts an optional prerelease suffix on the
-  pin, so a later tag such as `v0.1.0` or `v1.0.0-rc.1` needs no test change, and the `NOTICE`, README, docs and
-  `CONTRIBUTING.md` name the new pin.
+- **Contract:** moves to `plugin-contract` v0.0.0-beta.1, commit `db6f0b6c3d407022e0ec8527df9063589a33fc10`.
+
+`v0.0.0-beta` is a beta release for OpenCode 2.6.7.
+
+- **Host baseline:** targets OpenCode `2.6.7` (`@opencode/client`, `@opencode/plugin` and `@opencode/sdk` pinned to `2.6.7`).
+- **Manifest version 2:** the package version is `0.0.0-beta`; `capabilities.version` is 2; the presentation sidecar stays at version 1.
+- **Truthful sources and actions:** all three sources declare an explicit category (`databricks.queries` as `code`,
+  `databricks.runs` and `databricks.saved` as `work`) and stay private. Query and run events carry a workspace link on a
+  declared Databricks host. Each of the ten actions has a title, description, `reversible: false` and explicit
+  `effects`; form fields keep their titles.
+- **Explicit confirmation proofs:** an unconfirmed or declined export never dispatches; every non-read RPC commit asks
+  freshly on stock OpenCode; a completed plan replays without a second dispatch; an uncertain submit stays used and is
+  never retried automatically.
+- **Isolated adapter checks:** the SQL and jobs adapter is exercised against a local fake workspace HTTP API for
+  per-alias warehouse, catalog and schema selection, spend limits, statement and run cancellation, workspace links and
+  error recovery. No test uses a real workspace, credential or model.
+- **Sign-in copy and screens:** requested scopes are distinct from the granted scopes reported by `probe`; the host owns
+  the sign-in and connection state; presentation copy is neutral and truthful; screen fixtures cover a neutral page,
+  two synthetic deployment brands and a wrong-account callback.
+- **Skills and docs:** both skills describe the v2 confirmation, source and scope behaviour; generated docs and
+  `SUPPORTED.md` follow the manifest.
+- **Spending disclosure and local budget:** `write`, `delete`, `share`, `export`, `admin` and `save` declare `spend`,
+  and every commit that can spend carries `effect: ask`. Previews show the SQL statement (plus grantees, export
+  destinations and parameters), resolved targets, units, exact whole-microdollar conditional bounds, unverified price
+  provenance and unknown gaps; `databricks.saved` is metered with unknown unit price. On stock OpenCode paid operations
+  ask fresh with an unknown-price cost in vendor units, never zero USD. Without a `refuse` DBU-hours budget, unknown
+  bounds do not refuse statements; with one, reservations settle from elapsed execution time when a statement finishes,
+  and unbounded or over-budget plans refuse in preview.
+- **Read-only statement status:** `databricks_statement` reports running statements without cancelling them and points
+  to `databricks_plan_cancel`.
+- **Preview and bound hardening:** `plan_save` sends zero statements and defers a path-sensitive `current_path()` check
+  to paid execution; auto-stop 0 is unbounded with a null bound and never a zero-dollar price; dead budget and start
+  helpers and stale warehouse-intent code are removed; skills name their Databricks routing against BigQuery. Copy in
+  the docs, screens and examples uses British English without contractions or em dashes.
+- The `@we-the-rebel-alliance/plugin-contract` pin is `v0.0.0-beta` at commit
+  `78e3b630da527a181959529001963477ddd046ba`.
 
 ## 0.0.7 (2026-12-21)
 
@@ -93,7 +125,7 @@ ships the issue 53 polish. No method, source or action changes.
   integrity digest; it now names 2.5.1's, checked against `package-lock.json` by a unit test. The host-version test
   treats a bare older release in prose as drift, so all ten pages it guards are held, not only the one that says
   "tested on".
-- **The options default reads one list price table:** `usdPerDbu`'s default comes from `src/provider/cost.ts`, not a
+- **The options default reads one estimate rate table:** `usdPerDbu`'s default comes from `src/provider/cost.ts`, not a
   second copy of the numbers.
 - **The declaration pages match the manifest:** `docs/index.md` names the six declared actions, and `SUPPORTED.md` is the
   row `npx plugin-kit supported` prints, checked by a unit test so the two cannot drift.

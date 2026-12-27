@@ -1,7 +1,7 @@
 /**
- * The host version is stated once, in the manifest, and every page says the same thing (issue 53): the plugin is tested
- * on the release `capabilities.plugin.host.tested` names, so a page that names another release is drift. The range is
- * separate and may stay wider: a page may name it, because that is what the plugin starts on.
+ * The host version is stated once, in the manifest: the beta supports the exact OpenCode 2.6.7 host, and `tested` stays
+ * empty until a real stock binary is recorded. Every page may name that exact version and no other 2.x release, and no
+ * page may claim a tested release before one is recorded.
  */
 import { readFileSync, readdirSync } from "node:fs"
 import { join, relative } from "node:path"
@@ -12,7 +12,6 @@ const ROOT = fileURLToPath(new URL("../..", import.meta.url))
 const read = (file: string) => readFileSync(join(ROOT, file), "utf8")
 const pkg = JSON.parse(read("package.json")) as { capabilities: { plugin: { host: { opencode: string; tested: string[] } } } }
 const HOST = pkg.capabilities.plugin.host
-const TESTED = HOST.tested[0]!
 
 /** Every page a person reads: the README, the working guides and the docs site. */
 function pages(): string[] {
@@ -22,61 +21,39 @@ function pages(): string[] {
   return ["README.md", "AGENTS.md", "CONTRIBUTING.md", ...docs]
 }
 
-/** Every numeric version, with any range operator in front of it removed first, so `>=2.4.5` is not a bare `2.4.5`. */
+/** Every bare 2.x release version a page names, ignoring package versions like 2.6.7 from the SDK pins? kept. */
 function versionsNamed(text: string): string[] {
-  const bare = text.replace(/[<>]=?\s*\d+\.\d+\.\d+/gu, " ")
-  return [...new Set([...bare.matchAll(/\b(\d+\.\d+\.\d+)\b/gu)].map((match) => match[1]!))]
-}
-
-/**
- * The versions a page names that the manifest does not test. `versionsNamed` already strips a range bound, so a page may
- * write `>=2.5.1 <2.7.0`; a bare `2.4.5` in prose is a claim that the 2.4.5 host is tested, which it is not.
- */
-function staleHosts(text: string): string[] {
-  const tested = new Set<string>(HOST.tested)
-  return versionsNamed(text).filter((version) => /^2\.\d+\.\d+$/u.test(version) && !tested.has(version))
-}
-
-/** A version's numeric parts, for comparing two of them. */
-function parts(version: string): number[] {
-  return version.split(".").map(Number)
-}
-
-/** Whether `version` is at or after `floor`, comparing each numeric part in turn. */
-function atLeast(version: string, floor: string): boolean {
-  const [one, other] = [parts(version), parts(floor)]
-  for (let index = 0; index < Math.max(one.length, other.length); index += 1) {
-    if ((one[index] ?? 0) !== (other[index] ?? 0)) return (one[index] ?? 0) > (other[index] ?? 0)
-  }
-  return true
+  return [...new Set([...text.matchAll(/\b(2\.\d+\.\d+)\b/gu)].map((match) => match[1]!))]
 }
 
 describe("the host version the pages state", () => {
-  test("the manifest tests one release, inside the range it starts on", () => {
-    expect(HOST.tested).toHaveLength(1)
-    const [floor, ceiling] = HOST.opencode.split(" ")
-    expect(TESTED).toMatch(/^\d+\.\d+\.\d+$/u)
-    expect(floor).toMatch(/^>=\d+\.\d+\.\d+$/u)
-    expect(ceiling).toMatch(/^<\d+\.\d+\.\d+$/u)
-    const low = floor!.slice(2)
-    const high = ceiling!.slice(1)
-    expect({ low, tested: atLeast(TESTED, low) }).toEqual({ low, tested: true })
-    expect({ high, tested: !atLeast(TESTED, high) }).toEqual({ high, tested: true })
+  test("the manifest supports the exact 2.6.7 host and claims no tested release yet", () => {
+    expect(HOST.opencode).toBe("2.6.7")
+    expect(HOST.tested).toEqual([])
   })
 
-  test("every page names only the tested release and the range it starts on", () => {
+  test("every page names only the supported 2.6.7 host and no other 2.x release", () => {
     const found = pages()
     expect(found.length, "no page was read, so this test proves nothing").toBeGreaterThan(10)
-    const stale = found.flatMap((file) => staleHosts(read(file)).map((version) => ({ file, version })))
-    expect(stale, "a page names a host release the manifest does not account for").toEqual([])
+    const stale = found.flatMap((file) =>
+      versionsNamed(read(file))
+        .filter((version) => version !== "2.6.7")
+        .map((version) => ({ file, version })),
+    )
+    expect(stale, "a page names a host release outside the exact beta host").toEqual([])
   })
 
-  test("the pages that name a host name the tested one", () => {
-    const named = pages().filter((file) => /tested on \d+\.\d+\.\d+/u.test(read(file)))
-    expect(named.length, "no page says which host is tested").toBeGreaterThan(0)
-    for (const file of named) {
-      const versions = [...read(file).matchAll(/tested on (\d+\.\d+\.\d+)/gu)].map((match) => match[1]!)
-      for (const version of versions) expect({ file, version, tested: version === TESTED }).toEqual({ file, version, tested: true })
+  test("the pages that name a host name the supported 2.6.7 release", () => {
+    const named = pages().filter((file) => /\b2\.6\.7\b/u.test(read(file)))
+    expect(named.length, "no page says which host is supported").toBeGreaterThan(0)
+    for (const file of named) expect(read(file)).toContain("2.6.7")
+  })
+
+  test("no page claims a tested stock release while tested is empty", () => {
+    for (const file of pages()) {
+      const text = read(file)
+      expect(text, `${file} claims a tested host`).not.toMatch(/tested on \d+\.\d+\.\d+/u)
+      expect(text, `${file} claims a tested host`).not.toMatch(/is the tested host/u)
     }
   })
 })

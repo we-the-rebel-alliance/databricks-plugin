@@ -11,12 +11,13 @@
  *   Databricks tool such as the CLI or SDKs, you must enable a custom OAuth application and use its `client_id`" [9].
  *   The app is a public client with no secret [11][12], so no secret is sent.
  *
- * The listener is the loopback one the redirect names, or the local port a host's relay forwards to. The state is
- * compared byte for byte before the code is used, and the code is exchanged once; a second callback is refused.
+ * The host owns the redirect, the attempt lifecycle and the sign-in screen. This module opens no listener and renders
+ * no page: it returns the authorize URL and a host-driven `submit` that accepts the redirect URL a person copies from
+ * the browser. The state is compared byte for byte before the code is used, a mismatched paste rejects only that paste,
+ * and the code is exchanged once. A token answer without a scope list grants no unproved scope: its granted list is
+ * empty until a later verified answer says otherwise.
  */
-import { createServer, type Server } from "node:http"
 import { DISPLAY_NAME } from "../constants.js"
-import { respond } from "../callback-page.js"
 import { DatabricksError } from "../domain/errors.js"
 import { signInMetadata } from "./credential.js"
 import { createPkce, createState, sameState, type Pkce } from "./pkce.js"
@@ -50,6 +51,8 @@ export interface Authorization {
   readonly expiresAt: number
   readonly mode: "auto"
   readonly callback: Promise<HostCredential>
+  /** Host-owned paste path: accept the full redirect URL a person copies from the browser. */
+  readonly submit: (redirect: string) => Promise<void>
 }
 
 /** The authorize URL, with every parameter Databricks' U2M page lists [9]. */
@@ -75,49 +78,14 @@ export function authorizeUrl(input: {
   return url.toString()
 }
 
-function listen(server: Server, port: number): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const failed = (): void => {
-      server.off("listening", ready)
-      reject(new DatabricksError("AUTH_CLIENT_INVALID", `The sign-in could not listen on 127.0.0.1:${port}; another program may be using callbackPort ${port}.`, "Free the port, or set the plugin's callbackPort to another local port."))
-    }
-    const ready = (): void => {
-      server.off("error", failed)
-      resolve()
-    }
-    server.once("error", failed)
-    server.once("listening", ready)
-    server.listen(port, "127.0.0.1")
-  })
-}
-
-async function closeServer(server: Server): Promise<void> {
-  if (!server.listening) return
-  await new Promise<void>((resolve) => {
-    const timer = setTimeout(() => {
-      server.closeAllConnections?.()
-      resolve()
-    }, 500)
-    timer.unref?.()
-    server.close(() => {
-      clearTimeout(timer)
-      resolve()
-    })
-  })
-}
-
 /** What the person sees beside the URL: the workspace, every scope, and what a redirect error would mean. */
 function instructions(input: AuthorizeInput): string {
-  const relay = input.redirect.uri.startsWith("https://")
-  const hint = relay
-    ? `If ${DISPLAY_NAME} shows redirect_uri_mismatch, the app connection does not list ${input.redirect.uri} exactly.`
-    : `If ${DISPLAY_NAME} shows redirect_uri_mismatch, the app connection does not list ${input.redirect.uri} exactly, character for character.`
-  return `Sign in to ${DISPLAY_NAME}${input.alias === "default" ? "" : ` (${input.alias})`} at ${input.host}. Databricks will ask you to approve exactly these scopes: ${input.scopes.join(", ")}. ${hint} Changes to an app connection can take 30 minutes.`
+  return `Sign in to ${DISPLAY_NAME}${input.alias === "default" ? "" : ` (${input.alias})`} at ${input.host}. This sign-in requests these scopes: ${input.scopes.join(", ")}. Databricks decides which scopes it grants; the connection reports the granted scopes after verification. If the browser cannot open ${input.redirect.uri}, copy the full address from its address bar and paste it into the sign-in prompt. Changes to an app connection can take 30 minutes.`
 }
 
 /**
- * Start one sign-in. It resolves as soon as the listener is ready and the URL is built; `callback` settles when the
- * browser comes back and the code is exchanged, or rejects with the plugin's code.
+ * Start one sign-in. It answers the URL, instructions and the host-owned submit path; `callback` settles when the
+ * pasted redirect is verified and the code is exchanged, or rejects with the plugin's code.
  */
 export async function authorizeDatabricks(input: AuthorizeInput): Promise<Authorization> {
   const pkce = createPkce()
@@ -138,132 +106,107 @@ export async function authorizeDatabricks(input: AuthorizeInput): Promise<Author
   let processing = false
   let timer: NodeJS.Timeout | undefined
 
-  const finish = async (error?: Error, credential?: HostCredential): Promise<void> => {
+  const finish = (error?: Error, credential?: HostCredential): void => {
     if (finished) return
     finished = true
     if (timer) clearTimeout(timer)
-    await closeServer(server)
     if (error) fail(error)
     else if (credential) settle(credential)
     else fail(new DatabricksError("AUTH_REQUIRED", "The Databricks sign-in produced no credential.", "Run /connect again and choose Databricks."))
   }
 
-  const handle = async (request: import("node:http").IncomingMessage, response: import("node:http").ServerResponse): Promise<void> => {
+  const deniedError = (raw: string): DatabricksError => {
+    const named = /^[A-Za-z0-9_.-]{1,80}$/u.test(raw) ? raw : "authorization failed"
+    return named === "invalid_scope"
+      ? new DatabricksError("AUTH_CLIENT_INVALID", "Databricks refused the requested scopes (invalid_scope).", "Choose the other scope set on the sign-in form (fine or all-apis), or ask the admin to allow the scope on the app connection.")
+      : new DatabricksError("AUTH_REQUIRED", `The Databricks sign-in was not completed (${named}).`, "Run /connect again and choose Databricks.")
+  }
+
+  const submit = async (redirect: string): Promise<void> => {
+    if (finished) throw new DatabricksError("AUTH_REQUIRED", "This sign-in attempt has already finished.", "Run /connect again and choose Databricks.")
+    let url: URL
     try {
-      if (request.method !== "GET") {
-        respond(response, 405, "failed", "Method not allowed", "Use the sign-in link from your app.")
-        return
-      }
-      const url = new URL(request.url ?? "/", "http://127.0.0.1")
-      if (!input.redirect.paths.includes(url.pathname)) {
-        respond(response, 404, "failed", "Not found", "This is not the OAuth callback.")
-        return
-      }
-      if (finished) {
-        respond(response, 409, "failed", "Sign-in already finished", "This sign-in attempt has already completed.")
-        return
-      }
-      const answerState = url.searchParams.get("state") ?? ""
-      const denied = url.searchParams.get("error")
-      const code = url.searchParams.get("code")
-      if (!answerState && !denied && !code) {
-        respond(response, 400, "waiting", "Waiting for the Databricks sign-in", "Open the sign-in link from your app.")
-        return
-      }
-      if (!sameState(answerState, state)) {
-        // Any page can fire a no-cors GET at the loopback port; a mismatched state is ignored, not a way to end the
-        // sign-in (review LOW 4). The real callback or the timeout still decides.
-        respond(response, 400, "waiting", "Sign-in not accepted", "The OAuth state did not match, so this callback was ignored. The sign-in is still waiting for the browser.")
-        return
-      }
-      if (denied) {
-        const named = /^[A-Za-z0-9_.-]{1,80}$/u.test(denied) ? denied : "authorization failed"
-        respond(response, 400, named === "access_denied" ? "cancelled" : "failed")
-        await finish(
-          named === "invalid_scope"
-            ? new DatabricksError("AUTH_CLIENT_INVALID", "Databricks refused the requested scopes (invalid_scope).", "Choose the other scope set on the sign-in form (fine or all-apis), or ask the admin to allow the scope on the app connection.")
-            : new DatabricksError("AUTH_REQUIRED", `The Databricks sign-in was not completed (${named}).`, "Run /connect again and choose Databricks."),
-        )
-        return
-      }
-      if (!code) {
-        respond(response, 400, "failed", "Sign-in failed", "The callback did not include an authorisation code.")
-        await finish(new DatabricksError("AUTH_REQUIRED", "The Databricks callback did not include an authorization code.", "Run /connect again and choose Databricks."))
-        return
-      }
-      if (processing) {
-        respond(response, 409, "verifying", "Sign-in already in progress", "This sign-in attempt is already being completed.")
-        return
-      }
-      processing = true
-      try {
-        const token = await requestToken({
-          alias: input.alias,
-          endpoint: tokenEndpoint,
-          form: {
-            grant_type: "authorization_code",
-            code,
-            client_id: input.clientId,
-            redirect_uri: input.redirect.uri,
-            code_verifier: pkce.verifier,
-            scope: input.scopes.join(" "),
-          },
-          fetch: input.fetch,
-          signal: new AbortController().signal,
-        })
-        if (!token.refreshToken) {
-          throw new DatabricksError(
-            "AUTH_REQUIRED",
-            "Databricks returned no refresh token, so this sign-in would stop working after an hour.",
-            "Ask the account admin to include the offline_access scope on the app connection, then sign in again.",
-          )
-        }
-        const metadata = signInMetadata({
-          host: input.host,
-          clientId: input.clientId,
-          scopes: input.choice,
-          requestedScopes: input.scopes,
-          grantedScopes: token.scopes ?? input.scopes,
-          ...(input.roleGroupId !== undefined ? { roleGroupId: input.roleGroupId } : {}),
-          generation: now(),
-        })
-        const credential: HostCredential = {
-          type: "oauth",
-          methodID: OAUTH_METHOD_ID,
-          refresh: token.refreshToken,
-          access: token.accessToken,
-          expires: Math.floor(now() + token.expiresIn * 1000),
-          metadata,
-        }
-        if (!finished) respond(response, 200, "received")
-        await finish(undefined, credential)
-      } catch (error) {
-        if (!finished) respond(response, 500, "failed")
-        await finish(error instanceof Error ? error : new DatabricksError("UNAVAILABLE", "The Databricks sign-in failed.", "Try again."))
-      }
+      url = new URL(redirect)
     } catch {
-      if (!finished) respond(response, 500, "failed")
-      await finish(new DatabricksError("UNAVAILABLE", "The local OAuth callback could not be processed.", "Try the sign-in again."))
+      throw new DatabricksError("AUTH_REQUIRED", "The pasted sign-in address is not a URL.", "Paste the full address from the browser's address bar after approving.")
+    }
+    if (url.protocol !== "https:" && url.protocol !== "http:") {
+      throw new DatabricksError("AUTH_REQUIRED", "The pasted sign-in address is not an HTTP address.", "Paste the full address from the browser's address bar after approving.")
+    }
+    if (!input.redirect.paths.includes(url.pathname)) {
+      throw new DatabricksError("AUTH_REQUIRED", "The pasted sign-in address is not this sign-in's redirect.", "Paste the full address from the browser's address bar after approving.")
+    }
+    const answerState = url.searchParams.get("state") ?? ""
+    if (!sameState(answerState, state)) {
+      // A mismatched paste rejects only this paste; the attempt keeps waiting for the right redirect.
+      throw new DatabricksError("AUTH_REQUIRED", "The pasted sign-in address does not match this attempt (state mismatch).", "Paste the full address from this sign-in attempt, or start again.")
+    }
+    const denied = url.searchParams.get("error")
+    if (denied !== null && denied !== "") {
+      const error = deniedError(denied)
+      finish(error)
+      throw error
+    }
+    const code = url.searchParams.get("code")
+    if (!code) {
+      const error = new DatabricksError("AUTH_REQUIRED", "The pasted sign-in address carried no authorization code.", "Paste the redirect address from the browser after approving the sign-in.")
+      finish(error)
+      throw error
+    }
+    if (processing) throw new DatabricksError("AUTH_REQUIRED", "This sign-in attempt is already being completed.", "Wait for the sign-in to finish.")
+    processing = true
+    try {
+      const token = await requestToken({
+        alias: input.alias,
+        endpoint: tokenEndpoint,
+        form: {
+          grant_type: "authorization_code",
+          code,
+          client_id: input.clientId,
+          redirect_uri: input.redirect.uri,
+          code_verifier: pkce.verifier,
+          scope: input.scopes.join(" "),
+        },
+        fetch: input.fetch,
+        signal: new AbortController().signal,
+      })
+      if (!token.refreshToken) {
+        throw new DatabricksError(
+          "AUTH_REQUIRED",
+          "Databricks returned no refresh token, so this sign-in would stop working after an hour.",
+          "Ask the account admin to include the offline_access scope on the app connection, then sign in again.",
+        )
+      }
+      const metadata = signInMetadata({
+        host: input.host,
+        clientId: input.clientId,
+        scopes: input.choice,
+        requestedScopes: input.scopes,
+        // A response without a scope list proves no grant; never copy the request into the granted list.
+        grantedScopes: token.scopes ?? [],
+        ...(input.roleGroupId !== undefined ? { roleGroupId: input.roleGroupId } : {}),
+        generation: now(),
+      })
+      const credential: HostCredential = {
+        type: "oauth",
+        methodID: OAUTH_METHOD_ID,
+        refresh: token.refreshToken,
+        access: token.accessToken,
+        expires: Math.floor(now() + token.expiresIn * 1000),
+        metadata,
+      }
+      finish(undefined, credential)
+    } catch (error) {
+      const failure = error instanceof Error ? error : new DatabricksError("UNAVAILABLE", "The Databricks sign-in failed.", "Try again.")
+      finish(failure)
+      throw failure
     }
   }
 
-  const server = createServer((request, response) => {
-    void handle(request, response)
-  })
-  try {
-    await listen(server, input.redirect.port)
-  } catch (error) {
-    await closeServer(server)
-    throw error
-  }
-  // A pending sign-in must never hold the process open: the listener is a handle only while a browser is expected.
-  server.unref?.()
-  server.on("error", () => {
-    void finish(new DatabricksError("UNAVAILABLE", "The local callback server stopped unexpectedly.", "Try the sign-in again."))
-  })
+  // A pending sign-in must never hold the process open.
   timer = setTimeout(() => {
     const minutes = Math.max(1, Math.round(timeoutMs / 60_000))
-    void finish(new DatabricksError("AUTH_REQUIRED", `The Databricks sign-in timed out after ${minutes} minute${minutes === 1 ? "" : "s"}.`, "Run /connect again and choose Databricks."))
+    finish(new DatabricksError("AUTH_REQUIRED", `The Databricks sign-in timed out after ${minutes} minute${minutes === 1 ? "" : "s"}.`, "Run /connect again and choose Databricks."))
   }, timeoutMs)
   timer.unref?.()
 
@@ -280,8 +223,8 @@ export async function authorizeDatabricks(input: AuthorizeInput): Promise<Author
       ...(input.authorizeEndpoint !== undefined ? { endpoint: input.authorizeEndpoint } : {}),
     })
   } catch (error) {
-    await closeServer(server)
+    finish(error instanceof Error ? error : new DatabricksError("UNAVAILABLE", "The authorize URL could not be built.", "Check the workspace URL."))
     throw error instanceof Error ? error : new DatabricksError("UNAVAILABLE", "The authorize URL could not be built.", "Check the workspace URL.")
   }
-  return { url, instructions: instructions(input), expiresAt: now() + timeoutMs, mode: "auto", callback }
+  return { url, instructions: instructions(input), expiresAt: now() + timeoutMs, mode: "auto", callback, submit }
 }

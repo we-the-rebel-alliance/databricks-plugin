@@ -1,25 +1,25 @@
 /**
  * Where Databricks sends the browser back, and where this process listens (design §3.2, §18.1).
  *
- * Two shapes, the gws mechanism:
+ * Two shapes:
  * - **Loopback**, the default: `http://localhost:<callbackPort>/callback`, the URL an admin registers on the app
- *   connection, and the listener binds `127.0.0.1` on that port. Databricks allows `http` for a loopback redirect and
- *   `https` for every other [12].
+ *   connection. Databricks allows `http` for a loopback redirect and `https` for every other [12]. This plugin opens
+ *   no listener: after approval the person pastes the browser's redirect address back into the host.
  * - **The host's relay**, when a host serves OpenCode to a browser on another machine: `redirectUri` is the public
- *   address (`<issuer>/connect/callback`), registered on the app connection exactly, and `callbackPort` is the
- *   local port the relay forwards to. The listener accepts the relay's own path.
+ *   address the host supplies, registered on the app connection exactly, and `callbackPort` is the local port the
+ *   host's relay names. The pasted redirect must carry that path.
  *
- * Databricks matches a registered redirect URL character for character [12], so the URL is sent exactly as configured
- * and a loopback one must name the callback port the listener uses.
+ * Databricks matches a registered redirect URL character for character [12], so the URL is sent exactly as the host
+ * supplies it and a loopback one must name the callback port in the redirect.
  */
 import { DatabricksError } from "../domain/errors.js"
 
 export interface SignInRedirect {
   /** The `redirect_uri` sent to Databricks, and registered on the app connection. */
   readonly uri: string
-  /** The local port the listener binds on 127.0.0.1. */
+  /** The local port a loopback redirect names. */
   readonly port: number
-  /** The callback paths the listener accepts. */
+  /** The callback paths a pasted redirect may name. */
   readonly paths: readonly string[]
 }
 
@@ -41,8 +41,8 @@ function wellFormed(value: string): boolean {
 }
 
 /**
- * The redirect for one sign-in. `callbackPort` is always a number (the option's 8765 by default); `redirectUri` is the
- * host's relay when one fills the form's hidden field.
+ * The redirect for one sign-in. `callbackPort` is always a number (8765 when the host supplies none); `redirectUri` is
+ * the host's relay when it fills the form's hidden field.
  */
 export function signInRedirect(input: { readonly redirectUri?: string; readonly callbackPort: number }): SignInRedirect {
   const port = input.callbackPort

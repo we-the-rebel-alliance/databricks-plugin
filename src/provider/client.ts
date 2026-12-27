@@ -70,6 +70,9 @@ export function toWarehouse(value: unknown): Warehouse {
   const item = record(value)
   const state = text(item.state).toUpperCase() as WarehouseState
   const type = text(item.warehouse_type).toUpperCase()
+  const autoStopMins = count(item.auto_stop_mins)
+  const minNumClusters = count(item.min_num_clusters)
+  const maxNumClusters = count(item.max_num_clusters)
   const numClusters = count(item.num_clusters)
   const statementTimeout = count(item.statement_timeout)
   return {
@@ -79,9 +82,9 @@ export function toWarehouse(value: unknown): Warehouse {
     warehouseType: type === "PRO" || type === "CLASSIC" ? type : "TYPE_UNSPECIFIED",
     serverless: item.enable_serverless_compute === true,
     clusterSize: text(item.cluster_size),
-    autoStopMins: count(item.auto_stop_mins) ?? 0,
-    minNumClusters: count(item.min_num_clusters) ?? 1,
-    maxNumClusters: count(item.max_num_clusters) ?? 1,
+    ...(autoStopMins === undefined ? {} : { autoStopMins }),
+    ...(minNumClusters === undefined ? {} : { minNumClusters }),
+    ...(maxNumClusters === undefined ? {} : { maxNumClusters }),
     ...(numClusters !== undefined ? { numClusters } : {}),
     ...(statementTimeout !== undefined ? { statementTimeoutSeconds: statementTimeout } : {}),
   }
@@ -557,6 +560,7 @@ export function createDatabricksClient(options: DatabricksClientOptions): Databr
     async listFunctions(account: string, catalog: string, schema: string, pageInput, signal: AbortSignal): Promise<Page<{ name: string; routineBody: string }>> {
       const query: Record<string, QueryValue> = { catalog_name: catalog, schema_name: schema }
       if (pageInput.pageToken) query.pageToken = pageInput.pageToken
+      if (pageInput.maxResults !== undefined) query.max_results = pageInput.maxResults
       return page(await call(account, "unity-catalog.functions.list", "GET", "/api/2.1/unity-catalog/functions", { query, idempotent: true, signal }), "functions", (value) => {
         const item = record(value)
         return { name: text(item.name), routineBody: text(item.routine_body).toUpperCase() === "EXTERNAL" ? "EXTERNAL" : "SQL" }
@@ -601,6 +605,7 @@ export function createDatabricksClient(options: DatabricksClientOptions): Databr
     async listVolumes(account: string, catalog: string, schema: string, pageInput, signal: AbortSignal): Promise<Page<{ name: string; volumeType: string }>> {
       const query: Record<string, QueryValue> = { catalog_name: catalog, schema_name: schema }
       if (pageInput.pageToken) query.pageToken = pageInput.pageToken
+      if (pageInput.maxResults !== undefined) query.max_results = pageInput.maxResults
       return page(await call(account, "unity-catalog.volumes.list", "GET", "/api/2.1/unity-catalog/volumes", { query, idempotent: true, signal }), "volumes", (value) => {
         const item = record(value)
         return { name: text(item.name), volumeType: text(item.volume_type) }

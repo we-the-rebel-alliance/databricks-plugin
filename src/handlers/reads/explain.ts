@@ -61,7 +61,7 @@ const explain: Handler<"explain"> = async (input, call, deps) => {
     call.signal,
   )
   const sent = `${input.extended ? "EXPLAIN EXTENDED" : "EXPLAIN"} ${prepared.sent}`
-  const { answer } = await submitRead(deps, {
+  const { answer, usageWarning } = await submitRead(deps, {
     account,
     tool: "explain",
     call,
@@ -69,14 +69,14 @@ const explain: Handler<"explain"> = async (input, call, deps) => {
     statement: sent,
     ...(parameters ? { parameters } : {}),
     wait: 50,
-    ...(input.catalog ? { catalog: input.catalog } : {}),
-    ...(input.schema ? { schema: input.schema } : {}),
+    ...(prepared.catalog ? { catalog: prepared.catalog } : {}),
+    ...(prepared.schema ? { schema: prepared.schema } : {}),
   })
   const failure = failureOf(answer, 50)
   if (failure) throw failure
   const running = answer.state === "PENDING" || answer.state === "RUNNING"
   const operators = running ? [] : operatorsOf(answer.rows)
-  const warnings = [...prepared.warnings]
+  const warnings = [...prepared.warnings, ...(usageWarning ? [usageWarning] : [])]
   return {
     state: running ? "running" : "ok",
     trust: "untrusted",

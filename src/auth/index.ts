@@ -22,7 +22,7 @@ import type { AccountInfo, AuthPort, Token } from "../ports.js"
 import { accountSettings, accountInfo, settingsOf, validateAccounts, type AccountBase, type AccountSettings } from "./accounts.js"
 import { readSignIn, type SignIn } from "./credential.js"
 import { authorizeDatabricks, OAUTH_METHOD_ID } from "./oauth.js"
-import { integrationIdFor, readSignInAnswer, signInForm, type RedirectDefaults } from "./form.js"
+import { integrationIdFor, readSignInAnswer, signInForm } from "./form.js"
 import { cliToken, m2mToken, patToken, tokenCache, type CliRunner } from "./headless.js"
 import { readHostCredential } from "./host-credential.js"
 import { parseWorkspaceHost } from "./host.js"
@@ -296,10 +296,6 @@ export interface CreateAuthInput {
   readonly timeoutMs?: number
 }
 
-function redirectDefaults(options: Options): RedirectDefaults {
-  return { ...(options.redirectUri !== undefined ? { redirectUri: options.redirectUri } : {}), callbackPort: options.callbackPort }
-}
-
 /** Non-secret per-alias summary returned by `accounts_list`. */
 export interface AccountListEntry {
   readonly account: string
@@ -360,7 +356,6 @@ export async function createAuth(input: CreateAuthInput & { readonly manifest: M
     ...(input.tokenEndpoint !== undefined ? { tokenEndpoint: input.tokenEndpoint } : {}),
   })
   await core.load()
-  const defaults = redirectDefaults(input.options)
   const registered = await registerAccounts(context, {
     manifest: input.manifest,
     options: input.options,
@@ -370,9 +365,9 @@ export async function createAuth(input: CreateAuthInput & { readonly manifest: M
       return [
         {
           integrationID: "",
-          method: { id: OAUTH_METHOD_ID, type: "oauth", label: "Sign in with Databricks", form: signInForm(settings, defaults) },
+          method: { id: OAUTH_METHOD_ID, type: "oauth", label: "Sign in with Databricks", form: signInForm(settings) },
           authorize: async (answer: Record<string, unknown>) => {
-            const parsed = readSignInAnswer(answer, settings, defaults, input.options.allowCustomHost)
+            const parsed = readSignInAnswer(answer, settings, input.options.allowCustomHost)
             const authorization = await authorizeDatabricks({
               alias: settings.alias,
               host: parsed.host.host,
@@ -396,6 +391,7 @@ export async function createAuth(input: CreateAuthInput & { readonly manifest: M
                 await core.remember(settings.alias, credential, "sign-in")
                 return credential
               }),
+              submit: authorization.submit,
             }
           },
           refresh: (credential: HostCredential) => core.refresh(settings.alias, credential),

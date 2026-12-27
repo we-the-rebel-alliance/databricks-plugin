@@ -1,8 +1,9 @@
 /**
  * The spend ledger (design §6.2): a local, append-only JSONL file of estimated DBU-hours, shared by every OpenCode
- * process of this user, behind `LedgerPort`. Each start the plugin caused is charged `auto_stop × DBU/h`; each statement
- * as `statementDbuHours` (src/domain/cost.ts). Days are local-midnight days. Budgets are opt-in (OD-29): with none
- * configured the ledger still records, so status can show today's estimate.
+ * process of this user, behind `LedgerPort`. Each local reservation is an estimate, never billed usage. Settlement needs
+ * independently verified measured usage; an uncertain outcome keeps its reservation and records a zero-quantity
+ * uncertainty marker. Days are local-midnight days. Budgets are opt-in (OD-29): with none configured the ledger still
+ * records local reservations.
  *
  * - Atomic appends: each entry is one line, written with O_APPEND in a single write.
  * - A cross-process lock (an exclusive lock file, broken after `staleMs`) makes "check the budget, then charge" one
@@ -133,6 +134,25 @@ export function createLedger(options: LedgerOptions = {}): LedgerPort {
     return undefined
   }
 
+  /** Whether stored totals already exceed a limit; used after settlement, when the statement has run. */
+  function excess(budget: Budget | undefined, current: SpendTotals): string | undefined {
+    if (!budget) return undefined
+    const day = budget.daily
+    const session = budget.session
+    if (day?.dbuHours !== undefined && current.dbuHoursToday > day.dbuHours) return "daily DBU-hours"
+    if (session?.dbuHours !== undefined && current.dbuHoursSession > session.dbuHours) return "session DBU-hours"
+    return undefined
+  }
+
+  function append(entry: Charge): void {
+    const fd = openSync(path, "a", 0o600)
+    try {
+      writeSync(fd, `${JSON.stringify(entry)}\n`)
+    } finally {
+      closeSync(fd)
+    }
+  }
+
   return {
     totals: async (account, sessionId) => totals(account, sessionId ?? options.sessionId),
     starts: async (account, sinceMs) => startsOf(entries(), account, sinceMs),
@@ -141,14 +161,46 @@ export function createLedger(options: LedgerOptions = {}): LedgerPort {
         const current = totals(charge.account, charge.sessionId)
         const exceeded = over(budget, current, charge)
         if (exceeded && budget?.action === "refuse") return { recorded: false, exceeded, totals: current }
-        const entry: Charge = { ...charge, at: now().toISOString() }
-        const fd = openSync(path, "a", 0o600)
-        try {
-          writeSync(fd, `${JSON.stringify(entry)}\n`)
-        } finally {
-          closeSync(fd)
-        }
+        append({ ...charge, at: now().toISOString() })
         return { recorded: true, ...(exceeded ? { exceeded } : {}), totals: totals(charge.account, charge.sessionId) }
+      })
+    },
+    async reserve(charge, budget) {
+      return locked(() => {
+        const current = totals(charge.account, charge.sessionId)
+        const exceeded = over(budget, current, charge)
+        if (exceeded && budget?.action === "refuse") return { reserved: false, exceeded, totals: current }
+        const at = now().toISOString()
+        append({ ...charge, at })
+        return { reserved: true, ...(exceeded ? { exceeded } : {}), totals: totals(charge.account, charge.sessionId), at }
+      })
+    },
+    async settle(settlement, budget) {
+      return locked(() => {
+        const delta = settlement.dbuHours - settlement.reservedDbuHours
+        if (Number.isFinite(delta) && Math.abs(delta) > 1e-12) {
+          // Corrections belong to the reservation's local day: never credit a negative amount to a future day.
+          const stored = entries()
+          const reserved =
+            settlement.reservedAt !== undefined && Number.isFinite(Date.parse(settlement.reservedAt))
+              ? settlement.reservedAt
+              : stored.find((entry) => entry.kind === "reservation" && entry.account === settlement.account && entry.reservationId === settlement.reservationId)?.at
+          let at = reserved !== undefined && Number.isFinite(Date.parse(reserved)) ? reserved : now().toISOString()
+          if (delta < 0 && Date.parse(at) > now().getTime()) at = now().toISOString()
+          append({
+            at,
+            account: settlement.account,
+            ...(settlement.sessionId === undefined ? {} : { sessionId: settlement.sessionId }),
+            warehouseId: settlement.warehouseId,
+            kind: "settlement",
+            dbuHours: delta,
+            reservationId: settlement.reservationId,
+            ...(settlement.statementId === undefined ? {} : { statementId: settlement.statementId }),
+          })
+        }
+        const current = totals(settlement.account, settlement.sessionId)
+        const exceeded = excess(budget, current)
+        return { ...(exceeded ? { exceeded } : {}), totals: current }
       })
     },
   }

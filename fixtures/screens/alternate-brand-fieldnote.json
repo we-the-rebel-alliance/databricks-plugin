@@ -1,0 +1,48 @@
+{
+  "name": "alternate-brand-fieldnote-connected",
+  "kind": "connection",
+  "brand": {
+    "name": "Fieldnote",
+    "accent": "#0f766e"
+  },
+  "stage": "connected",
+  "account": "work",
+  "scopes": ["sql", "unity-catalog", "jobs"],
+  "target": {
+    "host": "https://dbc-work.cloud.databricks.com",
+    "subject": "ana.silva@work.example",
+    "workspace": "work",
+    "provider": "databricks",
+    "alias": "work",
+    "attempt": "attempt-1"
+  },
+  "observation": {
+    "target": {
+      "host": "https://dbc-work.cloud.databricks.com",
+      "subject": "ana.silva@work.example",
+      "workspace": "work",
+      "provider": "databricks",
+      "alias": "work",
+      "attempt": "attempt-1"
+    },
+    "state": "ready",
+    "grantedScopes": ["sql", "unity-catalog"]
+  },
+  "expected": {
+    "stage": "connected",
+    "title": "Connected",
+    "provider": "Databricks",
+    "access": [
+      {
+        "scope": "sql",
+        "description": "Plan SQL reads and changes on SQL warehouses; paid statements require host spend authority."
+      },
+      {
+        "scope": "unity-catalog",
+        "description": "Read Unity Catalog catalogs, schemas, tables, functions and volumes."
+      }
+    ],
+    "contains": ["Fieldnote", "Granted access (2)", "Connected"],
+    "excludes": ["Requested access", "jobs", "Harbor Labs", "Waiting for approval"]
+  }
+}

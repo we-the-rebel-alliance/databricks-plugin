@@ -1,70 +1,42 @@
 /**
- * The budget ledger's use on the read path (design §6.2, Q4/OD-29): opt-in, DBU-hour estimates, never a bill.
+ * The local spend preflight and reconciliation helpers.
  *
- * - **A start** is charged before Databricks is asked, as `auto_stop × DBU/h × clusters` (`startDbuHours`), through
- *   `LedgerPort.charge` with the account's budget: the ledger's cross-process lock makes "check the budget, then charge"
- *   one step, so two OpenCode processes cannot both pass a budget with one start left. A `refuse` budget that the charge
- *   would exceed answers `BUDGET_REACHED` and nothing is started.
- * - **A statement** is charged after it finishes, as
- *   `max(duration, min(auto_stop, time since this plugin's previous statement on that warehouse)) × DBU/h × clusters`
- *   (`statementDbuHours`), because a statement on an otherwise idle warehouse keeps it up for one more auto-stop period.
- *   The "previous statement" time is this process's memory, so the estimate is slightly low across processes: the ledger
- *   is an estimate (review M5); the account's `system.billing.usage` is the authority (design §6.2) [25].
- * - **Before a statement**, with `action: "refuse"`, a limit the ledger already reports as spent answers
- *   `BUDGET_REACHED`. A statement's own charge never discards a result the person has already paid for: it records what
- *   it can and reports the excess, which status shows.
- * - `action: "warn"` records the charge and continues. This version has no warning code for a budget, so the overflow
- *   is visible only through status's totals: see the PR's contract requests.
+ * The ledger is a local, opt-in budget and reservation record in estimated DBU-hours, never a bill and never host
+ * authority. Without a `refuse` DBU-hours budget, unknown bounds do not refuse a statement. With one, a known finite
+ * bound is reserved before dispatch and settled from verified measured usage or elapsed execution time when the
+ * statement finishes. Missing or contradictory usage without elapsed time keeps the reservation and marks the outcome
+ * uncertain, with reconciliation guidance and no retry.
  */
-import { statementDbuHours, type Size } from "../cost.js"
-import { DatabricksError } from "../../domain/errors.js"
+import { statementBoundDbuHours as boundedDbuHours, statementDbuHours, type Size } from "../cost.js"
+import { DatabricksError, WARNINGS } from "../../domain/errors.js"
 import type { Options } from "../../options.js"
-import type { Budget, Clock, LedgerPort, SpendTotals } from "../../ports.js"
+import type { Budget, Clock, LedgerPort, SpendTotals, StatementSettlement, Warehouse } from "../../ports.js"
+import { UNMEASURED_GUIDANCE, type BillingReconciliation } from "../reconcile.js"
 import type { Warning } from "./dependencies.js"
+import { sizeOf } from "./warehouse.js"
+
+/** Per-ledger last statement timestamp keyed by `<account>|<warehouseId>` for idle-cover estimation. */
+const lastStatementByLedger = new WeakMap<LedgerPort, Map<string, number>>()
+
+function lastStatementMap(ledger: LedgerPort): Map<string, number> {
+  let map = lastStatementByLedger.get(ledger)
+  if (!map) {
+    map = new Map()
+    lastStatementByLedger.set(ledger, map)
+  }
+  return map
+}
 
 /** The budget the person set, if any (design §13: `budget` is the plugin's top-level option, not per account). */
 export function budgetOf(options: Options): Budget | undefined {
   return options.budget
 }
 
+/** Only a `refuse` budget with a DBU-hours limit may refuse a statement; `warn` and starts-only budgets never do. */
+const capsDbuHours = (budget: Budget | undefined): budget is Budget =>
+  budget?.action === "refuse" && (budget.daily?.dbuHours !== undefined || budget.session?.dbuHours !== undefined)
+
 const gigabytes = (value: number) => (Number.isFinite(value) ? String(Math.round(value * 1000) / 1000) : "0")
-
-interface Spent {
-  /** `daily starts`, `session DBU-hours`, … */
-  readonly name: string
-  readonly limit: number
-  readonly unit: string
-}
-
-/** The first limit `totals` has already reached, in the order the ledger checks them. */
-export function reachedLimit(budget: Budget, totals: SpendTotals): Spent | undefined {
-  const day = budget.daily
-  const session = budget.session
-  if (day?.starts !== undefined && totals.startsToday >= day.starts) return { name: "daily starts", limit: day.starts, unit: "starts" }
-  if (day?.dbuHours !== undefined && totals.dbuHoursToday >= day.dbuHours) return { name: "daily DBU-hours", limit: day.dbuHours, unit: "DBU-hours" }
-  if (session?.starts !== undefined && totals.startsSession >= session.starts) return { name: "session starts", limit: session.starts, unit: "starts" }
-  if (session?.dbuHours !== undefined && totals.dbuHoursSession >= session.dbuHours) return { name: "session DBU-hours", limit: session.dbuHours, unit: "DBU-hours" }
-  return undefined
-}
-
-const budgetError = (spent: Spent, totals: SpendTotals): DatabricksError =>
-  new DatabricksError(
-    "BUDGET_REACHED",
-    `The ${spent.name} budget is spent: today ${gigabytes(totals.dbuHoursToday)} DBU-hours in ${totals.startsToday} starts, this session ${gigabytes(totals.dbuHoursSession)} in ${totals.startsSession}; the limit is ${spent.limit} ${spent.unit}.`,
-    "Wait for the reset (local midnight for the daily budget), or raise the budget option.",
-  )
-
-/**
- * Refuses when a `refuse` budget is already spent. Called before a statement, and after a warehouse check. With no
- * budget, or one that only warns, it touches nothing: the ledger's file is read only when a refusal could follow.
- */
-export async function assertBudgetRoom(ledger: LedgerPort, options: Options, account: string, sessionId?: string): Promise<void> {
-  const budget = budgetOf(options)
-  if (budget?.action !== "refuse") return
-  const totals = await ledger.totals(account, sessionId)
-  const spent = reachedLimit(budget, totals)
-  if (spent) throw budgetError(spent, totals)
-}
 
 export interface StartCharge {
   readonly account: string
@@ -76,7 +48,7 @@ export interface StartCharge {
 /** The `BUDGET_OVER` warning a `warn` budget earns when a charge pushes past a limit: the charge is recorded, and the call goes on (design §6.2). */
 function overWarning(budget: Budget | undefined, exceeded: string | undefined): Warning | undefined {
   if (!exceeded || budget?.action !== "warn") return undefined
-  return { code: "BUDGET_OVER", message: `The ${exceeded} budget is exceeded, and the charge was still recorded in the local spend ledger.` }
+  return { code: "BUDGET_OVER", message: `The ${exceeded} budget is exceeded, and the estimated charge was still recorded in the local spend ledger.` }
 }
 
 /** Charges a start before it happens; a `refuse` budget that this start would exceed throws and nothing is started. */
@@ -87,52 +59,298 @@ export async function chargeStart(ledger: LedgerPort, options: Options, charge: 
   const limit = result.exceeded ?? "the budget"
   throw new DatabricksError(
     "BUDGET_REACHED",
-    `The ${limit} budget would be exceeded by starting this warehouse: today ${gigabytes(result.totals.dbuHoursToday)} DBU-hours in ${result.totals.startsToday} starts, this session ${gigabytes(result.totals.dbuHoursSession)} in ${result.totals.startsSession}.`,
+    `The ${limit} budget would be exceeded by starting this warehouse: today ${gigabytes(result.totals.dbuHoursToday)} estimated DBU-hours in ${result.totals.startsToday} starts, this session ${gigabytes(result.totals.dbuHoursSession)} in ${result.totals.startsSession}.`,
     "Wait for the reset (local midnight for the daily budget), raise the budget option, or use a warehouse that is already running.",
   )
 }
 
 /**
- * This process's last statement on each `<account>|<warehouse>`, for the idle cover of `statementDbuHours`. Module-wide,
- * because the estimate is about the account's warehouses, not one call; `deps.clock` keeps it testable.
+ * A statement's known conditional upper-bound charge before dispatch, or a refusal when the warehouse's size, hard
+ * cluster maximum, auto-stop or duration bound is unknown, zero or not finite. The bound uses the hard maximum cluster
+ * count, never the active-cluster snapshot.
  */
-const lastStatementAt = new Map<string, number>()
+export function statementBoundDbuHours(warehouse: Warehouse, maxDurationMs: number): number {
+  const size = sizeOf(warehouse)
+  if (!size) {
+    throw new DatabricksError(
+      "RUN_SIZE_REFUSED",
+      `The warehouse ${warehouse.id} has a size this version's DBU table does not know, so its cost cannot be bounded.`,
+      "Use a warehouse whose size is in the DBU table, or raise maxRunSize only for a priced size.",
+    )
+  }
+  const maxClusters = warehouse.maxNumClusters
+  const minClusters = warehouse.minNumClusters
+  if (maxClusters === undefined || !Number.isFinite(maxClusters) || maxClusters < 1) {
+    throw new DatabricksError("RUN_SIZE_REFUSED", `The warehouse ${warehouse.id} has no known hard maximum cluster bound, so its cost cannot be bounded.`, "Use a warehouse whose maximum cluster bound Databricks reports.")
+  }
+  if (minClusters === undefined || !Number.isFinite(minClusters) || minClusters < 1 || minClusters > maxClusters) {
+    throw new DatabricksError("RUN_SIZE_REFUSED", `The warehouse ${warehouse.id} has no valid minimum cluster bound, so its cost cannot be bounded.`, "Use a warehouse whose minimum and maximum cluster bounds Databricks reports.")
+  }
+  const autoStop = warehouse.autoStopMins
+  if (autoStop === undefined || !Number.isFinite(autoStop) || autoStop <= 0) {
+    throw new DatabricksError("RUN_SIZE_REFUSED", `The warehouse ${warehouse.id} has an unknown, zero or non-finite auto-stop, so its cost cannot be bounded.`, "Set a finite positive auto-stop in minutes on the warehouse.")
+  }
+  if (!Number.isFinite(maxDurationMs) || maxDurationMs < 0) {
+    throw new DatabricksError("RUN_SIZE_REFUSED", "This statement has no finite duration bound, so its cost cannot be bounded.", "Use a bounded wait or set the warehouse's statement timeout.")
+  }
+  const bound = boundedDbuHours({ size, maxDurationMs, autoStopMinutes: autoStop, maxClusters })
+  if (bound === undefined || !Number.isFinite(bound) || bound <= 0) {
+    throw new DatabricksError("RUN_SIZE_REFUSED", "This statement's cost cannot be bounded from the warehouse's price and duration.", "Use a priced warehouse and a bounded wait.")
+  }
+  return bound
+}
 
-export interface StatementCharge {
+export interface StatementReservation {
+  readonly reservationId: string
   readonly account: string
   readonly sessionId?: string
   readonly warehouseId: string
-  readonly statementId?: string
-  readonly size: Size
-  readonly autoStopMinutes: number
+  readonly reservedDbuHours: number
+  readonly reservedAt: string
+  /** Captured at reservation time so elapsed-time settlement can run without re-reading the warehouse. */
+  readonly size?: Size
+  readonly autoStopMinutes?: number
   readonly clusters?: number
-  readonly durationMs: number
 }
 
-/** Records one finished statement's estimated DBU-hours. Never throws: the result is already paid for. */
-export async function chargeStatement(ledger: LedgerPort, clock: Clock, options: Options, charge: StatementCharge): Promise<{ readonly recorded: boolean; readonly exceeded?: string; readonly warning?: Warning }> {
-  const key = `${charge.account}|${charge.warehouseId}`
-  const now = clock.now()
-  const previous = lastStatementAt.get(key)
-  lastStatementAt.set(key, now)
-  const dbuHours = statementDbuHours({
-    size: charge.size,
-    durationMs: charge.durationMs,
-    autoStopMinutes: charge.autoStopMinutes,
-    ...(previous === undefined ? {} : { sincePreviousMs: now - previous }),
-    ...(charge.clusters === undefined ? {} : { clusters: charge.clusters }),
-  })
-  const result = await ledger.charge(
+function tryStatementBoundDbuHours(warehouse: Warehouse, maxDurationMs: number | undefined): number | undefined {
+  if (maxDurationMs === undefined || !Number.isFinite(maxDurationMs) || maxDurationMs < 0) return undefined
+  try {
+    return statementBoundDbuHours(warehouse, maxDurationMs)
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * Checks whether a `refuse` budget already has no room for a statement bound, without writing to the ledger.
+ * Called in previews so anything a budget would refuse is refused before confirmation.
+ */
+export async function checkStatementBudget(
+  ledger: LedgerPort,
+  options: Options,
+  input: { readonly account: string; readonly sessionId?: string; readonly warehouse: Warehouse; readonly maxDurationMs: number | undefined },
+): Promise<void> {
+  const budget = budgetOf(options)
+  if (!capsDbuHours(budget)) return
+  if (input.maxDurationMs === undefined) {
+    throw new DatabricksError(
+      "RUN_SIZE_REFUSED",
+      "This statement returns while it may keep running, and the warehouse has no statement timeout, so its cost cannot be bounded.",
+      "Pass wait of 50 seconds or less, or set the warehouse's statement timeout so the plugin can bound and reserve the charge.",
+    )
+  }
+  const bound = statementBoundDbuHours(input.warehouse, input.maxDurationMs)
+  if (budget.action !== "refuse") return
+  const totals = await ledger.totals(input.account, input.sessionId)
+  const dayLimit = budget.daily?.dbuHours
+  const sessionLimit = budget.session?.dbuHours
+  const exceeded =
+    dayLimit !== undefined && totals.dbuHoursToday + bound > dayLimit
+      ? "daily DBU-hours"
+      : sessionLimit !== undefined && totals.dbuHoursSession + bound > sessionLimit
+        ? "session DBU-hours"
+        : undefined
+  if (exceeded) {
+    throw new DatabricksError(
+      "BUDGET_REACHED",
+      `The ${exceeded} budget would be exceeded by this statement, which is bounded at ${gigabytes(bound)} estimated DBU-hours: today ${gigabytes(totals.dbuHoursToday)} DBU-hours in ${totals.startsToday} starts, this session ${gigabytes(totals.dbuHoursSession)} in ${totals.startsSession}.`,
+      "Wait for the reset, raise the budget option, or use a cheaper query or warehouse.",
+    )
+  }
+}
+
+/**
+ * Reserves a bounded estimated charge before a statement is sent. Without a `budget` option, an unknown bound never
+ * refuses the call (returns `undefined`). With a `budget` option, an unknown bound refuses and the reservation is
+ * checked and recorded atomically under the ledger's lock so two concurrent callers cannot both pass a cap.
+ */
+export async function reserveStatement(
+  ledger: LedgerPort,
+  clock: Clock,
+  options: Options,
+  input: { readonly account: string; readonly sessionId?: string; readonly warehouse: Warehouse; readonly maxDurationMs: number | undefined },
+): Promise<StatementReservation | undefined> {
+  const budget = budgetOf(options)
+  const reservedDbuHours = capsDbuHours(budget)
+    ? (() => {
+        if (input.maxDurationMs === undefined) {
+          throw new DatabricksError(
+            "RUN_SIZE_REFUSED",
+            "This statement returns while it may keep running, and the warehouse has no statement timeout, so its cost cannot be bounded.",
+            "Pass wait of 50 seconds or less, or set the warehouse's statement timeout so the plugin can bound and reserve the charge.",
+          )
+        }
+        return statementBoundDbuHours(input.warehouse, input.maxDurationMs)
+      })()
+    : tryStatementBoundDbuHours(input.warehouse, input.maxDurationMs)
+  if (reservedDbuHours === undefined) return undefined
+  const reservationId = clock.uuid()
+  const charge = {
+    account: input.account,
+    ...(input.sessionId ? { sessionId: input.sessionId } : {}),
+    warehouseId: input.warehouse.id,
+    kind: "reservation" as const,
+    dbuHours: reservedDbuHours,
+    reservationId,
+  }
+  let reserved: boolean
+  let exceeded: string | undefined
+  let totals: SpendTotals
+  let reservedAt = new Date(clock.now()).toISOString()
+  if (ledger.reserve) {
+    const result = await ledger.reserve(charge, budget)
+    reserved = result.reserved
+    exceeded = result.exceeded
+    totals = result.totals
+    if (result.at !== undefined) reservedAt = result.at
+  } else {
+    const result = await ledger.charge({ ...charge, kind: "statement" }, budget)
+    reserved = result.recorded
+    exceeded = result.exceeded
+    totals = result.totals
+  }
+  if (!reserved) {
+    const limit = exceeded ?? "the budget"
+    throw new DatabricksError(
+      "BUDGET_REACHED",
+      `The ${limit} budget would be exceeded by this statement, which is bounded at ${gigabytes(reservedDbuHours)} estimated DBU-hours: today ${gigabytes(totals.dbuHoursToday)} DBU-hours in ${totals.startsToday} starts, this session ${gigabytes(totals.dbuHoursSession)} in ${totals.startsSession}.`,
+      "Wait for the reset, raise the budget option, or use a cheaper query or warehouse.",
+    )
+  }
+  const size = sizeOf(input.warehouse)
+  const autoStopMinutes = input.warehouse.autoStopMins
+  const clusters =
+    typeof input.warehouse.numClusters === "number" && Number.isFinite(input.warehouse.numClusters) && input.warehouse.numClusters > 0
+      ? input.warehouse.numClusters
+      : typeof input.warehouse.minNumClusters === "number" && Number.isFinite(input.warehouse.minNumClusters) && input.warehouse.minNumClusters > 0
+        ? input.warehouse.minNumClusters
+        : 1
+  return {
+    reservationId,
+    account: input.account,
+    ...(input.sessionId ? { sessionId: input.sessionId } : {}),
+    warehouseId: input.warehouse.id,
+    reservedDbuHours,
+    reservedAt,
+    ...(size ? { size } : {}),
+    ...(autoStopMinutes !== undefined && Number.isFinite(autoStopMinutes) && autoStopMinutes > 0 ? { autoStopMinutes } : {}),
+    clusters,
+  }
+}
+
+export interface StatementSettlementInput {
+  readonly statementId?: string
+  /** Independently verified measured usage, from reconcileBillingUsage or a future verified host adaptation. */
+  readonly measured?: BillingReconciliation
+  /** Measured elapsed execution time in milliseconds for a finished statement; settles the reservation locally. */
+  readonly durationMs?: number
+}
+
+/**
+ * Settles a reservation from verified measured usage when supplied, or from measured elapsed execution time when a
+ * finished statement reports `durationMs` (releasing the rest of the reservation). When neither is supplied, or usage
+ * is uncertain/contradictory, the reservation stays in place with the SPEND_UNAVAILABLE warning.
+ */
+export async function settleStatement(
+  ledger: LedgerPort,
+  clock: Clock,
+  options: Options,
+  reservation: StatementReservation,
+  input: StatementSettlementInput,
+): Promise<{ readonly warning?: Warning; readonly reconciliation: BillingReconciliation }> {
+  const measured = input.measured
+  if (measured !== undefined && measured.state === "measured" && typeof measured.measuredDbuHours === "number" && Number.isFinite(measured.measuredDbuHours) && measured.measuredDbuHours >= 0) {
+    if (ledger.settle) {
+      const settlement: StatementSettlement = {
+        account: reservation.account,
+        ...(reservation.sessionId ? { sessionId: reservation.sessionId } : {}),
+        warehouseId: reservation.warehouseId,
+        reservationId: reservation.reservationId,
+        reservedDbuHours: reservation.reservedDbuHours,
+        dbuHours: measured.measuredDbuHours,
+        reservedAt: reservation.reservedAt,
+        ...(input.statementId ? { statementId: input.statementId } : {}),
+      }
+      const result = await ledger.settle(settlement, budgetOf(options))
+      const warning = overWarning(budgetOf(options), result.exceeded)
+      return { ...(warning ? { warning } : {}), reconciliation: measured }
+    }
+    // Without a settlement writer the reservation must stay in place rather than be replaced by an estimate.
+  }
+  if (
+    measured === undefined &&
+    input.durationMs !== undefined &&
+    Number.isFinite(input.durationMs) &&
+    input.durationMs >= 0 &&
+    reservation.size !== undefined &&
+    reservation.autoStopMinutes !== undefined &&
+    reservation.autoStopMinutes > 0
+  ) {
+    const key = `${reservation.account}|${reservation.warehouseId}`
+    const last = lastStatementMap(ledger)
+    const now = clock.now()
+    const previous = last.get(key)
+    last.set(key, now)
+    const dbuHours = statementDbuHours({
+      size: reservation.size,
+      durationMs: input.durationMs,
+      autoStopMinutes: reservation.autoStopMinutes,
+      ...(previous === undefined ? {} : { sincePreviousMs: Math.max(0, now - previous) }),
+      ...(reservation.clusters === undefined ? {} : { clusters: reservation.clusters }),
+    })
+    let warning: Warning | undefined
+    if (ledger.settle) {
+      const settlement: StatementSettlement = {
+        account: reservation.account,
+        ...(reservation.sessionId ? { sessionId: reservation.sessionId } : {}),
+        warehouseId: reservation.warehouseId,
+        reservationId: reservation.reservationId,
+        reservedDbuHours: reservation.reservedDbuHours,
+        dbuHours,
+        reservedAt: reservation.reservedAt,
+        ...(input.statementId ? { statementId: input.statementId } : {}),
+      }
+      const result = await ledger.settle(settlement, budgetOf(options))
+      warning = overWarning(budgetOf(options), result.exceeded)
+    }
+    return {
+      ...(warning ? { warning } : {}),
+      reconciliation: {
+        state: "uncertain",
+        operation: "statement",
+        reservedDbuHours: reservation.reservedDbuHours,
+        rows: 0,
+        reason: "Settled locally using elapsed execution time; billed usage from system.billing.usage is not yet verified.",
+        guidance: UNMEASURED_GUIDANCE,
+      },
+    }
+  }
+  const reconciliation: BillingReconciliation =
+    measured !== undefined && measured.state === "uncertain"
+      ? measured
+      : {
+          state: "uncertain",
+          operation: "statement",
+          reservedDbuHours: reservation.reservedDbuHours,
+          rows: 0,
+          reason: measured === undefined ? "No independently verified measured usage was supplied after dispatch." : "Measured usage lacked a finite non-negative DBU quantity.",
+          guidance: UNMEASURED_GUIDANCE,
+        }
+  await ledger.charge(
     {
-      account: charge.account,
-      ...(charge.sessionId ? { sessionId: charge.sessionId } : {}),
-      warehouseId: charge.warehouseId,
-      kind: "statement",
-      dbuHours,
-      ...(charge.statementId ? { statementId: charge.statementId } : {}),
+      account: reservation.account,
+      ...(reservation.sessionId ? { sessionId: reservation.sessionId } : {}),
+      warehouseId: reservation.warehouseId,
+      kind: "uncertain",
+      dbuHours: 0,
+      reservationId: reservation.reservationId,
+      ...(input.statementId ? { statementId: input.statementId } : {}),
     },
-    budgetOf(options),
+    undefined,
   )
-  const warning = overWarning(budgetOf(options), result.exceeded)
-  return { recorded: result.recorded, ...(result.exceeded ? { exceeded: result.exceeded } : {}), ...(warning ? { warning } : {}) }
+  return {
+    warning: { code: "SPEND_UNAVAILABLE", message: WARNINGS.SPEND_UNAVAILABLE },
+    reconciliation,
+  }
 }

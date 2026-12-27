@@ -33,7 +33,7 @@ describe("status", () => {
     const handler = createStatusHandler({
       manifest,
       version,
-      hostVersion: "2.6.4",
+      hostVersion: "2.6.7",
       deps,
       accountProblems: [],
       accountEvents: { record: (statuses) => recorded.push(...statuses) },
@@ -49,7 +49,12 @@ describe("status", () => {
     }
     expect(answer.name).toBe("databricks")
     expect(answer.version).toBe(version)
-    expect(answer.host).toEqual({ version: "2.6.4", range: ">=2.5.1 <2.7.0", tested: ["2.6.4"] })
+    expect(answer.host).toEqual({
+      version: "2.6.7",
+      range: "2.6.7",
+      tested: [],
+      note: "OpenCode 2.6.7 is the supported target for databricks, and has not been recorded as tested yet.",
+    })
     expect(answer.state).toBe("ready")
     expect(answer.accounts[0]).toMatchObject({ alias: "default", state: "ready", owner: { id: "mailto:ana@example.com" } })
     expect(answer.unguardedAgents).toEqual([])

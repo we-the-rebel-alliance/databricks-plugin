@@ -44,7 +44,7 @@ export interface ControlPlanInput<P> {
 }
 
 /** The contract's limits on a confirmation's `changes`: at most 20 lines, each 500 characters at most. */
-const MAX_CHANGE_CHARS = 500
+export const MAX_CHANGE_CHARS = 500
 const MAX_CHANGES = 20
 
 /** One line, shortened to the contract's 500-character limit: a long path or warehouse name cannot break a preview. */

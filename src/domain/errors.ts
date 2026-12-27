@@ -17,7 +17,7 @@ export interface ErrorEntry {
 
 export const ERRORS = {
   // Shared with every plugin of the family.
-  HOST_UNTESTED: { state: "refused", what: "This OpenCode version is outside the tested range.", next: "Use a tested OpenCode release, or set the option allowUntestedHost." },
+  HOST_UNTESTED: { state: "refused", what: "OpenCode is outside the tested range; it still starts, and status reports it as untested.", next: "Install OpenCode 2.6.7, the release this plugin is made for." },
   OPTIONS_INVALID: { state: "refused", what: "A plugin option is invalid or unknown.", next: "Fix the plugin's options in opencode.json; the message names the option." },
   CANCELLED: { state: "failed", what: "The call was stopped, and the statement it started was cancelled.", next: "Call the tool again if you still need the result." },
   INPUT_INVALID: { state: "refused", what: "The input does not fit the tool's schema.", next: "Check the input against the tool's schema, then call it again." },
@@ -80,7 +80,7 @@ export const CODES = Object.keys(ERRORS).sort() as Code[]
 
 /** Warnings: carried in a result's `warnings`, never a refusal (design §12). */
 export const WARNINGS = {
-  ESTIMATE_ONLY: "Cost figures are estimates from list prices.",
+  ESTIMATE_ONLY: "Cost figures are estimates from configured rates with no verified source or date; they are not billed amounts.",
   SAVE_INLINE_FALLBACK: "External links were unavailable, so the result was read inline (25 MiB at most).",
   MASKED_COLUMNS: "A column has a mask: values are what Databricks returns to this identity.",
   ROW_FILTERED: "A table has a row filter: rows are what Databricks returns to this identity.",
@@ -91,7 +91,7 @@ export const WARNINGS = {
   ROLE_CAN_WRITE: "The role holds a grant beyond reading.",
   CLASSIFICATION_DRIFT: "Query History reported a different statement type, and it was recorded.",
   BUDGET_OVER: "An opt-in budget with action warn is exceeded; the estimate is in status.",
-  SPEND_UNAVAILABLE: "system.billing.usage could not be read for the reconciliation: no grant, no running default warehouse, or the statement failed.",
+  SPEND_UNAVAILABLE: "Independently verified measured usage was unavailable or contradictory after dispatch, so the outcome is uncertain, the reservation is kept and no retry is advised. Reconcile system.billing.usage before another paid operation.",
   PATH_READ: "A path read (format.`path`) cannot be checked against a fence or Unity Catalog.",
 } as const
 

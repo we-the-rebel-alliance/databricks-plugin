@@ -29,7 +29,7 @@ const eventsList: Handler<"events_list"> = async (input, call, deps) => {
 /** `saved_read`: the snapshot, which never starts a warehouse. */
 const savedReadHandler: Handler<"saved_read"> = async (input, call, deps) => {
   const account = input.account ?? Object.keys(deps.options.accounts ?? {})[0] ?? "default"
-  return savedRead(deps, { account, ...(input.query === undefined ? {} : { query: input.query }), ...(input.sha === undefined ? {} : { sha: input.sha }), ...(input.scope === undefined ? {} : { scope: input.scope }) }, call)
+  return savedRead(deps, { account, ...(input.scope === undefined ? {} : { scope: input.scope }) }, call)
 }
 
 export const SOURCE_HANDLERS = { events_list: eventsList, saved_read: savedReadHandler } as const

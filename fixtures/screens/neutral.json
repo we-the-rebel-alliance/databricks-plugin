@@ -1,0 +1,31 @@
+{
+  "name": "neutral-review",
+  "kind": "connection",
+  "brand": null,
+  "stage": "review",
+  "account": "work",
+  "scopes": ["sql", "unity-catalog", "jobs"],
+  "expected": {
+    "stage": "review",
+    "title": "Connect Databricks",
+    "provider": "Databricks",
+    "accountLabel": "Databricks account",
+    "account": "work",
+    "access": [
+      {
+        "scope": "sql",
+        "description": "Plan SQL reads and changes on SQL warehouses; paid statements require host spend authority."
+      },
+      {
+        "scope": "unity-catalog",
+        "description": "Read Unity Catalog catalogs, schemas, tables, functions and volumes."
+      },
+      {
+        "scope": "jobs",
+        "description": "List jobs and runs, read run output, run planned jobs and cancel runs this identity started."
+      }
+    ],
+    "contains": ["Connect Databricks", "Requested access (3)", "Databricks account", "work"],
+    "excludes": ["Granted access", "Harbor Labs", "Fieldnote", "Connected"]
+  }
+}

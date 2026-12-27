@@ -72,8 +72,15 @@ export const Param = z.object({
 
 export const Column = z.object({ name: z.string(), type: z.string(), nullable: z.boolean().optional(), comment: z.string().optional(), mask: z.string().optional() })
 
-/** What a statement used of the warehouse. */
-export const WarehouseUse = z.object({ id: WarehouseId, name: z.string().optional(), usdPerHour: z.number().optional() })
+/** What a statement used of the warehouse, with configured estimate rates in whole USD microdollars. */
+export const WarehouseUse = z.object({
+  id: WarehouseId,
+  name: z.string().optional(),
+  kind: z.string().optional(),
+  dbuPerHour: z.number().optional(),
+  usdPerHourMicros: z.number().int().min(0).optional(),
+  usdPerHour: z.number().optional(),
+})
 
 export const Truncation = z.object({ rows: z.boolean().optional(), cells: z.boolean().optional(), bytes: z.boolean().optional() })
 
@@ -173,8 +180,7 @@ export const Inputs = {
   }),
   saved_read: z.strictObject({
     account: AccountInput,
-    query: z.string().min(1).max(200).optional(),
-    sha: z.string().regex(/^[0-9a-f]{64}$/).optional(),
+    /** The confirmed binding, with exactly one `id#sha256` in `queries`. No caller query or hash override exists. */
     scope: z.record(z.string(), z.array(z.string())).optional(),
   }),
   save: CommitInput,
@@ -257,12 +263,13 @@ export const Outputs = {
       type: WarehouseType,
       size: z.string(),
       state: WarehouseState,
-      autoStopMinutes: z.number(),
-      minClusters: z.number(),
-      maxClusters: z.number(),
+      autoStopMinutes: z.number().optional(),
+      minClusters: z.number().optional(),
+      maxClusters: z.number().optional(),
       statementTimeoutSeconds: z.number().optional(),
-      dbuPerHour: z.number(),
-      usdPerHour: z.number(),
+      dbuPerHour: z.number().optional(),
+      usdPerHourMicros: z.number().int().min(0).optional(),
+      usdPerHour: z.number().optional(),
       mayStart: z.boolean(),
       whyNot: z.string().optional(),
     })),
@@ -278,13 +285,14 @@ export const Outputs = {
     totalRows: z.number().optional(),
     truncated: Truncation.optional(),
     statementId: z.string().optional(),
+    url: z.string().optional(),
     warehouse: WarehouseUse.optional(),
     durationMs: z.number().optional(),
   }),
-  statement: z.object({ ...Base, ...Untrusted, statementId: z.string(), status: z.enum(["PENDING", "RUNNING", "SUCCEEDED", "FAILED", "CANCELED", "CLOSED"]).optional(), columns: z.array(z.object({ name: z.string(), type: z.string() })).optional(), rows: z.array(z.array(z.unknown())).optional(), chunk: z.number().optional(), nextChunk: z.number().optional() }),
+  statement: z.object({ ...Base, ...Untrusted, statementId: z.string(), url: z.string().optional(), status: z.enum(["PENDING", "RUNNING", "SUCCEEDED", "FAILED", "CANCELED", "CLOSED"]).optional(), columns: z.array(z.object({ name: z.string(), type: z.string() })).optional(), rows: z.array(z.array(z.unknown())).optional(), chunk: z.number().optional(), nextChunk: z.number().optional() }),
   history: z.object({ ...Base, ...Untrusted, items: z.array(z.object({ id: z.string(), status: z.string(), statementType: z.string().optional(), warehouse: z.string().optional(), durationMs: z.number().optional(), rows: z.number().optional(), readBytes: z.number().optional(), tags: z.record(z.string(), z.string()).optional(), sql: z.string().optional() })) }),
   profile: z.object({ ...Base, ...Untrusted, rows: z.number().optional(), columns: z.array(z.object({ name: z.string(), nulls: z.number().optional(), distinct: z.number().optional(), min: z.unknown().optional(), max: z.unknown().optional(), percentiles: z.array(z.unknown()).optional(), top: z.array(z.object({ value: z.unknown(), count: z.number() })).optional() })).optional(), statementId: z.string().optional(), warehouse: WarehouseUse.optional() }),
-  jobs: z.object({ ...Base, ...Untrusted, jobs: z.array(z.object({ id: z.number(), name: z.string(), creator: z.string().optional(), schedule: z.string().optional(), lastRunState: z.string().optional() })).optional(), runs: z.array(z.object({ id: z.number(), state: z.string(), startedAt: z.string().optional(), durationMs: z.number().optional() })).optional(), run: z.object({ id: z.number(), tasks: z.array(z.object({ key: z.string(), state: z.string(), durationMs: z.number().optional(), error: z.string().optional() })), output: z.string().optional() }).optional(), nextPageToken: z.string().optional() }),
+  jobs: z.object({ ...Base, ...Untrusted, jobs: z.array(z.object({ id: z.number(), name: z.string(), creator: z.string().optional(), schedule: z.string().optional(), lastRunState: z.string().optional() })).optional(), runs: z.array(z.object({ id: z.number(), url: z.string().optional(), state: z.string(), startedAt: z.string().optional(), durationMs: z.number().optional() })).optional(), run: z.object({ id: z.number(), url: z.string().optional(), tasks: z.array(z.object({ key: z.string(), state: z.string(), durationMs: z.number().optional(), error: z.string().optional() })), output: z.string().optional() }).optional(), nextPageToken: z.string().optional() }),
   workspace: z.object({ ...Base, ...Untrusted, items: z.array(z.object({ path: z.string(), kind: z.string(), size: z.number().optional(), modifiedAt: z.string().optional() })).optional(), source: z.string().optional(), cut: z.boolean().optional() }),
   plan_write: PlanOutput,
   plan_delete: PlanOutput,
@@ -315,19 +323,36 @@ export const Outputs = {
   saved_read: z.object({
     data: z.object({ columns: z.array(z.object({ key: z.string(), label: z.string() })).max(8), rows: z.array(z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()]))).max(100) }),
     asOf: z.string(),
-    cost: z.object({ units: z.array(z.object({ per: z.string(), count: z.number() })) }).optional(),
+    cost: z
+      .object({
+        units: z.array(z.object({ per: z.string(), count: z.number().int().min(0) })).optional(),
+        usd: z.number().min(0).optional(),
+        usd_micros: z.number().int().min(0).optional(),
+      })
+      .optional(),
     trust: z.literal("untrusted"),
   }),
   save: z.object({ ...Base, ...Untrusted, output: z.unknown().optional(), path: z.string().optional(), format: z.enum(["csv", "jsonl", "parquet", "arrow"]).optional(), rows: z.number().optional(), bytes: z.number().optional(), sha256: z.string().optional(), statementId: z.string().optional(), warehouse: WarehouseUse.optional(), charts: z.object({ path: z.string(), format: z.string(), rows: z.number(), fitsCharts: z.boolean() }).optional() }),
-  write: z.object({ ...Base, ...Untrusted, output: z.unknown().optional(), statementId: z.string().optional(), rowsAffected: z.number().optional(), durationMs: z.number().optional(), warehouse: WarehouseUse.optional() }),
-  delete: z.object({ ...Base, ...Untrusted, output: z.unknown().optional(), statementId: z.string().optional(), rowsAffected: z.number().optional(), durationMs: z.number().optional(), warehouse: WarehouseUse.optional() }),
-  share: z.object({ ...Base, ...Untrusted, output: z.unknown().optional(), statementId: z.string().optional(), rowsAffected: z.number().optional(), durationMs: z.number().optional(), warehouse: WarehouseUse.optional() }),
-  export: z.object({ ...Base, ...Untrusted, output: z.unknown().optional(), statementId: z.string().optional(), rowsAffected: z.number().optional(), durationMs: z.number().optional(), warehouse: WarehouseUse.optional() }),
-  run: z.object({ ...Base, ...Untrusted, output: z.unknown().optional(), statementId: z.string().optional(), runId: z.number().optional(), rowsAffected: z.number().optional(), durationMs: z.number().optional(), warehouse: WarehouseUse.optional() }),
-  admin: z.object({ ...Base, ...Untrusted, output: z.unknown().optional(), statementId: z.string().optional(), rowsAffected: z.number().optional(), durationMs: z.number().optional(), warehouse: WarehouseUse.optional() }),
+  write: z.object({ ...Base, ...Untrusted, output: z.unknown().optional(), statementId: z.string().optional(), url: z.string().optional(), rowsAffected: z.number().optional(), durationMs: z.number().optional(), warehouse: WarehouseUse.optional() }),
+  delete: z.object({ ...Base, ...Untrusted, output: z.unknown().optional(), statementId: z.string().optional(), url: z.string().optional(), rowsAffected: z.number().optional(), durationMs: z.number().optional(), warehouse: WarehouseUse.optional() }),
+  share: z.object({ ...Base, ...Untrusted, output: z.unknown().optional(), statementId: z.string().optional(), url: z.string().optional(), rowsAffected: z.number().optional(), durationMs: z.number().optional(), warehouse: WarehouseUse.optional() }),
+  export: z.object({ ...Base, ...Untrusted, output: z.unknown().optional(), statementId: z.string().optional(), url: z.string().optional(), rowsAffected: z.number().optional(), durationMs: z.number().optional(), warehouse: WarehouseUse.optional() }),
+  run: z.object({ ...Base, ...Untrusted, output: z.unknown().optional(), statementId: z.string().optional(), url: z.string().optional(), runId: z.number().optional(), rowsAffected: z.number().optional(), durationMs: z.number().optional(), warehouse: WarehouseUse.optional() }),
+  admin: z.object({ ...Base, ...Untrusted, output: z.unknown().optional(), statementId: z.string().optional(), url: z.string().optional(), rowsAffected: z.number().optional(), durationMs: z.number().optional(), warehouse: WarehouseUse.optional() }),
   cancel: z.object({ ...Base, ...Untrusted, output: z.unknown().optional(), cancelled: z.string().optional() }),
   stop: z.object({ ...Base, ...Untrusted, output: z.unknown().optional(), warehouse: WarehouseId.optional(), stopped: z.boolean().optional() }),
-  start: z.object({ ...Base, ...Untrusted, output: z.unknown().optional(), warehouse: WarehouseId.optional(), status: z.string().optional(), usdPerHour: z.number().optional() }),
+  start: z.object({
+    ...Base,
+    ...Untrusted,
+    output: z.unknown().optional(),
+    warehouse: WarehouseId.optional(),
+    status: z.string().optional(),
+    kind: z.string().optional(),
+    wait: z.number().optional(),
+    dbuPerHour: z.number().optional(),
+    usdPerHour: z.number().optional(),
+    usdPerHourMicros: z.number().int().min(0).optional(),
+  }),
   probe: z.object({ account: z.string(), owner: z.object({ id: z.string(), label: z.string() }), scopes: z.array(z.string()).optional(), trust: z.literal("untrusted") }),
   saved_list: z.unknown(),
 } as const satisfies Record<MethodName, z.ZodType>

@@ -3,7 +3,7 @@
 // `tokenEnv` and `clientSecretEnv` name environment variables, and `profile` names a CLI profile.
 import * as z from "zod"
 import { ACCESS_VALUES } from "./constants.js"
-import { SIZES, USD_PER_DBU } from "./provider/cost.js"
+import { SIZES, USD_PER_DBU, positiveUsdMicrosOf } from "./provider/cost.js"
 import { DatabricksError } from "./domain/errors.js"
 
 const Pattern = z.string().min(1).max(767)
@@ -28,11 +28,12 @@ export const AccountSchema = z.strictObject({
 
 const BudgetLimit = z.strictObject({ starts: z.number().int().min(0).optional(), dbuHours: z.number().min(0).optional() })
 
+/** A positive USD rate that converts exactly to whole safe integer microdollars. */
+const UsdRate = z.number().finite().refine((value) => positiveUsdMicrosOf(value) !== undefined, "must be a positive USD rate convertible exactly to whole microdollars")
+
 export const OptionsSchema = z.strictObject({
   access: z.enum(ACCESS_VALUES).default("all"),
   accounts: z.record(z.string().regex(/^[a-z][a-z0-9]{0,31}$/u, "an alias: lower-case letters and digits, starting with a letter"), AccountSchema).optional(),
-  redirectUri: z.string().url().optional(),
-  callbackPort: z.number().int().min(1024).max(65535).default(8765),
   allowCustomHost: z.boolean().default(false),
   maxStartSize: z.enum(SIZES as [string, ...string[]]).default("Small"),
   maxStartAutoStopMinutes: z.number().int().min(1).max(10080).default(15),
@@ -40,7 +41,7 @@ export const OptionsSchema = z.strictObject({
   maxRunSeconds: z.number().int().min(51).max(172800).default(600),
   wait: z.number().int().min(0).max(600).default(50),
   budget: z.strictObject({ daily: BudgetLimit.optional(), session: BudgetLimit.optional(), action: z.enum(["warn", "refuse"]) }).optional(),
-  usdPerDbu: z.strictObject({ serverless: z.number().min(0), pro: z.number().min(0), classic: z.number().min(0) }).default({ ...USD_PER_DBU }),
+  usdPerDbu: z.strictObject({ serverless: UsdRate, pro: UsdRate, classic: UsdRate }).default({ ...USD_PER_DBU }),
   maxRows: z.number().int().min(1).max(500).default(50),
   maxInlineBytes: ByteSize.default("32KiB"),
   maxSaveRows: z.number().int().min(1).max(10_000_000).default(1_000_000),
@@ -55,7 +56,7 @@ export const OptionsSchema = z.strictObject({
 
 export type Options = z.output<typeof OptionsSchema>
 
-const EXAMPLE = `"plugins": [{ "package": "github:we-the-rebel-alliance/databricks-plugin#v0.0.7", "options": { "access": "ask-changes" } }]`
+const EXAMPLE = `"plugins": [{ "package": "github:we-the-rebel-alliance/databricks-plugin#v0.0.0-beta", "options": { "access": "ask-changes" } }]`
 
 /** Bytes for a size option: a number, or "32KiB", "256MiB", "1GiB". */
 export function bytesOf(value: number | string): number {

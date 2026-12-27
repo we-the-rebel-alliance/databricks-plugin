@@ -5,6 +5,7 @@
 import type { Access } from "../constants.js"
 import type { Options } from "../options.js"
 import type { AuthPort, Clock, DatabricksPort, LedgerPort, ReadGuardPort } from "../ports.js"
+import type { SpendAuthority } from "../provider/guards/spend.js"
 
 export interface Deps {
   readonly options: Options
@@ -15,4 +16,6 @@ export interface Deps {
   readonly reads: ReadGuardPort
   readonly ledger: LedgerPort
   readonly clock: Clock
+  /** Where plan cost bounds come from: hosted USD or stock OpenCode's unknown-price vendor units. */
+  readonly spendAuthority?: SpendAuthority
 }

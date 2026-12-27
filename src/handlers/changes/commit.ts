@@ -17,6 +17,7 @@ import type { Warning } from "../../provider/guards/dependencies.js"
 import { changeFailure, commitParameters, decodePolicy, ensureChangeWarehouse, requireFeature, statementNext, submitChange, warehouseUse } from "./context.js"
 import { jobSettingsKey, type StoredPlan } from "./plan.js"
 import { categoryFor, changeTargets, resolveTargets } from "./targets.js"
+import { runUrl, statementUrl } from "../../provider/workspace-links.js"
 
 /** The commit tools, and the category each one runs. */
 export type CommitTool = "write" | "delete" | "share" | "export" | "run" | "admin"
@@ -34,6 +35,7 @@ interface CommitOutcome {
   readonly trust: "untrusted"
   readonly statementId?: string
   readonly runId?: number
+  readonly url?: string
   readonly rowsAffected?: number
   readonly durationMs?: number
   /** This call's own cost: the warehouse the committed statement ran on, and its estimated $/hour. */
@@ -46,6 +48,7 @@ interface CommitOutcome {
 async function commitSql(tool: CommitTool, plan: Plan, call: Call, deps: CommitDeps): Promise<CommitOutcome> {
   if (plan.payload.kind !== "sql") throw new DatabricksError("PLAN_CHANGED", "The plan's payload is not the SQL this tool runs.")
   const payload = plan.payload
+  if (plan.fingerprint.warehouse && plan.fingerprint.warehouse !== payload.warehouse) throw planChanged("The plan's warehouse is not the one it recorded.")
   const policy = decodePolicy(plan.fingerprint.policy)
   const defaults = { ...(payload.catalog ? { catalog: payload.catalog } : {}), ...(payload.schema ? { schema: payload.schema } : {}) }
   const classified = classifyPlan(payload.sql)
@@ -67,7 +70,6 @@ async function commitSql(tool: CommitTool, plan: Plan, call: Call, deps: CommitD
   const ensured = await ensureChangeWarehouse(deps, {
     account: plan.account,
     warehouseId,
-    intent: intended?.intent ?? "running",
     ...(intended ? { planned: { size: intended.size, minClusters: intended.minClusters, maxClusters: intended.maxClusters, autoStopMinutes: intended.autoStopMinutes } } : {}),
     wait: deps.options.wait,
     sessionID: call.sessionID,
@@ -75,7 +77,7 @@ async function commitSql(tool: CommitTool, plan: Plan, call: Call, deps: CommitD
     signal: call.signal,
   })
   const parameters = commitParameters(payload.params)
-  const { answer, durationMs } = await submitChange(deps, {
+  const { answer, durationMs, usageWarning } = await submitChange(deps, {
     account: plan.account,
     planId: plan.id,
     call,
@@ -91,13 +93,15 @@ async function commitSql(tool: CommitTool, plan: Plan, call: Call, deps: CommitD
   if (failure) throw failure
   if (!answer.statementId) throw new DatabricksError("UNAVAILABLE", "Databricks accepted the statement and answered no statement id.", "Check databricks_history({}) for the change before calling again.")
   const drift = await checkDrift({ databricks: deps.databricks }, { account: plan.account, statementId: answer.statementId, category: plan.category, signal: call.signal })
-  const warnings = [...ensured.warnings, ...drift]
+  const warnings = [...ensured.warnings, ...drift, ...(usageWarning ? [usageWarning] : [])]
   const rowsAffected = answer.manifest?.totalRowCount
   const recovered = answer.ambiguous === true
+  const url = statementUrl(deps.auth.account(plan.account).host, answer.statementId)
   return {
     state: "ok",
     trust: "untrusted",
     statementId: answer.statementId,
+    ...(url ? { url } : {}),
     ...(rowsAffected === undefined ? {} : { rowsAffected }),
     durationMs,
     warehouse: warehouseUse(ensured, deps),
@@ -109,53 +113,57 @@ async function commitSql(tool: CommitTool, plan: Plan, call: Call, deps: CommitD
 }
 
 /**
- * One Jobs submit, with the one retry Databricks documents. `idempotency_token` guarantees "exactly one run is launched
- * with that idempotency token", and "upon failure you can retry until the request succeeds" ([29],
- * https://docs.databricks.com/api/jobs/v2/run-now.md), so an ambiguous failure is retried **once with the same token**
- * — the token, not the plugin, is what makes the retry safe. A cancelled call is never retried.
+ * One Jobs submit, never replayed automatically. `idempotency_token` stays the plan's id for the host's own records,
+ * but an ambiguous failure is `uncertain`: the plugin does not retry it for this beta. Check `databricks_jobs` before
+ * any new attempt.
  */
-async function submitOnce<T>(submit: () => Promise<T>, signal: AbortSignal): Promise<T> {
+async function submitJobOnce<T>(submit: () => Promise<T>): Promise<T> {
   try {
     return await submit()
   } catch (error) {
-    if (signal.aborted) throw error
-    if (!(error instanceof DatabricksError) || error.code !== "UNAVAILABLE") throw error
-    return submit()
+    if (error instanceof DatabricksError && error.code === "UNAVAILABLE") {
+      throw new DatabricksError(
+        "UNAVAILABLE",
+        "The job submit got no answer, so the run may have started.",
+        "Check databricks_jobs({}) for the run before calling again; the plugin never retries a job submit automatically.",
+      )
+    }
+    throw error
   }
 }
 
-/** A committed job run: `POST /api/2.2/jobs/run-now`, with the plan id as the idempotency token. */
+/** A committed job run: `POST /api/2.2/jobs/run-now`, sent once with the plan id as the idempotency token. */
 async function commitJob(plan: Plan, call: Call, deps: CommitDeps): Promise<CommitOutcome> {
   if (plan.payload.kind !== "job") throw new DatabricksError("PLAN_CHANGED", "The plan's payload is not a job run.")
   const payload = plan.payload
-  requireFeature(deps, plan.account, "jobs", "Committing a job run")
   const policy = decodePolicy(plan.fingerprint.policy)
   if (policy?.job?.jobId !== payload.jobId) throw planChanged("The plan's job is not the one it recorded.")
+  requireFeature(deps, plan.account, "jobs", "Committing a job run")
   if (policy.job.settings !== undefined) {
     // The preview listed the job's name, timeout and each task's compute: a job that changed since is PLAN_CHANGED.
     const job = await deps.databricks.getJob(plan.account, payload.jobId, call.signal)
     if (jobSettingsKey(job) !== policy.job.settings) throw planChanged("The job's settings changed since the plan was made: its name, timeout or tasks are not the ones the preview listed.")
   }
-  const answer = await submitOnce(
-    () => deps.databricks.runNow(plan.account, { jobId: payload.jobId, ...(payload.params ? { params: payload.params } : {}), idempotencyToken: plan.id }, call.signal),
-    call.signal,
+  const answer = await submitJobOnce(() =>
+    deps.databricks.runNow(plan.account, { jobId: payload.jobId, ...(payload.params ? { params: payload.params } : {}), idempotencyToken: plan.id }, call.signal),
   )
-  if (!Number.isSafeInteger(answer.runId)) throw new DatabricksError("UNAVAILABLE", "Databricks accepted the run and answered no run id.", "Check databricks_jobs({}) for the run before calling again.")
-  return { state: "running", trust: "untrusted", runId: answer.runId, next: `The job is running: databricks_jobs({ runId: ${answer.runId} }) shows its tasks and output.` }
+  if (!Number.isSafeInteger(answer.runId)) throw new DatabricksError("UNAVAILABLE", "Databricks accepted the run and answered no run id.", "Do not retry automatically; check databricks_jobs({}) for the run and reconcile its usage before another paid operation.")
+  const url = runUrl(deps.auth.account(plan.account).host, answer.runId, payload.jobId)
+  return { state: "running", trust: "untrusted", runId: answer.runId, ...(url ? { url } : {}), next: `The job is running: databricks_jobs({ runId: ${answer.runId} }) shows its tasks and output.` }
 }
 
-/** A committed one-time notebook run: `POST /api/2.2/jobs/runs/submit` on serverless compute, with its timeout. */
+/** A committed one-time notebook run: `POST /api/2.2/jobs/runs/submit` on serverless compute, sent once with its timeout. */
 async function commitNotebook(plan: Plan, call: Call, deps: CommitDeps): Promise<CommitOutcome> {
   if (plan.payload.kind !== "notebook") throw new DatabricksError("PLAN_CHANGED", "The plan's payload is not a notebook run.")
   const payload = plan.payload
-  requireFeature(deps, plan.account, "jobs", "Committing a notebook run")
   if (decodePolicy(plan.fingerprint.policy)?.notebook?.path !== payload.path) throw planChanged("The plan's notebook is not the one it recorded.")
-  const answer = await submitOnce(
-    () => deps.databricks.submitRun(plan.account, { notebookPath: payload.path, ...(payload.params ? { params: payload.params } : {}), idempotencyToken: plan.id, timeoutSeconds: payload.timeoutSeconds }, call.signal),
-    call.signal,
+  requireFeature(deps, plan.account, "jobs", "Committing a notebook run")
+  const answer = await submitJobOnce(() =>
+    deps.databricks.submitRun(plan.account, { notebookPath: payload.path, ...(payload.params ? { params: payload.params } : {}), idempotencyToken: plan.id, timeoutSeconds: payload.timeoutSeconds }, call.signal),
   )
-  if (!Number.isSafeInteger(answer.runId)) throw new DatabricksError("UNAVAILABLE", "Databricks accepted the run and answered no run id.", "Check databricks_jobs({}) for the run before calling again.")
-  return { state: "running", trust: "untrusted", runId: answer.runId, next: `The notebook is running with a ${payload.timeoutSeconds}-second timeout: databricks_jobs({ runId: ${answer.runId} }) shows it.` }
+  if (!Number.isSafeInteger(answer.runId)) throw new DatabricksError("UNAVAILABLE", "Databricks accepted the run and answered no run id.", "Do not retry automatically; check databricks_jobs({}) for the run and reconcile its usage before another paid operation.")
+  const url = runUrl(deps.auth.account(plan.account).host, answer.runId)
+  return { state: "running", trust: "untrusted", runId: answer.runId, ...(url ? { url } : {}), next: `The notebook is running with a ${payload.timeoutSeconds}-second timeout: databricks_jobs({ runId: ${answer.runId} }) shows it.` }
 }
 
 /** A committed warehouse edit: `POST /api/2.0/sql/warehouses/{id}/edit`, after re-reading the warehouse. */

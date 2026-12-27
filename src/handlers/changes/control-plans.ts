@@ -11,9 +11,13 @@
 import { createHash } from "node:crypto"
 import { DatabricksError } from "../../domain/errors.js"
 import { bytesOf } from "../../options.js"
-import { describe as describeWarehouse, minStartUsd, startRefusal, startVerdict, stateClass, usdPerHour } from "../../provider/guards/warehouse.js"
-import { toStatementParameters } from "../reads/context.js"
+import { describe as describeWarehouse, dbuPerHour, kindOf, minStartUsdMicros, startRefusal, startVerdict, stateClass, usdPerHourMicros } from "../../provider/guards/warehouse.js"
+import { planCostFor, startPreviewCost, statementPreviewCost, type PreviewCost } from "../../provider/guards/spend.js"
+import { checkStatementBudget } from "../../provider/guards/budget.js"
+import { usdOfMicros } from "../../provider/cost.js"
+import { toStatementParameters, waitWithinLimit } from "../reads/context.js"
 import { resolveTarget, type SaveFormat } from "../save/paths.js"
+import type { Warehouse } from "../../ports.js"
 import type { Handler } from "../types.js"
 import { controlPlan } from "./control.js"
 import { checkCancel } from "./cancel.js"
@@ -21,6 +25,25 @@ import { accountOf } from "./context.js"
 import { checkStop } from "./stop.js"
 
 const sha256 = (text: string) => createHash("sha256").update(text).digest("hex")
+
+function warehousePreview(warehouse: Warehouse, options: Parameters<typeof usdPerHourMicros>[1]): {
+  id: string
+  name: string
+  kind: string
+  dbuPerHour?: number
+  usdPerHourMicros?: number
+  usdPerHour?: number
+} {
+  const dbu = dbuPerHour(warehouse)
+  const hourly = usdPerHourMicros(warehouse, options)
+  return {
+    id: warehouse.id,
+    name: warehouse.name,
+    kind: kindOf(warehouse),
+    ...(dbu === undefined ? {} : { dbuPerHour: dbu }),
+    ...(hourly === undefined ? {} : { usdPerHourMicros: hourly, usdPerHour: usdOfMicros(hourly) }),
+  }
+}
 
 /** The private plan a committed save reads: the read's text, its formats and where the file goes. */
 export interface SavePayload {
@@ -47,6 +70,7 @@ const planSave: Handler<"plan_save"> = async (input, call, deps) => {
       ...(input.catalog ? { catalog: input.catalog } : {}),
       ...(input.schema ? { schema: input.schema } : {}),
       tool: "plan_save",
+      preview: true,
       sessionID: call.sessionID,
       messageID: call.messageID,
       callID: call.id,
@@ -62,12 +86,16 @@ const planSave: Handler<"plan_save"> = async (input, call, deps) => {
   const where = explicit ?? `the results directory, as <statementId>.${format}`
   const maxRows = deps.options.maxSaveRows
   const maxBytes = bytesOf(deps.options.maxSaveBytes)
+  const maxDurationMs = (deps.options.maxRunSeconds + 60) * 1000
+  await checkStatementBudget(deps.ledger, deps.options, { account, sessionId: call.sessionID, warehouse: prepared.warehouse, maxDurationMs })
+  const cost = statementPreviewCost(prepared.warehouse, deps.options, maxDurationMs, "save")
   const notes = [
     input.overwrite === true ? "An existing file at the path is overwritten." : "A file already at the path refuses the save unless overwrite is true.",
     `At most ${maxRows} rows and ${maxBytes} bytes are written; a larger result removes the partial file.`,
     prepared.warehouse.state === "STARTING"
       ? `The warehouse ${describeWarehouse(prepared.warehouse, deps.options)} is starting; the read waits for it to be running.`
       : `Runs on ${describeWarehouse(prepared.warehouse, deps.options)}; the warehouse is already running.`,
+    ...(prepared.pathCheckDeferred ? ["This preview sends no statement; the SQL path check is deferred to paid execution."] : []),
     ...prepared.warnings.map((warning) => warning.message),
   ]
   const payload: SavePayload = {
@@ -77,8 +105,8 @@ const planSave: Handler<"plan_save"> = async (input, call, deps) => {
     ...(input.path === undefined ? {} : { path: input.path }),
     ...(input.overwrite === undefined ? {} : { overwrite: input.overwrite }),
     warehouse: prepared.warehouseId,
-    ...(input.catalog ? { catalog: input.catalog } : {}),
-    ...(input.schema ? { schema: input.schema } : {}),
+    ...(prepared.catalog ? { catalog: prepared.catalog } : {}),
+    ...(prepared.schema ? { schema: prepared.schema } : {}),
   }
   return controlPlan({
     kind: "save",
@@ -92,15 +120,16 @@ const planSave: Handler<"plan_save"> = async (input, call, deps) => {
       rows: maxRows,
       bytes: maxBytes,
       tables: prepared.tables,
-      warehouse: { id: prepared.warehouse.id, name: prepared.warehouse.name, usdPerHour: usdPerHour(prepared.warehouse, deps.options) },
+      warehouse: warehousePreview(prepared.warehouse, deps.options),
+      cost,
       notes,
     },
     changes: [`Writes the result as ${format} under ${where}.`],
-    cost: { id: prepared.warehouse.id, name: prepared.warehouse.name, usdPerHour: usdPerHour(prepared.warehouse, deps.options) },
+    cost: planCostFor(cost, deps.spendAuthority),
     fingerprint: {
       warehouse: prepared.warehouse.id,
       size: prepared.warehouse.clusterSize,
-      autoStopMinutes: prepared.warehouse.autoStopMins,
+      autoStopMinutes: prepared.warehouse.autoStopMins ?? null,
       format,
       path: explicit ?? "",
       sql: sha256(input.sql),
@@ -172,22 +201,39 @@ const planStop: Handler<"plan_stop"> = async (input, call, deps) => {
     payload: { warehouse: warehouse.id },
     preview: {
       kind: "stop",
-      warehouse: { id: warehouse.id, name: warehouse.name, state: warehouse.state, size: warehouse.clusterSize, autoStopMinutes: warehouse.autoStopMins, usdPerHour: usdPerHour(warehouse, deps.options) },
+      warehouse: {
+        id: warehouse.id,
+        name: warehouse.name,
+        state: warehouse.state,
+        size: warehouse.clusterSize,
+        ...(warehouse.autoStopMins === undefined ? {} : { autoStopMinutes: warehouse.autoStopMins }),
+        ...(() => {
+          const hourly = usdPerHourMicros(warehouse, deps.options)
+          return hourly === undefined ? {} : { usdPerHourMicros: hourly, usdPerHour: usdOfMicros(hourly) }
+        })(),
+      },
       stopped: check.alreadyStopped,
       notes,
     },
     changes: [check.alreadyStopped ? `Sends nothing: ${warehouse.name} is already stopped.` : `Stops the warehouse ${warehouse.name}, ending its idle billing.`],
-    fingerprint: { id: warehouse.id, state: warehouse.state, size: warehouse.clusterSize, autoStopMinutes: warehouse.autoStopMins, minClusters: warehouse.minNumClusters, maxClusters: warehouse.maxNumClusters },
+    fingerprint: {
+      id: warehouse.id,
+      state: warehouse.state,
+      size: warehouse.clusterSize,
+      autoStopMinutes: warehouse.autoStopMins ?? null,
+      minClusters: warehouse.minNumClusters ?? null,
+      maxClusters: warehouse.maxNumClusters ?? null,
+    },
   })
 }
 
-/** `plan_start`: the warehouse, the start policy and the least a start costs, previewed without starting anything. */
+/** `plan_start`: the warehouse, the start policy and the bounded start cost, previewed without starting anything. */
 const planStart: Handler<"plan_start"> = async (input, call, deps) => {
   const account = accountOf(input, deps)
   const warehouse = await deps.databricks.getWarehouse(account, input.warehouse, call.signal)
   const state = stateClass(warehouse.state)
-  const wait = input.wait ?? deps.options.wait
-  const least = minStartUsd(warehouse, deps.options)
+  const wait = waitWithinLimit(deps, input.wait ?? deps.options.wait)
+  const least = minStartUsdMicros(warehouse, deps.options)
   if (state === "hopeless") {
     const refusal = startRefusal(warehouse, deps.options, { allowed: false, reasons: [`it is ${warehouse.state.toLowerCase()}`] })
     throw new DatabricksError(refusal.code, refusal.detail, refusal.next)
@@ -199,13 +245,16 @@ const planStart: Handler<"plan_start"> = async (input, call, deps) => {
       throw new DatabricksError(refusal.code, refusal.detail, refusal.next)
     }
   }
+  const cost: PreviewCost = startPreviewCost(warehouse, deps.options)
   const notes = [
     state === "ready"
       ? "It is already running, so committing sends nothing; the warehouse bills while it runs until it auto-stops."
       : state === "starting"
         ? `It is starting; committing waits up to ${wait} seconds for it to be running.`
-        : `A start bills from the moment it is accepted until it auto-stops: at least ${least === undefined ? "an unbounded amount" : `about $${least.toFixed(2)}`} at its size, auto-stop and clusters.`,
-    `The start is charged to the spend ledger before Databricks is asked, so a refuse budget stops it here.`,
+        : `A start bills from the moment it is accepted until it auto-stops: at least an estimated ${least === undefined ? "unknown amount" : `$${usdOfMicros(least).toFixed(2)}`}, with a conditional upper bound of ${cost.boundUsdMicros === null ? "unknown" : `$${usdOfMicros(cost.boundUsdMicros).toFixed(2)}`}.`,
+    cost.boundUsdMicros === null
+      ? "The auto-stop or price is unknown or unbounded, so no finite start cost bound exists; the commit asks before starting and bills until the warehouse auto-stops."
+      : "Auto-stop is inactivity based, the per-DBU rate has no verified source or date, and no host cost ceiling is available; the commit asks before starting and bills until the warehouse auto-stops.",
     "maxStartSize, maxStartAutoStopMinutes and the serverless requirement are the options that decide whether a start is allowed.",
   ]
   const payload = { warehouse: warehouse.id, wait }
@@ -213,9 +262,9 @@ const planStart: Handler<"plan_start"> = async (input, call, deps) => {
     id: warehouse.id,
     state: warehouse.state,
     size: warehouse.clusterSize,
-    autoStopMinutes: warehouse.autoStopMins,
-    minClusters: warehouse.minNumClusters,
-    maxClusters: warehouse.maxNumClusters,
+    autoStopMinutes: warehouse.autoStopMins ?? null,
+    minClusters: warehouse.minNumClusters ?? null,
+    maxClusters: warehouse.maxNumClusters ?? null,
     wait,
   }
   return controlPlan({
@@ -225,12 +274,13 @@ const planStart: Handler<"plan_start"> = async (input, call, deps) => {
     payload,
     preview: {
       kind: "start",
-      warehouse: { id: warehouse.id, name: warehouse.name, state: warehouse.state, size: warehouse.clusterSize, autoStopMinutes: warehouse.autoStopMins, usdPerHour: usdPerHour(warehouse, deps.options) },
+      warehouse: { ...warehousePreview(warehouse, deps.options), state: warehouse.state, size: warehouse.clusterSize, ...(warehouse.autoStopMins === undefined ? {} : { autoStopMinutes: warehouse.autoStopMins }) },
+      cost,
       wait,
       notes,
     },
     changes: [state === "ready" ? `Sends nothing: ${warehouse.name} is already running.` : `Starts the warehouse ${warehouse.name}, which bills until it auto-stops.`],
-    cost: { id: warehouse.id, name: warehouse.name, usdPerHour: usdPerHour(warehouse, deps.options), ...(least === undefined ? {} : { leastUsd: least }) },
+    cost: planCostFor(cost, deps.spendAuthority),
     fingerprint,
   })
 }

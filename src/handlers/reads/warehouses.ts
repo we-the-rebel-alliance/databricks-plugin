@@ -2,8 +2,8 @@
  * `databricks_warehouses` (design §4, §6.1–§6.3): the SQL warehouses this identity can see — free, no warehouse needed —
  * with the estimated price per hour, and whether this account may start each one under the start policy.
  *
- * - `dbuPerHour` is the size's DBU rate and `usdPerHour` that times the account's `usdPerDbu` price; both are estimates
- *   from list prices (design §6.1) and the result says so.
+ * - `dbuPerHour` is the size's DBU rate and `usdPerHour` that times the configured `usdPerDbu` estimate; the rate has
+ *   no verified source or date (design §6.1) and the result says so.
  * - `mayStart` and `whyNot` answer the policy without starting anything: serverless only, at most `maxStartSize`, with an
  *   auto-stop of 1 to `maxStartAutoStopMinutes` minutes (§6.2). It says nothing about `Can use`: only a start proves
  *   that, and Databricks refuses it (`WAREHOUSE_FORBIDDEN`).
@@ -14,7 +14,7 @@
  */
 import { WARNINGS } from "../../domain/errors.js"
 import type { Warning } from "../../provider/guards/dependencies.js"
-import { dbuPerHour, startVerdict, usdPerHour } from "../../provider/guards/warehouse.js"
+import { dbuPerHour, startVerdict, usdPerHour, usdPerHourMicros } from "../../provider/guards/warehouse.js"
 import type { Handler } from "../types.js"
 import { accountOf, estimateWarning } from "./context.js"
 
@@ -23,25 +23,29 @@ const warehouses: Handler<"warehouses"> = async (input, call, deps) => {
   const list = await deps.databricks.listWarehouses(account, call.signal)
   const items = list.map((warehouse) => {
     const verdict = startVerdict(warehouse, deps.options)
+    const dbu = dbuPerHour(warehouse)
+    const hourly = usdPerHourMicros(warehouse, deps.options)
+    const hourlyNumber = usdPerHour(warehouse, deps.options)
     return {
       id: warehouse.id,
       name: warehouse.name,
       type: warehouse.serverless ? ("serverless" as const) : warehouse.warehouseType === "PRO" ? ("pro" as const) : ("classic" as const),
       size: warehouse.clusterSize,
       state: warehouse.state,
-      autoStopMinutes: warehouse.autoStopMins,
-      minClusters: warehouse.minNumClusters,
-      maxClusters: warehouse.maxNumClusters,
+      ...(warehouse.autoStopMins === undefined ? {} : { autoStopMinutes: warehouse.autoStopMins }),
+      ...(warehouse.minNumClusters === undefined ? {} : { minClusters: warehouse.minNumClusters }),
+      ...(warehouse.maxNumClusters === undefined ? {} : { maxClusters: warehouse.maxNumClusters }),
       ...(warehouse.statementTimeoutSeconds === undefined ? {} : { statementTimeoutSeconds: warehouse.statementTimeoutSeconds }),
-      dbuPerHour: dbuPerHour(warehouse),
-      usdPerHour: usdPerHour(warehouse, deps.options),
+      ...(dbu === undefined ? {} : { dbuPerHour: dbu }),
+      ...(hourly === undefined ? {} : { usdPerHourMicros: hourly, usdPerHour: hourlyNumber }),
       mayStart: verdict.allowed,
       ...(verdict.allowed ? {} : { whyNot: verdict.reasons.join("; ") }),
     }
   })
   const warnings: Warning[] = [estimateWarning]
-  if (list.some((warehouse) => warehouse.autoStopMins < 1)) warnings.push({ code: "AUTO_STOP_OFF", message: WARNINGS.AUTO_STOP_OFF })
-  if (list.some((warehouse) => warehouse.autoStopMins > 30)) warnings.push({ code: "AUTO_STOP_LONG", message: WARNINGS.AUTO_STOP_LONG })
+  const autoStopValues = list.map((warehouse) => warehouse.autoStopMins).filter((value): value is number => value !== undefined)
+  if (autoStopValues.some((value) => !Number.isFinite(value) || value < 1)) warnings.push({ code: "AUTO_STOP_OFF", message: WARNINGS.AUTO_STOP_OFF })
+  if (autoStopValues.some((value) => value > 30)) warnings.push({ code: "AUTO_STOP_LONG", message: WARNINGS.AUTO_STOP_LONG })
   return { state: "ok", trust: "untrusted" as const, items, warnings }
 }
 

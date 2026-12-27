@@ -13,10 +13,15 @@ import { type SqlCategory, COMMIT_TOOL } from "../../methods.js"
 import { DatabricksError } from "../../domain/errors.js"
 import { classifyPlan } from "../../provider/classify.js"
 import { quoted } from "../../provider/guards/pattern.js"
-import { describe as describeWarehouse, usdPerHour } from "../../provider/guards/warehouse.js"
+import { describe as describeWarehouse, usdPerHourMicros } from "../../provider/guards/warehouse.js"
+import { planCostFor, statementPreviewCost, unpricedPreviewCost, warehouseEditPreviewCost, type PreviewCost, type SpendOverrides, type SpendAuthority } from "../../provider/guards/spend.js"
+import { usdOfMicros } from "../../provider/cost.js"
+import { checkStatementBudget } from "../../provider/guards/budget.js"
+import { lex } from "../../provider/sql/parse.js"
 import type { JobCompute, Warehouse } from "../../ports.js"
 import type { Call, Handler } from "../types.js"
-import { capChanges } from "./control.js"
+import { statementMaxDurationMs } from "../reads/context.js"
+import { MAX_CHANGE_CHARS, capChanges } from "./control.js"
 import { accountOf, encodePolicy, planWarehouse, requireFeature, warehouseNote, warehouseUseOf, type PlanPolicy } from "./context.js"
 import { categoryFor, changeTargets, resolveTargets } from "./targets.js"
 
@@ -24,10 +29,13 @@ import { categoryFor, changeTargets, resolveTargets } from "./targets.js"
 interface Preview {
   readonly kind: string
   readonly parsed: boolean
+  readonly sql?: string
+  readonly params?: readonly { readonly name: string; readonly value: unknown; readonly type?: string }[] | Readonly<Record<string, string>>
   readonly targets: readonly { readonly name: string; readonly type?: string; readonly owner?: string; readonly exists?: boolean }[]
   readonly tables: readonly string[]
   readonly functions: readonly string[]
-  readonly warehouse?: { readonly id: string; readonly name: string; readonly usdPerHour: number }
+  readonly warehouse?: { readonly id: string; readonly name: string; readonly kind?: string; readonly dbuPerHour?: number; readonly usdPerHourMicros?: number; readonly usdPerHour?: number }
+  readonly cost: PreviewCost
   readonly notes: readonly string[]
   readonly reason?: string
 }
@@ -40,6 +48,87 @@ interface PlanAnswer {
   readonly cost: unknown
   readonly trust: "untrusted"
   readonly plan: StoredPlan
+}
+
+/** Collapse whitespace for the first line of `changes`, noting the full length when shortened. */
+function statementChangeLine(sql: string, maxChars = MAX_CHANGE_CHARS): string {
+  const visible = lex(sql).tokens.map((token) => (token.type === -1 ? "" : /^(?:--|\/\*(?!\+))/u.test(token.text ?? "") ? " " : (token.text ?? ""))).join("")
+  const compact = visible.replace(/\s+/gu, " ").trim()
+  if (compact.length <= maxChars) return compact
+  const suffix = `... (${sql.length} chars total)`
+  return `${compact.slice(0, Math.max(0, maxChars - suffix.length))}${suffix}`
+}
+
+/** Visible SQL tokens (comments excluded) for extracting preview highlights. */
+function visibleTokens(sql: string): readonly string[] {
+  return lex(sql)
+    .tokens.filter((token) => token.channel === 0 && token.type !== -1)
+    .map((token) => token.text ?? "")
+}
+
+const stripQuotes = (value: string): string => {
+  if (value.length >= 2 && value.startsWith("`") && value.endsWith("`")) return value.slice(1, -1).replaceAll("``", "`")
+  if (value.length >= 2 && value.startsWith("'") && value.endsWith("'")) return value.slice(1, -1).replaceAll("''", "'")
+  if (value.length >= 2 && value.startsWith('"') && value.endsWith('"')) return value.slice(1, -1).replaceAll('""', '"')
+  return value
+}
+
+/** Extract the grantee (GRANT ... TO <principal>) or principal (REVOKE ... FROM <principal>) from visible tokens. */
+function extractGrantPrincipal(tokens: readonly string[]): { readonly label: "Grantee" | "Principal"; readonly value: string } | undefined {
+  const upper = tokens.map((token) => token.toUpperCase())
+  const grantIndex = upper.indexOf("GRANT")
+  if (grantIndex !== -1) {
+    const toIndex = upper.indexOf("TO", grantIndex + 1)
+    if (toIndex !== -1) {
+      const parts: string[] = []
+      for (let i = toIndex + 1; i < tokens.length; i++) {
+        if (upper[i] === ";" || upper[i] === "WITH" || upper[i] === "END") break
+        parts.push(tokens[i]!)
+      }
+      const value = parts.join(" ").replace(/\s*,\s*/gu, ", ").trim()
+      if (value) return { label: "Grantee", value }
+    }
+  }
+  const revokeIndex = upper.indexOf("REVOKE")
+  if (revokeIndex !== -1) {
+    const fromIndex = upper.indexOf("FROM", revokeIndex + 1)
+    if (fromIndex !== -1) {
+      const parts: string[] = []
+      for (let i = fromIndex + 1; i < tokens.length; i++) {
+        if (upper[i] === ";" || upper[i] === "END") break
+        parts.push(tokens[i]!)
+      }
+      const value = parts.join(" ").replace(/\s*,\s*/gu, ", ").trim()
+      if (value) return { label: "Principal", value }
+    }
+  }
+  return undefined
+}
+
+/** Extract the destination address from an export statement (DIRECTORY '...' or LOCATION '...'). */
+function extractExportAddress(sql: string): string | undefined {
+  const tokens = visibleTokens(sql)
+  const upper = tokens.map((token) => token.toUpperCase())
+  for (let i = 0; i < tokens.length - 1; i++) {
+    if (upper[i] === "DIRECTORY" || upper[i] === "LOCATION") {
+      const next = tokens[i + 1]!
+      if (next.startsWith("'") || next.startsWith('"') || next.startsWith("`")) return stripQuotes(next)
+      if (/^[a-z][a-z0-9+.-]*:\/\//iu.test(next) || next.startsWith("/")) return next
+    }
+  }
+  return undefined
+}
+
+function formatSqlParams(params: readonly { readonly name: string; readonly value: unknown; readonly type?: string }[]): string {
+  return params
+    .map((param) => `${param.name} = ${typeof param.value === "string" ? JSON.stringify(param.value) : String(param.value)}`)
+    .join(", ")
+}
+
+function formatRecordParams(params: Readonly<Record<string, string>>): string {
+  return Object.entries(params)
+    .map(([key, value]) => `${key} = ${JSON.stringify(value)}`)
+    .join(", ")
 }
 
 /**
@@ -147,10 +236,13 @@ interface StoredInput {
   readonly call: Call
   readonly payload: PlanPayload
   readonly preview: Preview
+  readonly changes?: readonly string[]
   readonly targets: readonly string[]
   readonly policy: PlanPolicy
   readonly warehouse?: string
   readonly reason?: string
+  readonly authority?: SpendAuthority
+  readonly costOverrides?: SpendOverrides
 }
 
 /**
@@ -163,15 +255,15 @@ function stored(input: StoredInput): PlanAnswer {
     kind: input.kind,
     account: input.account,
     payload: input.payload,
-    preview: input.preview,
+    preview: { ...input.preview, sql: undefined },
     fingerprint: { targets: input.targets, ...(input.warehouse ? { warehouse: input.warehouse } : {}), policy: encodePolicy(input.policy) },
     ...(input.reason ? { reason: input.reason } : {}),
   }
   return {
     method: COMMIT_TOOL[input.category],
     output: { state: "planned", trust: "untrusted", ...input.preview },
-    changes: capChanges(input.preview.notes),
-    cost: input.preview.warehouse,
+    changes: capChanges(input.changes ?? input.preview.notes),
+    cost: planCostFor(input.preview.cost, input.authority, input.costOverrides),
     trust: "untrusted",
     plan,
   }
@@ -194,12 +286,13 @@ function planFor(wanted: SqlCategory) {
     if (typeof input.warehouse === "object") throw new DatabricksError("INPUT_INVALID", "A SQL plan names its warehouse as an id, not as an edit.", "Pass warehouse as an id for a SQL plan, or plan a warehouse edit without sql.")
     if (input.job !== undefined || input.notebook !== undefined) throw new DatabricksError("INPUT_INVALID", "A SQL plan cannot also name a job or a notebook.", "Pass one of sql, job, notebook or warehouse.")
     const identity = deps.auth.account(account)
-    const warehouseId = input.warehouse ?? identity.warehouse
+    const configured = deps.options.accounts?.[account]
+    const warehouseId = input.warehouse ?? identity.warehouse ?? configured?.warehouse
     if (!warehouseId) throw new DatabricksError("WAREHOUSE_REQUIRED")
     // The defaults the statement will carry: its own, or the account's. A one-part target resolves against these, and
     // the commit sends them, so the statement runs against exactly the defaults the preview used.
-    const catalog = input.catalog ?? identity.catalog
-    const schema = input.schema ?? identity.schema
+    const catalog = input.catalog ?? identity.catalog ?? configured?.catalog
+    const schema = input.schema ?? identity.schema ?? configured?.schema
     const defaults = { ...(catalog ? { catalog } : {}), ...(schema ? { schema } : {}) }
     const warehouse = await planWarehouse(deps, { account, warehouseId, signal: call.signal })
     const checked = await resolveTargets(deps, { account, targets: changeTargets(input.sql), defaults, signal: call.signal })
@@ -207,29 +300,44 @@ function planFor(wanted: SqlCategory) {
     if (category !== wanted) {
       throw new DatabricksError("INPUT_INVALID", `This is a ${category} change, and ${wanted} is another class.`, `Call databricks_plan_${category} with the same input; each class has its own plan and commit.`)
     }
-    const replaced = category !== wanted
-    const notes = [...classified.notes, ...checked.notes, warehouseNote(warehouse.warehouse, warehouse.intent, deps)]
-    if (replaced) notes.push("Its first target already exists, so this is a replace: a delete plan.")
+    const notes = [...classified.notes, ...checked.notes, warehouseNote(warehouse.warehouse, deps)]
     const pipeline = pipelineNote(classified.kind, input.sql)
     if (pipeline) notes.push(pipeline)
     if (classified.raisedBy.length) notes.push(`Raised to run by ${classified.raisedBy.join(", ")}.`)
+    const maxDurationMs = statementMaxDurationMs(deps.options.wait, warehouse.warehouse)
+    await checkStatementBudget(deps.ledger, deps.options, { account, sessionId: call.sessionID, warehouse: warehouse.warehouse, maxDurationMs })
+    const cost = statementPreviewCost(warehouse.warehouse, deps.options, maxDurationMs)
     const preview: Preview = {
       kind: classified.kind,
       parsed: classified.parsed,
+      sql: input.sql,
+      ...(input.params?.length ? { params: input.params } : {}),
       targets: checked.targets.map((target) => ({ name: target.name, ...(target.type ? { type: target.type } : {}), ...(target.owner ? { owner: target.owner } : {}), ...(target.exists === undefined ? {} : { exists: target.exists }) })),
       tables: classified.tables.map((parts) => parts.join(".")),
       functions: [...classified.functions],
       warehouse: warehouseUseOf(warehouse.warehouse, deps),
+      cost,
       notes,
       ...(input.reason ? { reason: input.reason } : {}),
     }
+    const lead: string[] = [statementChangeLine(input.sql)]
+    const statements: string[][] = [[]]
+    for (const token of visibleTokens(input.sql)) token === ";" ? statements.push([]) : statements.at(-1)!.push(token)
+    const principals = statements.flatMap((tokens) => extractGrantPrincipal(tokens) ?? [])
+    for (const label of ["Grantee", "Principal"] as const) {
+      const values = [...new Set(principals.filter((principal) => principal.label === label).map((principal) => principal.value))]
+      if (values.length) lead.push(`${label}: ${values.join(", ")}`)
+    }
+    const destination = category === "export" ? extractExportAddress(input.sql) : undefined
+    if (destination) lead.push(`Export destination: ${destination}`)
+    if (input.params?.length) lead.push(`Parameters: ${formatSqlParams(input.params)}`)
     const payload: PlanPayload = { kind: "sql", sql: input.sql, ...(input.params ? { params: input.params } : {}), warehouse: warehouse.warehouse.id, ...(catalog ? { catalog } : {}), ...(schema ? { schema } : {}) }
     const policy: PlanPolicy = {
       kind: "sql",
-      warehouse: { id: warehouse.warehouse.id, intent: warehouse.intent, size: warehouse.warehouse.clusterSize, minClusters: warehouse.warehouse.minNumClusters, maxClusters: warehouse.warehouse.maxNumClusters, autoStopMinutes: warehouse.warehouse.autoStopMins },
+      warehouse: { id: warehouse.warehouse.id, size: warehouse.warehouse.clusterSize, minClusters: warehouse.warehouse.minNumClusters, maxClusters: warehouse.warehouse.maxNumClusters, autoStopMinutes: warehouse.warehouse.autoStopMins },
       targets: checked.targets.map((target) => ({ name: target.name, kind: target.kind, ...(target.type ? { type: target.type } : {}), ...(target.children ? { children: target.children } : {}) })),
     }
-    return stored({ category, kind: classified.kind, account, call, payload, preview, targets: checked.names, policy, warehouse: warehouse.warehouse.id, ...(input.reason ? { reason: input.reason } : {}) })
+    return stored({ category, kind: classified.kind, account, call, payload, preview, changes: [...lead, ...notes], targets: checked.names, policy, warehouse: warehouse.warehouse.id, authority: deps.spendAuthority, ...(input.reason ? { reason: input.reason } : {}) })
   }
 
   if (input.job !== undefined) {
@@ -261,13 +369,32 @@ function planFor(wanted: SqlCategory) {
       `The job ${quoted(job.name)}${creator} runs with its own settings and its own Run as identity; billed separately at the job's own compute rates.`,
       tasks.length === 0 ? "The job has no tasks this version can see." : `Its tasks: ${tasks.join("; ")}.`,
       `The run runs for ${timeout}.`,
-      "The run is submitted with idempotency_token = this plan's id, so a retried submit launches one run, not two.",
+      "The run is submitted once with idempotency_token = this plan's id; the plugin never retries an uncertain job submit automatically.",
     ]
     if (wanted !== "run") throw new DatabricksError("INPUT_INVALID", "A job run is a run change, and this is another class's plan.", "Call databricks_plan_run.")
-    const preview: Preview = { kind: "job", parsed: false, targets: [], tables: [], functions: [], notes, ...(input.reason ? { reason: input.reason } : {}) }
+    const cost = unpricedPreviewCost("job", ["The job's compute rates and its actual task duration are not known from its settings."])
+    const jobParams = input.job.params && Object.keys(input.job.params).length > 0 ? input.job.params : undefined
+    const preview: Preview = { kind: "job", parsed: false, ...(jobParams ? { params: jobParams } : {}), targets: [], tables: [], functions: [], cost, notes, ...(input.reason ? { reason: input.reason } : {}) }
+    const changes = [
+      `Run job ${quoted(job.name)} (id ${jobId})${jobParams ? ` with parameters: ${formatRecordParams(jobParams)}` : ""}.`,
+      ...notes,
+    ]
     const payload: PlanPayload = { kind: "job", jobId: input.job.jobId, ...(input.job.params ? { params: input.job.params } : {}) }
     const policy: PlanPolicy = { kind: "job", job: { jobId: input.job.jobId, settings: jobSettingsKey(job) } }
-    return stored({ category: "run", kind: "job", account, call, payload, preview, targets: [], policy, ...(input.reason ? { reason: input.reason } : {}) })
+    return stored({
+      category: "run",
+      kind: "job",
+      account,
+      call,
+      payload,
+      preview,
+      changes,
+      targets: [],
+      policy,
+      authority: deps.spendAuthority,
+      costOverrides: { ...(job.timeoutSeconds !== undefined && job.timeoutSeconds > 0 ? { limit: job.timeoutSeconds } : {}) },
+      ...(input.reason ? { reason: input.reason } : {}),
+    })
   }
 
   if (input.notebook !== undefined) {
@@ -279,21 +406,29 @@ function planFor(wanted: SqlCategory) {
       "A one-time notebook run: its effects are not known until it runs.",
       `Submitted with runs/submit on serverless compute and billed separately at serverless job rates, with timeout_seconds ${timeoutSeconds}: Databricks stops the run at that timeout.`,
       checked.note,
-      "The run is submitted with idempotency_token = this plan's id, so a retried submit launches one run, not two.",
+      "The run is submitted once with idempotency_token = this plan's id; the plugin never retries an uncertain notebook submit automatically.",
     ]
     if (wanted !== "run") throw new DatabricksError("INPUT_INVALID", "A notebook run is a run change, and this is another class's plan.", "Call databricks_plan_run.")
+    const cost = unpricedPreviewCost("notebook", ["The serverless job compute rate and the actual runtime are not established by this plugin."])
+    const notebookParams = input.notebook.params && Object.keys(input.notebook.params).length > 0 ? input.notebook.params : undefined
     const preview: Preview = {
       kind: "notebook",
       parsed: false,
+      ...(notebookParams ? { params: notebookParams } : {}),
       targets: [{ name: input.notebook.path, type: "NOTEBOOK", ...(checked.exists === undefined ? {} : { exists: checked.exists }) }],
       tables: [],
       functions: [],
+      cost,
       notes,
       ...(input.reason ? { reason: input.reason } : {}),
     }
+    const changes = [
+      `Run notebook ${quoted(input.notebook.path)}${notebookParams ? ` with parameters: ${formatRecordParams(notebookParams)}` : ""}.`,
+      ...notes,
+    ]
     const payload: PlanPayload = { kind: "notebook", path: input.notebook.path, ...(input.notebook.params ? { params: input.notebook.params } : {}), timeoutSeconds }
     const policy: PlanPolicy = { kind: "notebook", notebook: { path: input.notebook.path } }
-    return stored({ category: "run", kind: "notebook", account, call, payload, preview, targets: [], policy, ...(input.reason ? { reason: input.reason } : {}) })
+    return stored({ category: "run", kind: "notebook", account, call, payload, preview, changes, targets: [], policy, authority: deps.spendAuthority, costOverrides: { limit: timeoutSeconds }, ...(input.reason ? { reason: input.reason } : {}) })
   }
 
   // A warehouse edit: admin only, with a reason when the option requires one.
@@ -315,23 +450,26 @@ function planFor(wanted: SqlCategory) {
   if (minClusters !== undefined && maxClusters !== undefined && minClusters > maxClusters) {
     throw new DatabricksError("INPUT_INVALID", "minClusters is above maxClusters in this edit.", "Set minClusters at or below maxClusters.")
   }
-  const before = usdPerHour(current, deps.options)
-  const after = edit.edit.size === undefined ? before : usdPerHour({ ...current, clusterSize: String(edit.edit.size) }, deps.options)
+  const afterWarehouse: Warehouse = edit.edit.size === undefined ? current : { ...current, clusterSize: String(edit.edit.size) }
+  const beforeMicros = usdPerHourMicros(current, deps.options)
+  const afterMicros = usdPerHourMicros(afterWarehouse, deps.options)
+  const cost = warehouseEditPreviewCost(current, afterWarehouse, deps.options)
   const resultingAutoStop = typeof edit.edit.autoStopMinutes === "number" ? edit.edit.autoStopMinutes : current.autoStopMins
+  const rateText = (micros: number | undefined) => (micros === undefined ? "an unknown rate" : `about $${usdOfMicros(micros).toFixed(2)}/hour (estimated, source and date unverified)`)
   const notes = [
     `A warehouse edit of ${describeWarehouse(current, deps.options)}: an administrative change through the control plane, free by itself.`,
     `Changes: ${changes.map((change) => `${change.field} ${change.from} → ${change.to}`).join("; ")}.`,
-    `The rate is about $${before.toFixed(2)}/hour now and about $${after.toFixed(2)}/hour after, while the warehouse runs (a list-price estimate).`,
+    `The rate is ${rateText(beforeMicros)} now and ${rateText(afterMicros)} after, while the warehouse runs.`,
     ...(resultingAutoStop === 0 ? ["It never auto-stops: it bills until someone stops it, as an idle warehouse accumulates DBU charges until it is stopped."] : []),
     "Committing re-reads the warehouse first: a size or cluster bound that changed since this preview is PLAN_CHANGED.",
   ]
-  const preview: Preview = { kind: "warehouse", parsed: false, targets: [], tables: [], functions: [], notes, ...(input.reason ? { reason: input.reason } : {}) }
+  const preview: Preview = { kind: "warehouse", parsed: false, targets: [], tables: [], functions: [], cost, notes, ...(input.reason ? { reason: input.reason } : {}) }
   const payload: PlanPayload = { kind: "warehouse", id: edit.id, edit: { ...edit.edit } }
   const policy: PlanPolicy = {
     kind: "warehouse",
-    warehouse: { id: edit.id, intent: "running", size: current.clusterSize, minClusters: current.minNumClusters, maxClusters: current.maxNumClusters, autoStopMinutes: current.autoStopMins },
+    warehouse: { id: edit.id, size: current.clusterSize, minClusters: current.minNumClusters, maxClusters: current.maxNumClusters, autoStopMinutes: current.autoStopMins },
   }
-  return stored({ category: "admin", kind: "warehouse", account, call, payload, preview, targets: [], policy, warehouse: edit.id, ...(input.reason ? { reason: input.reason } : {}) })
+  return stored({ category: "admin", kind: "warehouse", account, call, payload, preview, targets: [], policy, warehouse: edit.id, authority: deps.spendAuthority, ...(input.reason ? { reason: input.reason } : {}) })
   }
 }
 

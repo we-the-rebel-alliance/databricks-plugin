@@ -3,9 +3,9 @@
  * its full result as an Arrow stream over external links, and writing it beside the target file, then renaming it into
  * place. The formats are CSV, JSONL, Parquet and Arrow, ready for `charts_quick({ data: { path } })`.
  *
- * `plan_save` previews this without sending a statement: it runs the read path, checks the explicit path and answers
+ * `plan_save` previews this without sending a statement: it resolves the read path, checks the explicit path and answers
  * the format, path, warehouse and limits. This file only does the work the preview showed, and only after the person
- * committed the plan's id.
+ * committed the plan's id; the contract's forced confirmation covers the billed commit.
  *
  * What the design fixes and this file does:
  *
@@ -24,8 +24,7 @@
 import { createHash } from "node:crypto"
 import { closeSync, existsSync, mkdirSync, renameSync, rmSync, statSync, writeSync } from "node:fs"
 import { dirname } from "node:path"
-import { chargeStatement } from "../../provider/guards/budget.js"
-import { sizeOf } from "../../provider/guards/warehouse.js"
+import { reserveStatement, settleStatement } from "../../provider/guards/budget.js"
 import { DatabricksError, WARNINGS } from "../../domain/errors.js"
 import { bytesOf } from "../../options.js"
 import type { ExternalLink, ResultColumn, StatementAnswer, StatementRequest } from "../../ports.js"
@@ -111,19 +110,20 @@ const save: Handler<"save"> = async (_raw, call, deps) => {
   )
   unchanged(plan, "warehouse", prepared.warehouse.id)
   unchanged(plan, "size", prepared.warehouse.clusterSize)
-  unchanged(plan, "autoStopMinutes", prepared.warehouse.autoStopMins)
+  unchanged(plan, "autoStopMinutes", prepared.warehouse.autoStopMins ?? null)
 
-  const warnings = [...prepared.warnings]
+  const warnings: { code: string; message: string }[] = [...prepared.warnings]
   const run = async (inline: boolean, target: string | undefined): Promise<{ target: string; rows: number; bytes: number; sha256: string; statementId: string }> => {
     const attempt = await submitAndWait(deps, {
       account,
       call,
       prepared,
       ...(parameters ? { parameters } : {}),
-      ...(input.catalog ? { catalog: input.catalog } : {}),
-      ...(input.schema ? { schema: input.schema } : {}),
+      ...(prepared.catalog ? { catalog: prepared.catalog } : {}),
+      ...(prepared.schema ? { schema: prepared.schema } : {}),
       byteLimit: inline ? INLINE_LIMIT : limits.maxBytes,
       inline,
+      usageWarnings: warnings,
     })
     let path = target
     if (!path) {
@@ -180,6 +180,7 @@ interface SubmitInput {
   readonly schema?: string
   readonly byteLimit: number
   readonly inline: boolean
+  readonly usageWarnings: { code: string; message: string }[]
 }
 
 /** Submit, wait for a terminal state, then yield the answer's chunk and every chunk the index follows. */
@@ -199,27 +200,27 @@ async function submitAndWait(deps: Deps, input: SubmitInput): Promise<Attempt> {
     onWaitTimeout: "CONTINUE",
     queryTags: queryTags("save", input.call, { oc_save: input.inline ? "inline" : "links" }),
   }
+  const reservation = await reserveStatement(deps.ledger, deps.clock, deps.options, {
+    account: input.account,
+    sessionId: input.call.sessionID,
+    warehouse: input.prepared.warehouse,
+    maxDurationMs: (deps.options.maxRunSeconds + 60) * 1000,
+  })
   const startedAt = deps.clock.now()
   let answer = await deps.databricks.submit(request, input.call.signal)
-  if (answer.ambiguous) throw new DatabricksError("UNAVAILABLE", "The submit got no answer, so the statement may have run.", "Check databricks_history({}) before calling again; the plugin never retries a submit that may have reached the server.")
+  if (answer.ambiguous) throw new DatabricksError("UNAVAILABLE", "The submit got no answer, so the statement is uncertain and may have run.", "Do not retry automatically. Reconcile its actual usage in system.billing.usage against the kept local reservation; databricks_history({}) shows the statement.")
   if (answer.state === "PENDING" || answer.state === "RUNNING") {
     answer = await deps.databricks.waitForStatement(input.account, answer.statementId, { untilMs: deps.clock.now() + deps.options.maxRunSeconds * 1000 }, input.call.signal)
+    if (answer.state === "PENDING" || answer.state === "RUNNING") {
+      await deps.databricks.cancelStatement?.(input.account, answer.statementId, AbortSignal.timeout(10_000)).catch(() => undefined)
+    }
   }
   const durationMs = Math.max(0, deps.clock.now() - startedAt)
-  if (answer.state === "SUCCEEDED" || answer.state === "FAILED" || answer.state === "CANCELED") {
-    const size = sizeOf(input.prepared.warehouse)
-    if (size) {
-      await chargeStatement(deps.ledger, deps.clock, deps.options, {
-        account: input.account,
-        sessionId: input.call.sessionID,
-        warehouseId: input.prepared.warehouseId,
-        statementId: answer.statementId,
-        size,
-        autoStopMinutes: input.prepared.warehouse.autoStopMins,
-        clusters: Math.max(1, input.prepared.warehouse.numClusters ?? input.prepared.warehouse.minNumClusters ?? 1),
-        durationMs,
-      })
-    }
+  let usageWarning: { code: string; message: string } | undefined
+  if (reservation && (answer.state === "SUCCEEDED" || answer.state === "FAILED" || answer.state === "CANCELED")) {
+    const settled = await settleStatement(deps.ledger, deps.clock, deps.options, reservation, { statementId: answer.statementId, durationMs })
+    usageWarning = settled.warning
+    if (usageWarning) input.usageWarnings.push(usageWarning)
   }
   if (answer.state !== "SUCCEEDED") {
     const failure = failureOf(answer, 50)

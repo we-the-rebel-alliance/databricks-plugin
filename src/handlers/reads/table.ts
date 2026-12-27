@@ -18,7 +18,7 @@ import { WARNINGS } from "../../domain/errors.js"
 import type { Warning } from "../../provider/guards/dependencies.js"
 import { prepareRead } from "../../provider/guards/read.js"
 import type { Handler } from "../types.js"
-import { accountOf, failureOf, submitRead, warehouseUse } from "./context.js"
+import { accountOf, failureOf, submitRead, waitWithinLimit, warehouseUse } from "./context.js"
 import { LINEAGE_PARAM, LINEAGE_SQL, SAMPLE_LIMIT, sampleQuery } from "./sql.js"
 import { shapeRows } from "./values.js"
 
@@ -52,7 +52,7 @@ const table: Handler<"table"> = async (input, call, deps) => {
   let lineage: { source: string; target: string; at?: string }[] | undefined
   /** The warehouse a sample or lineage ran on, with its estimated $/hour: this call's own cost. */
   let warehouse: ReturnType<typeof warehouseUse> | undefined
-  const wait = deps.options.wait
+  const wait = waitWithinLimit(deps, deps.options.wait)
 
   if (input.sample !== undefined) {
     const prepared = await prepareRead(
@@ -70,11 +70,20 @@ const table: Handler<"table"> = async (input, call, deps) => {
       call.signal,
     )
     warehouse ??= warehouseUse(prepared, deps)
-    const { answer } = await submitRead(deps, { account, tool: "table", call, prepared, rowLimit: Math.min(input.sample, SAMPLE_LIMIT), wait })
+    const { answer, usageWarning } = await submitRead(deps, {
+      account,
+      tool: "table",
+      call,
+      prepared,
+      rowLimit: Math.min(input.sample, SAMPLE_LIMIT),
+      wait,
+      ...(prepared.catalog ? { catalog: prepared.catalog } : {}),
+      ...(prepared.schema ? { schema: prepared.schema } : {}),
+    })
     const failure = failureOf(answer, wait)
     if (failure) throw failure
     sample = { columns: (answer.manifest?.columns ?? []).map((column) => column.name), rows: shapeRows(answer.rows, answer.manifest?.columns).rows }
-    warnings.push(...prepared.warnings)
+    warnings.push(...prepared.warnings, ...(usageWarning ? [usageWarning] : []))
   }
 
   if (input.lineage) {
@@ -94,7 +103,17 @@ const table: Handler<"table"> = async (input, call, deps) => {
       call.signal,
     )
     warehouse ??= warehouseUse(prepared, deps)
-    const { answer } = await submitRead(deps, { account, tool: "table", call, prepared, parameters: [{ name: LINEAGE_PARAM, value: input.name, type: "STRING" }], rowLimit: 200, wait })
+    const { answer, usageWarning } = await submitRead(deps, {
+      account,
+      tool: "table",
+      call,
+      prepared,
+      parameters: [{ name: LINEAGE_PARAM, value: input.name, type: "STRING" }],
+      rowLimit: 200,
+      wait,
+      ...(prepared.catalog ? { catalog: prepared.catalog } : {}),
+      ...(prepared.schema ? { schema: prepared.schema } : {}),
+    })
     const failure = failureOf(answer, wait)
     if (failure) throw failure
     lineage = shapeRows(answer.rows, answer.manifest?.columns).rows.map((row) => ({
@@ -102,7 +121,7 @@ const table: Handler<"table"> = async (input, call, deps) => {
       target: typeof row[1] === "string" ? row[1] : "",
       ...(typeof row[2] === "string" ? { at: row[2] } : {}),
     }))
-    warnings.push(...prepared.warnings)
+    warnings.push(...prepared.warnings, ...(usageWarning ? [usageWarning] : []))
   }
 
   return {

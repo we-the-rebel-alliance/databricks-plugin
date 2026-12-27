@@ -11,7 +11,8 @@
  * 4. **The fence and the inline rules** (`src/provider/guards/fence.ts`, `src/provider/guards/inline.ts`), over the resolved source
  *    tables — never the result's columns.
  * 5. **The warehouse policy** (`src/provider/guards/warehouse.ts`): `warehouses.get`; a stopped warehouse without an allowed
- *    start is `WAREHOUSE_STOPPED`: a start is its own method, with its own ask.
+ *    start is `WAREHOUSE_STOPPED`: a start is its own method, with its own ask. A preview does not check the local
+ *    budget because it spends nothing; paid dispatch asks fresh on stock OpenCode with an unknown-price cost in vendor units.
  * 6. **Tables are asserted** as `<account>:table:<c>.<s>.<t>` under the calling tool's own dotted action, before any
  *    statement is sent; the register has already asked the method's declared operations. A table's name needs
  *    `tables.get` before it can be named, so it is resolved before the statement, never after
@@ -34,7 +35,6 @@ import { sizeRank } from "../cost.js"
 import type { Options } from "../../options.js"
 import type { AuthPort, Clock, DatabricksPort, LedgerPort, PreparedRead, ReadGuardPort, ReadRequest, Warehouse } from "../../ports.js"
 import { analyzeRead } from "../sql/analyze.js"
-import { assertBudgetRoom } from "./budget.js"
 import { resolveRead, type Warning } from "./dependencies.js"
 import { fenceRefusal } from "./fence.js"
 import { inlineRefusal } from "./inline.js"
@@ -138,7 +138,8 @@ const dedupe = (warnings: readonly Warning[]): readonly Warning[] => {
 
 /**
  * Steps 1–7 for one read. Answers the exact text to send and where; the caller submits it. Throws the read path's
- * codes; nothing is sent here except the `current_path()` probe, after the warehouse policy.
+ * codes. A preview defers the `current_path()` probe to paid execution and sends no statement; the probe runs after
+ * confirmation during paid execution.
  */
 export async function prepareRead(deps: GuardDeps, request: ReadRequest, signal: AbortSignal): Promise<PreparedReadEx> {
   const account = deps.auth.account(request.account)
@@ -147,7 +148,7 @@ export async function prepareRead(deps: GuardDeps, request: ReadRequest, signal:
   const configured = deps.options.accounts?.[account.alias]
   const catalog = request.catalog ?? account.catalog ?? configured?.catalog
   const schema = request.schema ?? account.schema ?? configured?.schema
-  const warehouseId = request.warehouse ?? account.warehouse
+  const warehouseId = request.warehouse ?? account.warehouse ?? configured?.warehouse
   if (!warehouseId) throw new DatabricksError("WAREHOUSE_REQUIRED", "This account has no default warehouse and the call named none.", "Call databricks_warehouses({}) to choose one, then pass warehouse.")
   const resolved = await resolveRead(
     {
@@ -167,12 +168,23 @@ export async function prepareRead(deps: GuardDeps, request: ReadRequest, signal:
   const warehouseWarnings: Warning[] = []
   const wait = request.wait ?? deps.options.wait
   const ensured = await ensureWarehouse(deps, { account: account.alias, warehouseId, request, wait, signal, warnings: warehouseWarnings })
-  await assertBudgetRoom(deps.ledger, deps.options, account.alias, request.sessionID)
-  if (analysis.pathSensitive.length > 0 || resolved.pathSensitive.length > 0) {
+  const pathSensitive = analysis.pathSensitive.length > 0 || resolved.pathSensitive.length > 0
+  const pathCheckDeferred = pathSensitive && request.preview === true
+  if (pathSensitive && !pathCheckDeferred) {
     await assertPathSafe({ databricks: deps.databricks, now: deps.clock.now }, { account: account.alias, warehouseId: ensured.warehouse.id, sessionID: request.sessionID }, signal)
   }
   const warnings = dedupe([...resolved.warnings, ...warehouseWarnings])
-  return { sent: analysis.sent, warehouseId: ensured.warehouse.id, warehouse: ensured.warehouse, tables: resolved.tables, enforcement: account.enforcement, warnings }
+  return {
+    sent: analysis.sent,
+    warehouseId: ensured.warehouse.id,
+    ...(catalog ? { catalog } : {}),
+    ...(schema ? { schema } : {}),
+    warehouse: ensured.warehouse,
+    tables: resolved.tables,
+    enforcement: account.enforcement,
+    warnings,
+    ...(pathCheckDeferred ? { pathCheckDeferred: true } : {}),
+  }
 }
 
 /** The `ReadGuardPort` implementation (design §16; package E's `saved_read` and `save` call it through the port). */

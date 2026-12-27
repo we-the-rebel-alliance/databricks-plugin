@@ -12,13 +12,19 @@
  */
 import { bytesOf } from "../../options.js"
 import type { Handler } from "../types.js"
+import { DatabricksError } from "../../domain/errors.js"
 import { prepareRead } from "../../provider/guards/read.js"
-import { accountOf, failureOf, statementRef, submitRead, toStatementParameters, warehouseUse } from "./context.js"
+import { accountOf, failureOf, statementRef, submitRead, toStatementParameters, waitWithinLimit, warehouseUse } from "./context.js"
 import { fitInline, shapeRows } from "./values.js"
+import { statementUrl } from "../../provider/workspace-links.js"
 
 const query: Handler<"query"> = async (input, call, deps) => {
   const account = accountOf(input, deps)
-  const wait = input.wait ?? deps.options.wait
+  const wait = waitWithinLimit(deps, input.wait ?? deps.options.wait)
+  const maxRows = input.maxRows ?? deps.options.maxRows
+  if (maxRows > deps.options.maxRows) {
+    throw new DatabricksError("INPUT_INVALID", `maxRows ${maxRows} is above the configured maxRows ${deps.options.maxRows}.`, "Pass maxRows at or below the option, or raise maxRows.")
+  }
   const parameters = toStatementParameters(input.params)
   const prepared = await prepareRead(
     deps,
@@ -37,8 +43,7 @@ const query: Handler<"query"> = async (input, call, deps) => {
     },
     call.signal,
   )
-  const maxRows = input.maxRows ?? deps.options.maxRows
-  const { answer, durationMs } = await submitRead(deps, {
+  const { answer, durationMs, usageWarning } = await submitRead(deps, {
     account,
     tool: "query",
     call,
@@ -46,15 +51,17 @@ const query: Handler<"query"> = async (input, call, deps) => {
     ...(parameters ? { parameters } : {}),
     rowLimit: maxRows,
     wait,
-    ...(input.catalog ? { catalog: input.catalog } : {}),
-    ...(input.schema ? { schema: input.schema } : {}),
+    ...(prepared.catalog ? { catalog: prepared.catalog } : {}),
+    ...(prepared.schema ? { schema: prepared.schema } : {}),
   })
-  const warnings = [...prepared.warnings]
+  const warnings = [...prepared.warnings, ...(usageWarning ? [usageWarning] : [])]
+  const url = statementUrl(deps.auth.account(account).host, answer.statementId)
   if (answer.state === "PENDING" || answer.state === "RUNNING") {
     return {
       state: "running",
       trust: "untrusted",
       statementId: answer.statementId,
+      ...(url ? { url } : {}),
       warehouse: warehouseUse(prepared, deps),
       ...(warnings.length ? { warnings } : {}),
       next: statementRef(answer.statementId),
@@ -81,6 +88,7 @@ const query: Handler<"query"> = async (input, call, deps) => {
     ...(answer.manifest?.totalRowCount === undefined ? {} : { totalRows: answer.manifest.totalRowCount }),
     ...(Object.keys(truncated).length ? { truncated } : {}),
     statementId: answer.statementId,
+    ...(url ? { url } : {}),
     warehouse: warehouseUse(prepared, deps),
     durationMs,
     ...(warnings.length ? { warnings } : {}),

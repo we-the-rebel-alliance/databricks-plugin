@@ -18,8 +18,10 @@ aliases `status` lists. `status` is the real list.
 ## A warehouse is stopped
 
 A read or a plan never starts a warehouse. Its refusal names `databricks_start`, whose plan is `databricks_plan_start`:
-the plan checks the start policy and answers the least a start costs, and the commit starts it and always asks. At
-`read-only` the commit is refused. Use a warehouse that is already running, or ask the person to allow the start.
+the plan checks the start policy and answers the least estimate and conditional upper bound for a start. A commit for a
+stopped warehouse asks fresh on stock OpenCode with an unknown-price cost in vendor units, and `read-only` refuses it.
+A plan for an already running warehouse sends nothing and remains a free no-op. Use a warehouse that is already running,
+or confirm the start when asked.
 
 ## A read is refused as more than one statement
 
@@ -41,13 +43,14 @@ never routes around it.
 ## `RATE_LIMITED` or `UNAVAILABLE`
 
 `RATE_LIMITED` means Databricks asked the plugin to slow down: wait for the time the message names, then make the same
-call. `UNAVAILABLE` means Databricks or the network could not be reached, or an ambiguous submit was not found in
-history. Retry once, then call `status`, and check `history` after an ambiguous submit.
+free call. `UNAVAILABLE` on a paid operation after dispatch means its outcome and measured usage are uncertain: keep the
+reservation, do not retry automatically, check `history` and reconcile `system.billing.usage` before another paid call.
+Use `status` if the state is still unclear.
 
 ## `HOST_UNTESTED`
 
-OpenCode is outside the plugin's `>=2.5.1 <2.7.0` range. Install 2.6.4. `allowUntestedHost` exists for one migration
-and should stay `false`.
+`v0.0.0-beta` is a beta release for OpenCode 2.6.7; other releases start and `status` reports them as untested. Only a
+missing host function refuses. `allowUntestedHost` is accepted and has no effect.
 
 ## The docs site does not build
 

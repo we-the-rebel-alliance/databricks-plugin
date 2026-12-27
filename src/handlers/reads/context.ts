@@ -17,8 +17,9 @@ import { DatabricksError, WARNINGS } from "../../domain/errors.js"
 import type { Deps } from "../deps.js"
 import type { Call } from "../types.js"
 import type { MethodName } from "../../methods.js"
-import { sizeOf, usdPerHour } from "../../provider/guards/warehouse.js"
-import { chargeStatement } from "../../provider/guards/budget.js"
+import { dbuPerHour, kindOf, usdPerHourMicros } from "../../provider/guards/warehouse.js"
+import { reserveStatement, settleStatement } from "../../provider/guards/budget.js"
+import { usdOfMicros } from "../../provider/cost.js"
 import { sessionToken } from "../../provider/guards/path.js"
 import type { Warning } from "../../provider/guards/dependencies.js"
 
@@ -59,6 +60,18 @@ export function queryTags(tool: string, call: Call, extra: Readonly<Record<strin
   return { oc_plugin: "databricks", oc_tool: tool, oc_session: sessionToken(call.sessionID), oc_call: call.id, ...extra }
 }
 
+/** Refuse a wait beyond the configured maxRunSeconds, so the option stays a hard ceiling. */
+export function waitWithinLimit(deps: Deps, wait: number): number {
+  if (wait > deps.options.maxRunSeconds) {
+    throw new DatabricksError(
+      "INPUT_INVALID",
+      `wait ${wait} is above the configured maxRunSeconds ${deps.options.maxRunSeconds}.`,
+      "Pass wait at or below maxRunSeconds, or raise maxRunSeconds.",
+    )
+  }
+  return wait
+}
+
 /** A statement id, safe for the plugin's own words: identifiers only, 128 characters at most (design §5.8). */
 export function statementRef(statementId: string): string {
   const safe = statementId.replace(/[^A-Za-z0-9_-]/gu, "").slice(0, 128)
@@ -90,9 +103,17 @@ export interface SubmitInput {
 export interface SubmittedRead {
   readonly answer: StatementAnswer
   readonly durationMs: number
+  readonly usageWarning?: Warning
 }
 
-/** Submits one prepared read, and records its estimated DBU-hours when it finished. Never retried (design §9). */
+/** A statement's finite duration bound from its wait and warehouse timeout, or undefined when unbounded. */
+export function statementMaxDurationMs(wait: number, warehouse: { readonly statementTimeoutSeconds?: number }): number | undefined {
+  if (wait <= 50) return Math.max(waitTimeoutOf(wait), 5) * 1000
+  const timeout = warehouse.statementTimeoutSeconds
+  return typeof timeout === "number" && Number.isFinite(timeout) && timeout > 0 ? timeout * 1000 : undefined
+}
+
+/** Submits one prepared read after the contract's forced confirmation; reserves the local bound before dispatch when known or budgeted. Never retried (design §9). */
 export async function submitRead(deps: Deps, input: SubmitInput): Promise<SubmittedRead> {
   const startedAt = deps.clock.now()
   const request: StatementRequest = {
@@ -111,28 +132,25 @@ export async function submitRead(deps: Deps, input: SubmitInput): Promise<Submit
     onWaitTimeout: input.wait <= 50 ? "CANCEL" : "CONTINUE",
     queryTags: queryTags(input.tool, input.call, input.tags),
   }
+  const maxDurationMs = statementMaxDurationMs(input.wait, input.prepared.warehouse)
+  const reservation = await reserveStatement(deps.ledger, deps.clock, deps.options, {
+    account: input.account,
+    sessionId: input.call.sessionID,
+    warehouse: input.prepared.warehouse,
+    maxDurationMs,
+  })
   const answer = await deps.databricks.submit(request, input.call.signal)
   const durationMs = Math.max(0, deps.clock.now() - startedAt)
   if (answer.ambiguous) {
-    // Design §9: the submit may have reached the server. It is never retried blindly; Query History is how to find out.
-    throw new DatabricksError("UNAVAILABLE", "The submit got no answer, so the statement may have run.", "Check databricks_history({}) before calling again; the plugin never retries a submit that may have reached the server.")
+    // Design §9: the submit may have reached the server. It is uncertain, its reservation is kept and it is never retried.
+    throw new DatabricksError("UNAVAILABLE", "The submit got no answer, so the statement is uncertain and may have run.", "Do not retry automatically. Reconcile its actual usage in system.billing.usage against the kept local reservation; databricks_history({}) shows the statement.")
   }
-  if (answer.state === "SUCCEEDED" || answer.state === "FAILED" || answer.state === "CANCELED") {
-    const size = sizeOf(input.prepared.warehouse)
-    if (size) {
-      await chargeStatement(deps.ledger, deps.clock, deps.options, {
-        account: input.account,
-        sessionId: input.call.sessionID,
-        warehouseId: input.prepared.warehouseId,
-        statementId: answer.statementId,
-        size,
-        autoStopMinutes: input.prepared.warehouse.autoStopMins,
-        clusters: Math.max(1, input.prepared.warehouse.numClusters ?? input.prepared.warehouse.minNumClusters ?? 1),
-        durationMs,
-      })
-    }
+  let usageWarning: Warning | undefined
+  if (reservation && (answer.state === "SUCCEEDED" || answer.state === "FAILED" || answer.state === "CANCELED")) {
+    const settled = await settleStatement(deps.ledger, deps.clock, deps.options, reservation, { statementId: answer.statementId, durationMs })
+    usageWarning = settled.warning
   }
-  return { answer, durationMs }
+  return { answer, durationMs, ...(usageWarning ? { usageWarning } : {}) }
 }
 
 /** The refusal a terminal answer carries, or undefined when there is a result to shape. */
@@ -150,10 +168,26 @@ export function failureOf(answer: StatementAnswer, wait: number): DatabricksErro
   return undefined
 }
 
-/** The result's `warehouse`, with the list price per hour the call's own estimates use. */
-export function warehouseUse(prepared: Pick<PreparedRead, "warehouse">, deps: Deps): { id: string; name: string; usdPerHour: number } {
-  return { id: prepared.warehouse.id, name: prepared.warehouse.name, usdPerHour: usdPerHour(prepared.warehouse, deps.options) }
+/** The result's `warehouse`, with the configured estimate rates in whole USD microdollars. */
+export function warehouseUse(prepared: Pick<PreparedRead, "warehouse">, deps: Deps): {
+  id: string
+  name: string
+  kind: string
+  dbuPerHour?: number
+  usdPerHourMicros?: number
+  usdPerHour?: number
+} {
+  const warehouse = prepared.warehouse
+  const dbu = dbuPerHour(warehouse)
+  const hourly = usdPerHourMicros(warehouse, deps.options)
+  return {
+    id: warehouse.id,
+    name: warehouse.name,
+    kind: kindOf(warehouse),
+    ...(dbu === undefined ? {} : { dbuPerHour: dbu }),
+    ...(hourly === undefined ? {} : { usdPerHourMicros: hourly, usdPerHour: usdOfMicros(hourly) }),
+  }
 }
 
-/** A warning for a cost figure: every price here is a list-price estimate (design §6.1). */
+/** A warning for a cost figure: every price here is an unverified configured-rate estimate (design §6.1). */
 export const estimateWarning: Warning = { code: "ESTIMATE_ONLY", message: WARNINGS.ESTIMATE_ONLY }

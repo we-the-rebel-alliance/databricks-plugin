@@ -16,9 +16,13 @@ export function typedCell(value: string | null, column: ResultColumn | undefined
   const type = (column?.typeName ?? "STRING").toUpperCase()
   switch (type) {
     case "BYTE":
+    case "TINYINT":
     case "SHORT":
+    case "SMALLINT":
     case "INT":
-    case "LONG": {
+    case "INTEGER":
+    case "LONG":
+    case "BIGINT": {
       const number = Number(value)
       return Number.isSafeInteger(number) && String(number) === value.trim() ? number : value
     }
