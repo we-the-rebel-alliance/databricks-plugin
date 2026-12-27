@@ -8,9 +8,11 @@ unknown-price cost in vendor units, never zero USD; configured option limits sti
 ## 1. Install and sign in
 
 ```sh
-opencode plugin add github:we-the-rebel-alliance/databricks-plugin#v0.0.0-beta.1
+opencode plugin add github:we-the-rebel-alliance/databricks-plugin#v0.0.0-beta.2
 opencode auth login databricks
 ```
+
+In an app without a terminal, open its list of providers in the settings and sign in there.
 
 ## 2. See who is signed in
 
@@ -98,7 +100,7 @@ Add an alias, then sign in to its own integration:
 {
   "plugins": [
     {
-      "package": "github:we-the-rebel-alliance/databricks-plugin#v0.0.0-beta.1",
+      "package": "github:we-the-rebel-alliance/databricks-plugin#v0.0.0-beta.2",
       "options": { "accounts": { "work": {}, "personal": {} } }
     }
   ]

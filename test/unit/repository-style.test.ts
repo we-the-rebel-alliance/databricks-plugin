@@ -266,7 +266,7 @@ describe("the repository style", () => {
 
     const release = job(workflow, "release")
     expect(release).toContain(
-      "uses: we-the-rebel-alliance/.github/.github/workflows/reusable-plugin-release.yml@df619fa03ec7fcd69cf0c415170edc204c6418b9",
+      "uses: we-the-rebel-alliance/.github/.github/workflows/reusable-plugin-release.yml@676c58ee37ae4d3661ffca68150f37bfe84adabc",
     )
     expect(release).toContain("contents: write")
     expect(release).toContain("runner: boxd-public")

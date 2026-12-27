@@ -7,7 +7,8 @@ it reports every alias as `ready`, `needs_sign_in` or `error` and never reads a 
 ## No Databricks tools, or `NEEDS_SIGN_IN`
 
 Sign in to that account: `/connect` and choose Databricks, or run `opencode auth login databricks` for the default
-account and `opencode auth login databricks-<alias>` for another. A sign-in the host holds is used while its access
+account and `opencode auth login databricks-<alias>` for another. In an app without a terminal, open its list of
+providers in the settings and sign in there. A sign-in the host holds is used while its access
 token is valid; once it expires, sign in again from the host that holds it.
 
 ## `ACCOUNT_REQUIRED` or `ACCOUNT_UNKNOWN`
@@ -49,7 +50,7 @@ Use `status` if the state is still unclear.
 
 ## `HOST_UNTESTED`
 
-`v0.0.0-beta.1` is a beta release for OpenCode 2.6.7; other releases start and `status` reports them as untested. Only a
+`v0.0.0-beta.2` is a beta release for OpenCode 2.6.7; other releases start and `status` reports them as untested. Only a
 missing host function refuses. `allowUntestedHost` is accepted and has no effect.
 
 ## The docs site does not build
