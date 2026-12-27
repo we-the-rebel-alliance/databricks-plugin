@@ -2,7 +2,7 @@
 
 ## Before you start
 
-- OpenCode `2.6.7`. `v0.0.0-beta.1` is a beta release for OpenCode 2.6.7.
+- OpenCode `2.6.7`. `v0.0.0-beta.2` is a beta release for OpenCode 2.6.7.
 - A Databricks workspace, and the URL from its browser address bar.
 - An account admin who can create an OAuth app connection for the workspace. The plugin uses a public client, with no
   secret.
@@ -13,14 +13,14 @@ them.
 ## Install
 
 ```sh
-opencode plugin add github:we-the-rebel-alliance/databricks-plugin#v0.0.0-beta.1
+opencode plugin add github:we-the-rebel-alliance/databricks-plugin#v0.0.0-beta.2
 ```
 
 Or add the package to `opencode.json(c)`:
 
 ```json
 {
-  "plugins": [{ "package": "github:we-the-rebel-alliance/databricks-plugin#v0.0.0-beta.1" }]
+  "plugins": [{ "package": "github:we-the-rebel-alliance/databricks-plugin#v0.0.0-beta.2" }]
 }
 ```
 
@@ -34,6 +34,8 @@ Run `/connect` and choose Databricks, or run the CLI form:
 ```sh
 opencode auth login databricks
 ```
+
+In an app without a terminal, open its list of providers in the settings and sign in there.
 
 The form asks for:
 
