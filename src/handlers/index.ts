@@ -168,6 +168,7 @@ function wrap(name: MethodName, handler: Handler<MethodName>, deps: Deps): Metho
         signal: call.signal,
         account: call.account,
         ...(call.plan === undefined ? {} : { plan: call.plan }),
+        ...(call.secret === undefined ? {} : { secret: call.secret }),
         bus: call.bus,
       }
       try {

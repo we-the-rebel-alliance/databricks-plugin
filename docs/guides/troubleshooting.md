@@ -49,7 +49,7 @@ Use `status` if the state is still unclear.
 
 ## `HOST_UNTESTED`
 
-`v0.0.0-beta` is a beta release for OpenCode 2.6.7; other releases start and `status` reports them as untested. Only a
+`v0.0.0-beta.1` is a beta release for OpenCode 2.6.7; other releases start and `status` reports them as untested. Only a
 missing host function refuses. `allowUntestedHost` is accepted and has no effect.
 
 ## The docs site does not build

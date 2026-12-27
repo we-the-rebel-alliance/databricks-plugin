@@ -1,6 +1,6 @@
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
-// @we-the-rebel-alliance/databricks-plugin 0.0.0-beta. Built by scripts/build.mjs; do not edit.
+// @we-the-rebel-alliance/databricks-plugin 0.0.0-beta.1. Built by scripts/build.mjs; do not edit.
 // Bundles yaml 2.9.1 (ISC); see NOTICE.
 var __create = Object.create;
 var __defProp = Object.defineProperty;
@@ -7375,14 +7375,14 @@ var require_dist = __commonJS({
 // src/index.ts
 import { Plugin } from "@opencode/plugin";
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-TYAMFMND.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-JVI4A6SX.js
 var __defProp2 = Object.defineProperty;
 var __export2 = (target, all) => {
   for (var name in all)
     __defProp2(target, name, { get: all[name], enumerable: true });
 };
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-P7A5IKOO.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-YUHYMZKW.js
 var schemas_exports2 = {};
 __export2(schemas_exports2, {
   ZodAny: () => ZodAny,
@@ -16007,7 +16007,7 @@ function preprocess(fn, schema) {
   });
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-OM63PN5R.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-KC2I77QS.js
 var iso_exports = {};
 __export2(iso_exports, {
   ZodISODate: () => ZodISODate,
@@ -16763,7 +16763,7 @@ function fromJSONSchema(schema, params) {
   return convertSchema(normalized, ctx);
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-5RTOD32Q.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-Z445PD3O.js
 import { createHash } from "node:crypto";
 function canonicalJson(value) {
   return write(value, /* @__PURE__ */ new Set());
@@ -17375,7 +17375,7 @@ function validator(name, schema) {
   };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-SMQB65C4.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-C6J7LBZ3.js
 var MANIFEST_VERSION = 2;
 var OPENCODE_RANGE = "2.6.7";
 var TESTED_OPENCODE = OPENCODE_RANGE;
@@ -17422,7 +17422,7 @@ var SCOPE_KEY_KINDS = ["set", "scalar", "opaque"];
 var DETAIL_FIELDS = ["external_id", "kind", "occurred_at", "url", "thread", "actors", "labels", "hash"];
 var ACTION_EVENT_FIELDS = [...DETAIL_FIELDS, "source", "account", "reply_to", "audience", "domains"];
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-PHDEYVKM.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-UZUEG4OI.js
 var PRIVATE_KEY_BLOCK = /-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----[\s\S]*?(?:-----END (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----|$)/g;
 var SHAPED = Object.freeze([
   // At a word start, with a key-like tail: 20 or more key characters, letters and digits.
@@ -17544,7 +17544,7 @@ function secretKinds(text8) {
   return [...new Set(secretFindings(text8).map((finding) => finding.kind))];
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-FQVOPKL7.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-OINHUKXY.js
 import { createHash as createHash2 } from "node:crypto";
 var MAX_CURSOR_LENGTH = 1024;
 var CURSOR_VERSION = 2;
@@ -17591,7 +17591,7 @@ function decodeBoundCursor(binding, cursor) {
   return { ok: true, state };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-O4IZCV2A.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-FKXAHK5J.js
 import { createHash as createHash3 } from "node:crypto";
 var URL_SCHEME_PATTERN = /^[a-z][a-z0-9+.-]{0,31}$/;
 var URL_SCHEMES_MAX = 8;
@@ -18497,7 +18497,7 @@ function eventsListResult(identity, events2, cursor, more, extras = {}) {
   };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-GQAGAMHA.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-4U4OATFR.js
 var text = (max) => string2().max(max);
 var httpsUrl = string2().max(2048).refine((value) => {
   try {
@@ -18688,11 +18688,11 @@ function inlineOutputSchema(schema) {
   };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-YQMWBMRH.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-4D7S2K5R.js
 var SEGMENT = "[A-Za-z0-9_$-]+(?:\\[\\])?";
 var PICK_PATH = new RegExp(`^${SEGMENT}(?:\\.${SEGMENT})*$`);
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-MX5ICS2U.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-MPLSCPJA.js
 var plain = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
 function paramSchemaOf(spec) {
   if (!plain(spec)) return void 0;
@@ -18713,10 +18713,10 @@ function paramSchemaProblems(spec, what) {
   return [];
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-UN4X4ZN6.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-ELJ4ZUPH.js
 var DAY_MINUTES = 24 * 60;
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-FNQBAVJJ.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-4VZBSUNF.js
 import { randomBytes } from "node:crypto";
 var SUBJECT_KINDS = ["tenant", "acct", "org", "host", "agent", "session", "turn", "call", "routine", "device"];
 var PSEUDONYM_KINDS = ["tenant", "acct", "org", "host", "agent", "session", "turn", "call", "routine", "device", "ip", "ref"];
@@ -18772,7 +18772,7 @@ function stripTraceHeaders(headers) {
   return result;
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-Y7PNVUWT.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-2ZQIGAGC.js
 import { createHash as createHash4 } from "node:crypto";
 import { isIPv4, isIPv6 } from "node:net";
 import { randomUUID } from "node:crypto";
@@ -20202,7 +20202,7 @@ function createEventLog(options) {
 }
 var SUBJECT_SET = new Set(SUBJECT_KINDS);
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-LZWHDFBY.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-TO7OBW3B.js
 var CONTROL = /[\u0000-\u001f\u007f-\u009f]/;
 var ACCOUNT_ALIAS = /^[a-z][a-z0-9_]{0,31}$/;
 var KID = /^[A-Za-z0-9._:-]{1,64}$/;
@@ -20254,7 +20254,7 @@ function hashProblem(value, what) {
   return typeof value === "string" && HASH.test(value) ? void 0 : `${what} is not a sha256:<64 lowercase hex digits> hash`;
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-RUDZEFQM.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-K2EKB2UF.js
 var plain2 = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
 var METHOD_NAME = /^[a-z][a-z0-9_]*$/;
 var MCP_METHOD_NAME = /^mcp:(?:[A-Za-z0-9][A-Za-z0-9_.-]{0,99}|\*)$/;
@@ -21189,7 +21189,7 @@ var MANIFEST_SCHEMA = {
   }
 };
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-SQ47OYQ3.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-S3WR6SAF.js
 import { readFileSync as readFileSync2 } from "node:fs";
 import { homedir } from "node:os";
 import { resolve as resolve2 } from "node:path";
@@ -21982,7 +21982,7 @@ function resolveCredential(profile2, env = process.env) {
   return { ok: false, problems: [`options.accounts.${profile2.alias}.credential.kind: must be "env" or "pasted"`] };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-WX6AOJA4.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-4HUJT3W6.js
 import { hostname as hostname3, userInfo } from "node:os";
 import { homedir as homedir2 } from "node:os";
 import { join } from "node:path";
@@ -22420,7 +22420,7 @@ function createAccountTelemetry(manifest2, wiring) {
   };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-AQ6ODI5Y.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-5LFDT4MC.js
 var plain5 = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
 function shortfallOf(value) {
   if (!plain5(value)) return void 0;
@@ -22441,7 +22441,7 @@ function failure2(code, what, next, retryAfterSec2) {
   };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-OGOIHS7L.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-GTNI2NZN.js
 var ACCESS_LEVELS = ["all", "ask-changes", "read-only"];
 var DEFAULT_ACCESS = "all";
 function accessLevel(options = {}) {
@@ -22624,7 +22624,7 @@ async function applyAccess(context, request) {
   };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-K3OCZ4OF.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-76CZTD2L.js
 var plain6 = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
 function reject(code, what, next) {
   return { ok: false, code, what, next };
@@ -22786,7 +22786,7 @@ function parseHostCostCeiling(value) {
   return { ok: true, micros: value };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-2M55E3LV.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-67KCGCJO.js
 import { createHash as createHash5 } from "node:crypto";
 var GRANT_TYP = "plugin-contract-act+jwt";
 var GRANT_ALG = "Ed25519";
@@ -22927,7 +22927,7 @@ function canonicalScope2(scope2) {
   return out;
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-DYPB7UFQ.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-PP7MV46M.js
 import { createPrivateKey, createPublicKey, sign } from "node:crypto";
 import { TextDecoder as TextDecoder2 } from "node:util";
 import { verify as verifySignature } from "node:crypto";
@@ -23358,11 +23358,12 @@ async function verify(request, requireStore) {
   return { ok: true, kid, claims: verified };
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-HYQPT2ZO.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-KZWBU5EH.js
 import { createHash as createHash6, randomBytes as randomBytes2, randomUUID as randomUUID3 } from "node:crypto";
 import { chmodSync, existsSync as existsSync2, mkdirSync as mkdirSync2, readFileSync as readFileSync3 } from "node:fs";
 import { dirname as dirname2 } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { createHmac } from "node:crypto";
 var plain7 = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
 var MAX_MEASUREMENT_CALLS = 4096;
 var MAX_CALL_ID = 256;
@@ -23499,6 +23500,37 @@ async function measureHostExecution(capability, request) {
   } catch {
     return { ok: false };
   }
+}
+var WRITE_ONLY_MARKER_PREFIX = "[writeOnly:hmac:";
+function isRecord2(value) {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+function canonicalForHmac(value) {
+  if (value === null || value === void 0) return "null";
+  if (typeof value === "boolean") return value ? "true" : "false";
+  if (typeof value === "number") return Number.isFinite(value) ? JSON.stringify(value) : "null";
+  if (typeof value === "string") return JSON.stringify(value);
+  if (Array.isArray(value)) return `[${value.map((item2) => canonicalForHmac(item2)).join(",")}]`;
+  if (typeof value === "object") {
+    const keys = Object.keys(value).sort();
+    return `{${keys.map((key) => `${JSON.stringify(key)}:${canonicalForHmac(value[key])}`).join(",")}}`;
+  }
+  return JSON.stringify(String(value));
+}
+function hmacMarker(value, key) {
+  const tag = createHmac("sha256", key).update(canonicalForHmac(value), "utf8").digest("hex");
+  return `${WRITE_ONLY_MARKER_PREFIX}${tag}]`;
+}
+function marksWriteOnly(node3, seen) {
+  if (typeof node3 !== "object" || node3 === null || seen.has(node3)) return false;
+  seen.add(node3);
+  if (Array.isArray(node3)) return node3.some((item2) => marksWriteOnly(item2, seen));
+  const record6 = node3;
+  return record6["writeOnly"] === true || Object.values(record6).some((held) => marksWriteOnly(held, seen));
+}
+function redactWriteOnly(value, schema, key) {
+  if (value === void 0 || !isRecord2(schema) || !marksWriteOnly(schema, /* @__PURE__ */ new Set())) return value;
+  return hmacMarker(value, key);
 }
 var PLAN_TTL_MS = 15 * 6e4;
 var PLAN_ID_BYTES = 16;
@@ -23733,6 +23765,7 @@ CREATE TABLE IF NOT EXISTS executions (
   preview_digest TEXT NOT NULL,
   plan_json TEXT,
   plan_bytes INTEGER NOT NULL DEFAULT 0,
+  has_secret INTEGER NOT NULL DEFAULT 0,
   state TEXT NOT NULL CHECK (state IN ('planned','reserved','executing','succeeded','failed','uncertain')),
   claimant TEXT,
   claim_epoch INTEGER NOT NULL DEFAULT 0,
@@ -24051,6 +24084,7 @@ function openUnavailableExecutionJournal(path, reason, next = "Fix or remove the
     planOwner: () => void 0,
     reserve: unavailable,
     accountOf: () => void 0,
+    planHasSecret: () => false,
     check: unavailable,
     release: () => {
     },
@@ -24096,6 +24130,7 @@ function openExecutionJournal(options) {
       db.exec("PRAGMA busy_timeout = 5000");
       db.exec("PRAGMA journal_mode = WAL");
       db.exec("PRAGMA synchronous = FULL");
+      db.exec("PRAGMA secure_delete = ON");
       db.exec(SCHEMA);
       break;
     } catch (error3) {
@@ -24112,20 +24147,79 @@ function openExecutionJournal(options) {
     }
   }
   hardenJournalPermissions(path, hardenDir);
-  const columns = new Set(db.prepare("PRAGMA table_info(executions)").all().map((column) => column.name));
-  for (const column of ["actor_expires_at", "credential_expires_at", "authority_expires_at", "max_cost_usd_micros", "cost_bound_micros"]) {
-    if (!columns.has(column)) db.exec(`ALTER TABLE executions ADD COLUMN ${column} INTEGER`);
+  const requiredColumns = [
+    "actor_expires_at",
+    "credential_expires_at",
+    "authority_expires_at",
+    "max_cost_usd_micros",
+    "cost_bound_micros",
+    "owner",
+    "owner_pid",
+    "owner_start",
+    "owner_instance",
+    "authority_source",
+    "operation_id",
+    "has_secret"
+  ];
+  const columnsOf2 = () => new Set(db.prepare("PRAGMA table_info(executions)").all().map((column) => column.name));
+  const initialColumns = columnsOf2();
+  if (requiredColumns.some((column) => !initialColumns.has(column))) {
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      const columns = columnsOf2();
+      for (const column of ["actor_expires_at", "credential_expires_at", "authority_expires_at", "max_cost_usd_micros", "cost_bound_micros"]) {
+        if (!columns.has(column)) db.exec(`ALTER TABLE executions ADD COLUMN ${column} INTEGER`);
+      }
+      if (!columns.has("owner")) db.exec("ALTER TABLE executions ADD COLUMN owner TEXT NOT NULL DEFAULT 'door'");
+      for (const column of ["owner_pid", "owner_start", "owner_instance"]) {
+        if (!columns.has(column)) db.exec(`ALTER TABLE executions ADD COLUMN ${column} ${column === "owner_pid" ? "INTEGER" : "TEXT"}`);
+      }
+      if (!columns.has("authority_source")) db.exec("ALTER TABLE executions ADD COLUMN authority_source TEXT");
+      if (!columns.has("operation_id")) db.exec("ALTER TABLE executions ADD COLUMN operation_id TEXT");
+      if (!columns.has("has_secret")) db.exec("ALTER TABLE executions ADD COLUMN has_secret INTEGER NOT NULL DEFAULT 0");
+      db.exec("COMMIT");
+    } catch (error3) {
+      try {
+        db.exec("ROLLBACK");
+      } catch {
+      }
+      db.close();
+      throw error3;
+    }
   }
-  if (!columns.has("owner")) db.exec("ALTER TABLE executions ADD COLUMN owner TEXT NOT NULL DEFAULT 'door'");
-  for (const column of ["owner_pid", "owner_start", "owner_instance"]) {
-    if (!columns.has(column)) db.exec(`ALTER TABLE executions ADD COLUMN ${column} ${column === "owner_pid" ? "INTEGER" : "TEXT"}`);
-  }
-  if (!columns.has("authority_source")) db.exec("ALTER TABLE executions ADD COLUMN authority_source TEXT");
-  if (!columns.has("operation_id")) db.exec("ALTER TABLE executions ADD COLUMN operation_id TEXT");
   db.exec("CREATE UNIQUE INDEX IF NOT EXISTS executions_operation_id ON executions(operation_id) WHERE operation_id IS NOT NULL");
+  const checkpointTruncate = () => {
+    try {
+      db.exec("PRAGMA busy_timeout = 0");
+      db.exec("PRAGMA wal_checkpoint(TRUNCATE)");
+    } catch {
+    } finally {
+      try {
+        db.exec("PRAGMA busy_timeout = 5000");
+      } catch {
+      }
+    }
+  };
+  const userVersionRow = db.prepare("PRAGMA user_version").get();
+  if ((userVersionRow?.user_version ?? 0) < 1) {
+    try {
+      db.exec("PRAGMA busy_timeout = 0");
+      db.exec("UPDATE executions SET plan_json = NULL, plan_bytes = 0 WHERE state IN ('succeeded','failed','uncertain') AND (plan_json IS NOT NULL OR plan_bytes != 0)");
+      db.exec("VACUUM");
+      db.exec("PRAGMA user_version = 1");
+    } catch {
+    } finally {
+      try {
+        db.exec("PRAGMA busy_timeout = 5000");
+      } catch {
+      }
+    }
+  }
+  checkpointTruncate();
   const now = options.now ?? Date.now;
   const workerId = options.workerId ?? randomUUID3();
   const journalInstance = randomUUID3();
+  const writeOnlyKey = randomBytes2(32);
   const planTtlMs = Math.min(options.planTtlMs ?? PLAN_TTL_MS, PLAN_TTL_MS);
   const resultMaxBytes = Math.min(options.resultMaxBytes ?? RESULT_MAX_BYTES, 1048576);
   const tombstoneMs = Math.max(options.tombstoneMs ?? DEFAULT_TOMBSTONE_MS, 0);
@@ -24145,10 +24239,10 @@ function openExecutionJournal(options) {
   };
   const rowOf = (planId) => db.prepare("SELECT * FROM executions WHERE plan_id = ?").get(planId);
   const update = (sql, ...params) => Number(db.prepare(sql).run(...params).changes);
-  const insertPlanRow = (planId, owner, binding, costBoundMicros, inputDigest, previewDigest, planText, at, expiresAt) => {
+  const insertPlanRow = (planId, owner, binding, costBoundMicros, inputDigest, previewDigest, planText, hasSecret, at, expiresAt) => {
     db.prepare(
-      `INSERT INTO executions (plan_id, owner, owner_pid, owner_start, owner_instance, authority_source, package, plugin, manifest, action, capability, preview_method, commit_method, consumer, account, principal_json, tenant, credential, policy_version, authority_json, targets_json, effects_json, max_cost_usd_micros, cost_bound_micros, input_digest, preview_digest, plan_json, plan_bytes, state, claim_epoch, created_at, updated_at, expires_at, actor_expires_at, credential_expires_at, authority_expires_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'planned', 0, ?, ?, ?, ?, ?, ?)`
+      `INSERT INTO executions (plan_id, owner, owner_pid, owner_start, owner_instance, authority_source, package, plugin, manifest, action, capability, preview_method, commit_method, consumer, account, principal_json, tenant, credential, policy_version, authority_json, targets_json, effects_json, max_cost_usd_micros, cost_bound_micros, input_digest, preview_digest, plan_json, plan_bytes, has_secret, state, claim_epoch, created_at, updated_at, expires_at, actor_expires_at, credential_expires_at, authority_expires_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'planned', 0, ?, ?, ?, ?, ?, ?)`
     ).run(
       planId,
       owner,
@@ -24178,6 +24272,7 @@ function openExecutionJournal(options) {
       previewDigest,
       planText,
       Buffer.byteLength(planText),
+      hasSecret ? 1 : 0,
       at,
       at,
       expiresAt,
@@ -24186,14 +24281,14 @@ function openExecutionJournal(options) {
       binding.authorityExpiresAt
     );
   };
-  const insertGrant = (claims, planId, kind, at) => {
+  const insertGrant = (claims, planId, kind, at, digest = claims.digest) => {
     const receipt = {
       aud: claims.aud,
       consumer: claims.consumer,
       capability: claims.capability,
       account: claims.account,
       act: claims.act,
-      digest: claims.digest,
+      digest,
       manifest: claims.manifest,
       iat: claims.iat,
       exp: claims.exp,
@@ -24229,16 +24324,17 @@ function openExecutionJournal(options) {
     return void 0;
   };
   const markFailed = (row, at, error3) => {
-    db.prepare("UPDATE executions SET state = 'failed', claimant = NULL, dispatched = 0, result_json = NULL, result_bytes = NULL, failure_json = ?, claim_epoch = claim_epoch + 1, updated_at = ? WHERE plan_id = ?").run(failureJson(error3, at), at, row.plan_id);
+    db.prepare("UPDATE executions SET state = 'failed', claimant = NULL, dispatched = 0, plan_json = NULL, plan_bytes = 0, result_json = NULL, result_bytes = NULL, failure_json = ?, claim_epoch = claim_epoch + 1, updated_at = ? WHERE plan_id = ?").run(failureJson(error3, at), at, row.plan_id);
   };
   const markUncertain = (row, at, error3) => {
-    db.prepare("UPDATE executions SET state = 'uncertain', claimant = NULL, result_json = NULL, result_bytes = NULL, failure_json = ?, claim_epoch = claim_epoch + 1, updated_at = ? WHERE plan_id = ?").run(failureJson(error3, at), at, row.plan_id);
+    db.prepare("UPDATE executions SET state = 'uncertain', claimant = NULL, plan_json = NULL, plan_bytes = 0, result_json = NULL, result_bytes = NULL, failure_json = ?, claim_epoch = claim_epoch + 1, updated_at = ? WHERE plan_id = ?").run(failureJson(error3, at), at, row.plan_id);
   };
   const pruneAt = (at) => {
     const expiredPlans = update("DELETE FROM executions WHERE state IN ('planned','reserved') AND expires_at <= ? AND grant_jti IS NULL", at);
     const records = update("DELETE FROM executions WHERE state IN ('succeeded','failed') AND updated_at + ? <= ?", tombstoneMs, at);
+    const cleared = update("UPDATE executions SET plan_json = NULL, plan_bytes = 0 WHERE state IN ('succeeded','failed','uncertain') AND (plan_json IS NOT NULL OR plan_bytes != 0)");
     const grants = update("DELETE FROM grant_uses WHERE expires_at <= ? AND jti NOT IN (SELECT grant_jti FROM executions WHERE grant_jti IS NOT NULL)", at);
-    return { records: records + expiredPlans, grants };
+    return { records: records + expiredPlans, grants, cleared };
   };
   const storedResultOf = (row) => stripTopLevelUsage(parseJson(row.result_json));
   const claimOfRow = (row, consumedGrantJti) => ({
@@ -24267,7 +24363,7 @@ function openExecutionJournal(options) {
       if (binding.revoked) return revokedRefusal();
       const planId = record6.planId ?? mintPlanId();
       if (typeof planId !== "string" || planId.length === 0 || planId.length > 256) return refuse("PLAN_INVALID", "the plan id is not usable", "Use a minted plan id.");
-      const input = inputDigestOf(record6.input);
+      const input = inputDigestOf(record6.inputSchema !== void 0 ? redactWriteOnly(record6.input, record6.inputSchema, writeOnlyKey) : record6.input);
       if (!input.ok) return input;
       const planInfo = jsonText(record6.plan, "the plan answer");
       if (!planInfo.ok) return planInfo;
@@ -24277,9 +24373,11 @@ function openExecutionJournal(options) {
       const previewDigest = previewDigestOf(planObject);
       const costBound = planCostBoundMicros(binding, planObject);
       if (!costBound.ok) return costBound;
-      return transaction(() => {
+      let prunedAny = false;
+      const outcome = transaction(() => {
         const at = now();
-        pruneAt(at);
+        const pruned = pruneAt(at);
+        prunedAny = pruned.records > 0 || pruned.grants > 0 || pruned.cleared > 0;
         const ttl = Math.min(Math.max(record6.ttlMs ?? planTtlMs, 1), PLAN_TTL_MS);
         const requestedExpiry = record6.expiresAt ?? at + ttl;
         if (!Number.isFinite(requestedExpiry)) return refuse("PLAN_INVALID", "the plan expiry is not a time in milliseconds", "Pass an expiry in epoch milliseconds.");
@@ -24287,9 +24385,11 @@ function openExecutionJournal(options) {
         const expiresAt = boundExpiry === void 0 ? Math.min(requestedExpiry, at + PLAN_TTL_MS) : Math.min(requestedExpiry, boundExpiry, at + PLAN_TTL_MS);
         if (expiresAt <= at || boundExpiry !== void 0 && boundExpiry <= at) return refuse("PLAN_INVALID", "the plan expires before it can be committed", "Ask the host for fresh authority and preview again.");
         if (rowOf(planId) !== void 0) return refuse("PLAN_INVALID", `a plan with id '${planId}' already exists`, "Use a fresh planId; never reuse a live or tombstoned id.");
-        insertPlanRow(planId, "door", binding, costBound.costBoundMicros, input.digest, previewDigest, planInfo.text, at, expiresAt);
+        insertPlanRow(planId, "door", binding, costBound.costBoundMicros, input.digest, previewDigest, planInfo.text, record6.hasSecret === true, at, expiresAt);
         return { ok: true, planId, expiresAt };
       });
+      if (prunedAny) checkpointTruncate();
+      return outcome;
     },
     joinPlan(record6, joinOptions = {}) {
       const normalized = normalizeBinding(record6);
@@ -24298,7 +24398,7 @@ function openExecutionJournal(options) {
       if (binding.revoked) return revokedRefusal();
       const planId = record6.planId ?? mintPlanId();
       if (typeof planId !== "string" || planId.length === 0 || planId.length > 256) return refuse("PLAN_INVALID", "the plan id is not usable", "Use a minted plan id.");
-      const input = inputDigestOf(record6.input);
+      const input = inputDigestOf(record6.inputSchema !== void 0 ? redactWriteOnly(record6.input, record6.inputSchema, writeOnlyKey) : record6.input);
       if (!input.ok) return input;
       const planInfo = jsonText(record6.plan, "the plan answer");
       if (!planInfo.ok) return planInfo;
@@ -24325,7 +24425,7 @@ function openExecutionJournal(options) {
           }
           return { ok: true, planId, owner: existing.owner, joined: true };
         }
-        insertPlanRow(planId, owner, binding, costBound.costBoundMicros, input.digest, previewDigest, planInfo.text, at, expiresAt);
+        insertPlanRow(planId, owner, binding, costBound.costBoundMicros, input.digest, previewDigest, planInfo.text, record6.hasSecret === true, at, expiresAt);
         return { ok: true, planId, owner, joined: false };
       });
     },
@@ -24334,7 +24434,8 @@ function openExecutionJournal(options) {
       return row?.owner;
     },
     reserve(planId, context) {
-      return transaction(() => {
+      let removedContent = false;
+      const outcome = transaction(() => {
         const at = now();
         const row = rowOf(planId);
         if (row === void 0) return refuse("PLAN_INVALID", `there is no plan '${planId}'`, "Plan again and commit with the planId it answers.");
@@ -24344,16 +24445,22 @@ function openExecutionJournal(options) {
         if (!sameIdentity(row, context)) return refuse("PERMISSION_DENIED", "this caller, consumer or account does not match the plan", "Ask the same person and consumer to continue this plan.");
         if (context.revoked === true || !sameAuthority(row, context)) return refuse("PLAN_INVALID", "the plan's authority, expiry, policy, cost ceiling or target changed; a new review is required", "Preview the action again and ask the person to confirm the new plan.");
         if (bindingExpired(row, at)) {
-          if (row.state === "planned" || row.state === "reserved") markFailed(row, at, { code: "PLAN_INVALID", what: "the plan expired with its bound actor, credential or authority" });
+          if (row.state === "planned" || row.state === "reserved") {
+            markFailed(row, at, { code: "PLAN_INVALID", what: "the plan expired with its bound actor, credential or authority" });
+            removedContent = true;
+          }
           if (row.state === "planned" || row.state === "reserved" || row.state === "succeeded") {
             return refuse("PLAN_INVALID", `the plan '${planId}' expired with its bound actor, credential or authority`, "Preview the action again and ask the person to confirm the new plan.");
           }
         }
-        const storedBounds = spendBoundsOfRow(row);
-        if (!storedBounds.ok) return storedBounds;
+        if (row.state === "planned" || row.state === "reserved" || row.state === "executing") {
+          const storedBounds = spendBoundsOfRow(row);
+          if (!storedBounds.ok) return storedBounds;
+        }
         if (row.state === "planned") {
           if (row.expires_at <= at) {
             markFailed(row, at, { code: "PLAN_INVALID", what: "the plan expired before it was committed" });
+            removedContent = true;
             return refuse("PLAN_INVALID", `the plan '${planId}' expired before it was committed`, "Plan again and commit with the new planId.");
           }
           const token = randomUUID3();
@@ -24367,6 +24474,7 @@ function openExecutionJournal(options) {
         if (row.state === "reserved") {
           if (row.expires_at <= at) {
             markFailed(row, at, { code: "PLAN_INVALID", what: "the stale reservation expired before dispatch" });
+            removedContent = true;
             return refuse("PLAN_INVALID", `the plan '${planId}' expired`, "Plan again and commit with the new planId.");
           }
           return refuse("PLAN_USED", `the plan '${planId}' is already reserved by another call`, "Wait for the call, or plan again to make a new one.");
@@ -24396,9 +24504,14 @@ function openExecutionJournal(options) {
         }
         return refuse("PLAN_INVALID", `the plan '${planId}' cannot be committed`, "Plan again.");
       });
+      if (removedContent) checkpointTruncate();
+      return outcome;
     },
     accountOf(planId) {
       return rowOf(planId)?.account;
+    },
+    planHasSecret(planId) {
+      return rowOf(planId)?.has_secret === 1;
     },
     measurementRequest(claim3, phase = "result") {
       const row = rowOf(claim3.planId);
@@ -24413,8 +24526,10 @@ function openExecutionJournal(options) {
         return refuse("PLAN_INVALID", "the plan's authority, expiry, policy, cost ceiling or target changed; a new review is required", "Preview the action again and ask the person to confirm the new plan.");
       }
       if (bindingExpired(row, now())) return refuse("PLAN_INVALID", `the plan '${planId}' expired with its bound actor, credential or authority`, "Preview the action again and ask the person to confirm the new plan.");
-      const storedBounds = spendBoundsOfRow(row);
-      if (!storedBounds.ok) return storedBounds;
+      if (row.state === "planned" || row.state === "reserved" || row.state === "executing") {
+        const storedBounds = spendBoundsOfRow(row);
+        if (!storedBounds.ok) return storedBounds;
+      }
       return { ok: true };
     },
     release(reservation) {
@@ -24429,12 +24544,11 @@ function openExecutionJournal(options) {
     },
     claim(reservation, claimOptions = {}) {
       const grant = claimOptions.grant;
-      return transaction(() => {
+      let removedContent = false;
+      const outcome = transaction(() => {
         const at = now();
         const row = rowOf(reservation.planId);
         if (row === void 0) return refuse("PLAN_INVALID", `there is no plan '${reservation.planId}'`, "Plan again and commit with the planId it answers.");
-        const storedBounds = spendBoundsOfRow(row, { signedGrant: grant !== void 0 });
-        if (!storedBounds.ok) return storedBounds;
         if (reservation.replay) {
           if (row.state !== "succeeded") return refuse("PLAN_USED", `the plan '${reservation.planId}' is no longer completed`, "Use an authorised status lookup.");
           if (bindingExpired(row, at)) {
@@ -24450,11 +24564,14 @@ function openExecutionJournal(options) {
           }
           return { ok: true, kind: "replayed", planId: row.plan_id, result: storedResultOf(row) };
         }
+        const storedBounds = spendBoundsOfRow(row, { signedGrant: grant !== void 0 });
+        if (!storedBounds.ok) return storedBounds;
         if (row.state !== "reserved" || row.claimant !== reservation.claimant || row.claim_epoch !== reservation.epoch) {
           return refuse("PLAN_USED", `the reservation for '${reservation.planId}' is stale or fenced`, "Plan again; an abandoned reservation never dispatches.");
         }
         if (bindingExpired(row, at) || row.expires_at <= at) {
           markFailed(row, at, { code: "PLAN_INVALID", what: "the plan expired with its bound actor, credential or authority before execution intent" });
+          removedContent = true;
           return refuse("PLAN_INVALID", `the plan '${reservation.planId}' expired before execution intent`, "Plan again and ask the person to confirm the new plan.");
         }
         if (grant !== void 0) {
@@ -24479,9 +24596,12 @@ function openExecutionJournal(options) {
         const claimed = rowOf(row.plan_id);
         return { ok: true, kind: "executing", claim: claimOfRow(claimed, grant?.jti) };
       });
+      if (removedContent) checkpointTruncate();
+      return outcome;
     },
     beginDispatch(claim3, options2 = {}) {
-      return transaction(() => {
+      let removedContent = false;
+      const outcome = transaction(() => {
         const at = now();
         const row = rowOf(claim3.planId);
         if (row === void 0) return refuse("PLAN_INVALID", `there is no plan '${claim3.planId}'`, "Use an authorised status lookup.");
@@ -24490,37 +24610,46 @@ function openExecutionJournal(options) {
         }
         if (bindingExpired(row, at)) {
           markFailed(row, at, { code: "PLAN_INVALID", what: "the bound actor, credential or authority expired before dispatch" });
+          removedContent = true;
           return refuse("PLAN_INVALID", `the plan '${claim3.planId}' expired with its bound actor, credential or authority before dispatch; nothing ran`, "Preview again and ask the person to confirm the new plan.");
         }
         const storedBounds = spendBoundsOfRow(row);
         if (!storedBounds.ok) {
           markFailed(row, at, { code: storedBounds.code, what: storedBounds.what });
+          removedContent = true;
           return refuse(storedBounds.code, `${storedBounds.what}; nothing ran`, storedBounds.next);
         }
         if (storedBounds.spend && row.authority_source !== "plugin-local" && options2.measurementAvailable !== true) {
           markFailed(row, at, { code: "UNAVAILABLE", what: "trusted host measurement is unavailable before dispatch" });
+          removedContent = true;
           return refuse("UNAVAILABLE", `the trusted host measurement for '${claim3.planId}' is unavailable before dispatch; nothing ran`, "Configure the host measurement capability for this exact execution, then preview again.");
         }
         if (row.grant_jti !== null) {
           const grantUse = db.prepare("SELECT expires_at FROM grant_uses WHERE jti = ?").get(row.grant_jti);
           if (grantUse === void 0) {
             markFailed(row, at, { code: "GRANT_INVALID", what: "the required grant receipt is missing before dispatch" });
+            removedContent = true;
             return refuse("GRANT_INVALID", `the required grant receipt for '${claim3.planId}' is missing before dispatch; nothing ran`, "Reconcile the journal and ask the host for a fresh grant before a new plan.");
           }
           if (row.expires_at <= at || grantUse.expires_at <= at) {
             markFailed(row, at, { code: "PLAN_INVALID", what: "the plan or its grant expired before dispatch" });
+            removedContent = true;
             return refuse("PLAN_INVALID", `the plan '${claim3.planId}' or its grant expired before dispatch; nothing ran`, "Preview again and ask the person to confirm the new plan and grant.");
           }
         } else if (row.expires_at <= at) {
           markFailed(row, at, { code: "PLAN_INVALID", what: "the plan expired before dispatch" });
+          removedContent = true;
           return refuse("PLAN_INVALID", `the plan '${claim3.planId}' expired before dispatch; nothing ran`, "Preview again and ask the person to confirm the new plan.");
         }
         update("UPDATE executions SET dispatched = 1, updated_at = ? WHERE plan_id = ? AND state = 'executing' AND claimant = ? AND claim_epoch = ?", at, claim3.planId, claim3.claimant, claim3.epoch);
         return { ok: true };
       });
+      if (removedContent) checkpointTruncate();
+      return outcome;
     },
     complete(claim3, result, options2 = {}) {
-      return transaction(() => {
+      let removedContent = false;
+      const outcome = transaction(() => {
         const at = now();
         const row = rowOf(claim3.planId);
         if (row === void 0) return refuse("PLAN_INVALID", `there is no plan '${claim3.planId}'`, "Use an authorised status lookup.");
@@ -24530,6 +24659,7 @@ function openExecutionJournal(options) {
         const storedBounds = spendBoundsOfRow(row);
         if (!storedBounds.ok) {
           markUncertain(row, at, { code: storedBounds.code, what: storedBounds.what, next: storedBounds.next });
+          removedContent = true;
           return refuse(storedBounds.code, `${storedBounds.what}; outcome uncertain`, storedBounds.next);
         }
         let text8 = "";
@@ -24546,6 +24676,7 @@ function openExecutionJournal(options) {
           bytes = Buffer.byteLength(text8);
         } catch {
           markUncertain(row, at, { code: "SCHEMA_VIOLATION", what: "the execution result is not JSON" });
+          removedContent = true;
           return refuse("SCHEMA_VIOLATION", "the execution result is not JSON; outcome uncertain", "Reconcile the outcome from the provider; do not retry automatically.");
         }
         const oversized = bytes > resultMaxBytes;
@@ -24555,10 +24686,12 @@ function openExecutionJournal(options) {
             request = measurementRequestOfRow(row, claim3, "result");
           } catch {
             markUncertain(row, at, { code: "UNAVAILABLE", what: "the trusted host measurement request could not be built; outcome uncertain" });
+            removedContent = true;
             return refuse("UNAVAILABLE", "the trusted host measurement request could not be built; outcome uncertain", "Reconcile the outcome from the provider; do not retry automatically.");
           }
           if (!request.ok) {
             markUncertain(row, at, { code: request.code, what: request.what, next: request.next });
+            removedContent = true;
             return refuse(request.code, `${request.what}; outcome uncertain`, request.next);
           }
           let measured;
@@ -24566,27 +24699,35 @@ function openExecutionJournal(options) {
             measured = validateHostMeasurement(options2.measurement, request.request);
           } catch {
             markUncertain(row, at, { code: "UNAVAILABLE", what: "the trusted host measurement could not be validated; outcome uncertain" });
+            removedContent = true;
             return refuse("UNAVAILABLE", "the trusted host measurement could not be validated; outcome uncertain", "Reconcile the outcome from the provider; do not retry automatically.");
           }
           if (!measured.ok) {
             markUncertain(row, at, { code: measured.code, what: measured.what, next: measured.next });
+            removedContent = true;
             return refuse(measured.code, `${measured.what}; outcome uncertain`, measured.next);
           }
           if (measured.micros > storedBounds.bound) {
             markUncertain(row, at, { code: "BUDGET_EXCEEDED", what: "the trusted host measured usage exceeds the approved cost bound; outcome uncertain" });
+            removedContent = true;
             return refuse("BUDGET_EXCEEDED", "the trusted host measured usage exceeds the approved cost bound; outcome uncertain", "Review a new bound before any new attempt; do not retry this plan.");
           }
           if (measured.micros > storedBounds.ceiling) {
             markUncertain(row, at, { code: "BUDGET_EXCEEDED", what: "the trusted host measured usage exceeds the host cost ceiling; outcome uncertain" });
+            removedContent = true;
             return refuse("BUDGET_EXCEEDED", "the trusted host measured usage exceeds the host cost ceiling; outcome uncertain", "Review a new ceiling before any new attempt; do not retry this plan.");
           }
         }
-        update("UPDATE executions SET state = 'succeeded', result_json = ?, result_bytes = ?, failure_json = NULL, claimant = NULL, updated_at = ? WHERE plan_id = ?", oversized ? null : text8, bytes, at, claim3.planId);
+        update("UPDATE executions SET state = 'succeeded', plan_json = NULL, plan_bytes = 0, result_json = ?, result_bytes = ?, failure_json = NULL, claimant = NULL, updated_at = ? WHERE plan_id = ?", oversized ? null : text8, bytes, at, claim3.planId);
+        removedContent = true;
         return { ok: true };
       });
+      if (removedContent) checkpointTruncate();
+      return outcome;
     },
     fail(claim3, error3, options2) {
-      return transaction(() => {
+      let removedContent = false;
+      const outcome = transaction(() => {
         const at = now();
         const row = rowOf(claim3.planId);
         if (row === void 0) return refuse("PLAN_INVALID", `there is no plan '${claim3.planId}'`, "Use an authorised status lookup.");
@@ -24595,8 +24736,11 @@ function openExecutionJournal(options) {
         }
         if (row.dispatched === 1 || options2.dispatched) markUncertain(row, at, error3);
         else markFailed(row, at, error3);
+        removedContent = true;
         return { ok: true };
       });
+      if (removedContent) checkpointTruncate();
+      return outcome;
     },
     beginDirect(record6) {
       const normalized = normalizeBinding(record6);
@@ -24606,7 +24750,8 @@ function openExecutionJournal(options) {
       if (binding.effects.includes("spend")) {
         return refuse("PERMISSION_DENIED", "a spending action cannot be dispatched directly; preview and confirm the plan", "Preview the action, show its bounded cost and commit the planId the preview answers.");
       }
-      const input = inputDigestOf(record6.input);
+      const digestableInput = record6.inputSchema !== void 0 ? redactWriteOnly(record6.input, record6.inputSchema, writeOnlyKey) : record6.input;
+      const input = inputDigestOf(digestableInput);
       if (!input.ok) return input;
       const grant = record6.grant;
       const grantless = grant === void 0;
@@ -24716,6 +24861,12 @@ function openExecutionJournal(options) {
           if (existing.plan_id !== planId || !sameIdentity(existing, context)) {
             return refuse("PERMISSION_DENIED", "this operation id is already bound to another authenticated caller or request identity", "Use the original caller identity, or obtain a distinct operation id for a new operation.");
           }
+          if (digestableInput !== record6.input && existing.input_digest !== input.digest && existing.owner_instance !== journalInstance) {
+            if (existing.state === "failed") {
+              return refuse("PLAN_USED", `the direct operation '${binding.operationId}' already failed before anything was sent, and its writeOnly input cannot be compared in this process`, "Use a distinct authenticated operation id for a new approved operation.");
+            }
+            return refuse("PLAN_USED", `the direct operation '${binding.operationId}' is already ${existing.state}, and its writeOnly input cannot be compared in this process; nothing ran again`, RECONCILIATION_NEXT);
+          }
           if ((context.policyVersion ?? void 0) !== (existing.policy_version ?? void 0) || (context.maxCostUsdMicros ?? void 0) !== (existing.max_cost_usd_micros ?? void 0) || !sameJson(context.authority ?? {}, parseJson(existing.authority_json)) || !sameJson(context.targets ?? {}, parseJson(existing.targets_json)) || context.effects !== void 0 && !sameJson([...context.effects], JSON.parse(existing.effects_json)) || existing.input_digest !== input.digest) {
             return refuse("PLAN_INVALID", "this operation id is already bound to a different input, target, policy or authority", "Use the original approved input and immutable targets, or obtain a distinct operation id for a new operation.");
           }
@@ -24724,7 +24875,7 @@ function openExecutionJournal(options) {
           }
           if (existing.state === "succeeded") {
             if (existing.grant_jti === grant.jti) return refuse("GRANT_INVALID", "the grant has already been used", "Ask the host to issue a fresh single-use grant.");
-            if (!insertGrant(grant, existing.plan_id, "replay", at)) return refuse("GRANT_INVALID", "the grant has already been used", "Ask the host to issue a fresh single-use grant.");
+            if (!insertGrant(grant, existing.plan_id, "replay", at, input.digest)) return refuse("GRANT_INVALID", "the grant has already been used", "Ask the host to issue a fresh single-use grant.");
             if (existing.result_json === null) {
               return refuse("PLAN_USED", "the execution already succeeded, but its result was too large to keep for replay; nothing ran again", "Read or reconcile the result from the provider; do not repeat the change.");
             }
@@ -24742,7 +24893,7 @@ function openExecutionJournal(options) {
           }
           return refuse("PLAN_USED", `the direct operation '${binding.operationId}' is already ${existing.state}; do not retry it automatically`, RECONCILIATION_NEXT);
         }
-        if (!insertGrant(grant, planId, "direct", at)) return refuse("GRANT_INVALID", "the grant has already been used", "Ask the host to issue a fresh single-use grant.");
+        if (!insertGrant(grant, planId, "direct", at, input.digest)) return refuse("GRANT_INVALID", "the grant has already been used", "Ask the host to issue a fresh single-use grant.");
         const claimant = randomUUID3();
         const intent = canonicalJson({
           at,
@@ -24806,7 +24957,7 @@ function openExecutionJournal(options) {
     },
     recover(recoveryOptions = {}) {
       const only = recoveryOptions.planId;
-      return transaction(() => {
+      const outcome = transaction(() => {
         const at = recoveryOptions.now ?? now();
         const rows = only === void 0 ? db.prepare("SELECT * FROM executions WHERE state IN ('planned','reserved','executing')").all() : db.prepare("SELECT * FROM executions WHERE plan_id = ?").all(only);
         let expired2 = 0;
@@ -24835,9 +24986,12 @@ function openExecutionJournal(options) {
         }
         return { expired: expired2, reservationsFenced, nonDispatchFailed, uncertain };
       });
+      if (outcome.expired + outcome.reservationsFenced + outcome.nonDispatchFailed + outcome.uncertain > 0) checkpointTruncate();
+      return outcome;
     },
     status(planId, context) {
-      return transaction(() => {
+      let removedContent = false;
+      const outcome = transaction(() => {
         const at = now();
         const row = rowOf(planId);
         if (row === void 0) return refuse("PLAN_INVALID", `there is no execution '${planId}'`, "Check the planId; an unknown or evicted plan is never executable.");
@@ -24847,8 +25001,10 @@ function openExecutionJournal(options) {
         if (!sameIdentity(row, context)) return refuse("PERMISSION_DENIED", "this principal, consumer or account may not read this execution", "Use the principal that started the execution.");
         if (row.state === "planned" && row.expires_at <= at) {
           markFailed(row, at, { code: "PLAN_INVALID", what: "the plan expired before it was committed" });
+          removedContent = true;
         } else if (row.state === "reserved" && row.expires_at <= at) {
           markFailed(row, at, { code: "PLAN_INVALID", what: "the stale reservation expired before dispatch" });
+          removedContent = true;
         }
         const current = rowOf(planId);
         const restricted = context.revoked === true || !sameAuthority(current, context) || bindingExpired(current, at);
@@ -24876,11 +25032,16 @@ function openExecutionJournal(options) {
           }
         };
       });
+      if (removedContent) checkpointTruncate();
+      return outcome;
     },
     prune(pruneOptions = {}) {
-      return transaction(() => pruneAt(pruneOptions.now ?? now()));
+      const pruned = transaction(() => pruneAt(pruneOptions.now ?? now()));
+      if (pruned.records > 0 || pruned.grants > 0 || pruned.cleared > 0) checkpointTruncate();
+      return { records: pruned.records, grants: pruned.grants };
     },
     close() {
+      checkpointTruncate();
       try {
         db.close();
       } catch {
@@ -25005,7 +25166,7 @@ async function authorizeHostExecution(provider2, request) {
   return validateHostExecutionGrant(grant);
 }
 
-// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-FFAWENG2.js
+// node_modules/@we-the-rebel-alliance/plugin-contract/dist/chunks/chunk-LUXA2WGB.js
 var BUS_EVENTS = ["changed", "status", "account"];
 var BUS_STATES = ["ready", "needs_sign_in", "error"];
 var REASON_MAX2 = 160;
@@ -25782,7 +25943,119 @@ function guardedExecutionFail(execution, claim3, error3, dispatched) {
     return refusal("UNAVAILABLE", "the execution outcome could not be persisted; reconcile the durable execution status before any new attempt", RECONCILIATION_NEXT);
   }
 }
-function prepare(manifest2, handlers, accounts, access, agents, telemetry, telemetryWiring, options, integration, principal, hostTools, execution, executionPackage, hostExecution, authenticateInvocation, localMachine = false) {
+var PLAN_SECRET_MAX = 1e3;
+var MIN_SECRET_SEARCH_LENGTH = 8;
+function deletePlanSecret(environment, planId) {
+  const held = environment.planSecrets.get(planId);
+  if (held?.timer !== void 0) clearTimeout(held.timer);
+  environment.planSecrets.delete(planId);
+}
+function clearPlanSecrets(planSecrets) {
+  for (const held of planSecrets.values()) {
+    if (held.timer !== void 0) clearTimeout(held.timer);
+  }
+  planSecrets.clear();
+}
+function sweepExpiredPlanSecrets(environment, at) {
+  for (const [key, held] of environment.planSecrets) {
+    if (held.expiresAt <= at) deletePlanSecret(environment, key);
+  }
+}
+function storePlanSecret(environment, planId, value, expiresAt) {
+  const nowMs = Date.now();
+  sweepExpiredPlanSecrets(environment, nowMs);
+  while (environment.planSecrets.size >= PLAN_SECRET_MAX) {
+    const oldest = environment.planSecrets.keys().next().value;
+    if (oldest === void 0) break;
+    deletePlanSecret(environment, oldest);
+  }
+  const delayMs = Math.max(0, expiresAt - nowMs);
+  const timer = setTimeout(() => {
+    deletePlanSecret(environment, planId);
+  }, delayMs);
+  timer.unref?.();
+  environment.planSecrets.set(planId, { value, expiresAt, timer });
+}
+function extractPlanSecret(answer) {
+  if (answer["secret"] === void 0 || !Object.hasOwn(answer, "secret")) return { answer, hasSecret: false, secret: void 0 };
+  const secret = answer["secret"];
+  const copy = {};
+  for (const [key, held] of Object.entries(answer)) {
+    if (key === "secret") continue;
+    Object.defineProperty(copy, key, { value: held, enumerable: true, configurable: true, writable: true });
+  }
+  return { answer: copy, hasSecret: true, secret };
+}
+function collectSecretStrings(value, out) {
+  collectStrings(value, out);
+  out.sort((left, right) => right.length - left.length);
+}
+function collectStrings(value, out) {
+  if (typeof value === "string") {
+    for (const text8 of /* @__PURE__ */ new Set([value, ...value.split(/[\r\n]+/).map((line) => line.trim())])) {
+      if (text8.length >= MIN_SECRET_SEARCH_LENGTH) out.push(text8);
+    }
+    return;
+  }
+  if (Array.isArray(value)) {
+    for (const item2 of value) collectStrings(item2, out);
+    return;
+  }
+  if (plain32(value)) {
+    for (const held of Object.values(value)) collectStrings(held, out);
+  }
+}
+function longestFirst(secrets) {
+  return [...secrets].sort((left, right) => right.length - left.length);
+}
+function secretsContainMatch(value, secrets) {
+  if (secrets.length === 0 || value === null || value === void 0) return false;
+  if (Array.isArray(value)) return value.some((item2) => secretsContainMatch(item2, secrets));
+  if (plain32(value)) return Object.entries(value).some(([key, held]) => secretsContainMatch(key, secrets) || secretsContainMatch(held, secrets));
+  const text8 = String(value);
+  return secrets.some((secret) => secret !== "" && text8.includes(secret));
+}
+function previewFieldsWithoutContractWords(value) {
+  if (!plain32(value)) return value;
+  const copy = {};
+  for (const [key, held] of Object.entries(value)) {
+    if (key === "method" || key === "trust") continue;
+    Object.defineProperty(copy, key, { value: held, enumerable: true, configurable: true, writable: true });
+  }
+  return copy;
+}
+function replaceSecretsInValue(value, secrets, mark = "[redacted]") {
+  if (secrets.length === 0) return value;
+  if (typeof value === "string") {
+    let out = value;
+    for (const secret of longestFirst(secrets)) {
+      if (secret !== "" && out.includes(secret)) out = out.split(secret).join(mark);
+    }
+    return out;
+  }
+  if (Array.isArray(value)) {
+    let changed2 = false;
+    const next = value.map((item2) => {
+      const cleaned = replaceSecretsInValue(item2, secrets, mark);
+      if (cleaned !== item2) changed2 = true;
+      return cleaned;
+    });
+    return changed2 ? next : value;
+  }
+  if (!plain32(value)) return value;
+  let changed = false;
+  const copy = {};
+  for (const [key, held] of Object.entries(value)) {
+    const cleaned = replaceSecretsInValue(held, secrets, mark);
+    const base = replaceSecretsInValue(key, secrets, mark);
+    if (cleaned !== held || base !== key) changed = true;
+    let name = base;
+    for (let index = 2; name !== key && (Object.hasOwn(copy, name) || Object.hasOwn(value, name)); index += 1) name = `${base} ${index}`;
+    Object.defineProperty(copy, name, { value: cleaned, enumerable: true, configurable: true, writable: true });
+  }
+  return changed ? copy : value;
+}
+function prepare(manifest2, handlers, accounts, access, agents, telemetry, telemetryWiring, options, integration, principal, hostTools, execution, executionPackage, hostExecution, authenticateInvocation, localMachine = false, planSecrets = /* @__PURE__ */ new Map()) {
   return {
     name: manifest2.plugin.name,
     manifest: manifest2,
@@ -25805,7 +26078,8 @@ function prepare(manifest2, handlers, accounts, access, agents, telemetry, telem
     consecutiveInputInvalid: /* @__PURE__ */ new Map(),
     freshAsks: /* @__PURE__ */ new Set(),
     freshAskScopes: /* @__PURE__ */ new Map(),
-    grantedCalls: /* @__PURE__ */ new Set()
+    grantedCalls: /* @__PURE__ */ new Set(),
+    planSecrets
   };
 }
 function freshAskScopeKey(sessionID, action2, resources) {
@@ -26087,6 +26361,19 @@ async function prepareCall(environment, entry, raw, authorization, forceExecutio
     const binding = bindingFor(environment, entry, resolved2.alias, authorization, host2);
     const plan = environment.execution.reserve(planId, binding);
     if (!plan.ok) throw new RegisterError(refusedFromExecution(plan));
+    const hasSecret = typeof environment.execution.planHasSecret === "function" && environment.execution.planHasSecret(planId);
+    if (!plan.reservation.replay && hasSecret) {
+      sweepExpiredPlanSecrets(environment, Date.now());
+      if (!environment.planSecrets.has(planId)) {
+        try {
+          environment.execution.release(plan.reservation);
+        } catch {
+        }
+        throw new RegisterError(
+          refusal("PLAN_INVALID", `the plan '${planId}' carries an in-process secret that is no longer available`, "Preview again.")
+        );
+      }
+    }
     return {
       input,
       executionInput,
@@ -26118,6 +26405,48 @@ function normalizeOutput(entry, value) {
   }
 }
 var validationRefusals = /* @__PURE__ */ new WeakSet();
+function withoutSecrets(error3, secrets) {
+  if (secrets.length === 0) return error3;
+  const clean2 = (value) => replaceSecretsInValue(value, secrets, "redacted");
+  if (error3 instanceof RegisterError) {
+    const own3 = error3.refusal;
+    const cleaned = clean2({ what: own3.what, next: own3.next, account: own3.account, shortfall: own3.shortfall });
+    if (!secretsContainMatch({ what: own3.what, next: own3.next, account: own3.account, shortfall: own3.shortfall }, secrets)) return error3;
+    const copy = new RegisterError(
+      refusal(
+        own3.code,
+        cleaned.what,
+        cleaned.next,
+        cleaned.account === void 0 && cleaned.shortfall === void 0 ? void 0 : {
+          ...cleaned.account === void 0 ? {} : { account: cleaned.account },
+          ...cleaned.shortfall === void 0 ? {} : { shortfall: cleaned.shortfall }
+        }
+      )
+    );
+    if (validationRefusals.has(error3)) validationRefusals.add(copy);
+    return copy;
+  }
+  if (typeof error3 === "string") return clean2(error3);
+  if (typeof error3 !== "object" || error3 === null) return error3;
+  try {
+    const record6 = error3;
+    const fieldsOf = (held) => {
+      const kept = {};
+      for (const key of ["code", "what", "next", "account"]) if (typeof held[key] === "string") kept[key] = clean2(held[key]);
+      const rawShortfall = held["shortfall"];
+      if (plain32(rawShortfall) && typeof rawShortfall["what"] === "string") {
+        const shortfall = shortfallOf({ ...rawShortfall, what: clean2(rawShortfall["what"]) });
+        if (shortfall !== void 0) kept["shortfall"] = clean2(shortfall);
+      }
+      return kept;
+    };
+    const message2 = typeof record6["message"] === "string" ? record6["message"] : String(error3);
+    const data = record6["data"];
+    return Object.assign(new Error(clean2(message2)), fieldsOf(record6), plain32(data) ? { data: fieldsOf(data) } : {});
+  } catch {
+    return new Error("the handler failed with an error that cannot be read");
+  }
+}
 function schemaViolationRefusal(what) {
   const error3 = new RegisterError(refusal("SCHEMA_VIOLATION", what, "Report it to the plugin's maintainers."));
   validationRefusals.add(error3);
@@ -26208,14 +26537,6 @@ function postDispatchFailure(entry, error3, secret, completed) {
     RECONCILIATION_NEXT
   );
 }
-function containsSecretValue(value, secret) {
-  if (secret === "") return false;
-  try {
-    return JSON.stringify(value)?.includes(secret) ?? false;
-  } catch {
-    return false;
-  }
-}
 function attributionSatisfied(principal) {
   if (principal === void 0) return false;
   if (principal.onBehalfOf !== void 0 && principal.onBehalfOf !== null && principal.onBehalfOf.id.trim() !== "") return true;
@@ -26292,7 +26613,7 @@ async function execute(environment, entry, prepared, call, bus, hostPrincipal, a
     const binding = prepared.executionBinding;
     if (binding === void 0) throw new RegisterError(refusal("PERMISSION_DENIED", `${environment.name}.${entry.name} has no host execution binding`, "Install the host execution provider before running actions."));
     if (binding.operationId === void 0) throw new RegisterError(refusal("PERMISSION_DENIED", `${environment.name}.${entry.name} has no authenticated stable operation id`, "Have the trusted host return an operation id distinct from the grant and session."));
-    const begun = environment.execution.beginDirect({ ...binding, operationId: binding.operationId, input: prepared.executionInput ?? prepared.input, grant: grantClaims });
+    const begun = environment.execution.beginDirect({ ...binding, operationId: binding.operationId, input: prepared.executionInput ?? prepared.input, inputSchema: entry.input, grant: grantClaims });
     if (!begun.ok) throw new RegisterError(refusedFromExecution(begun));
     if (begun.kind === "replayed") {
       return { value: publicResult(normalizeOutput(entry, structuredClone(begun.result))), replayed: true, statusHandle: begun.planId };
@@ -26302,13 +26623,31 @@ async function execute(environment, entry, prepared, call, bus, hostPrincipal, a
   } else if (entry.item.commits === void 0 && entry.item.plans !== true && entry.item.class !== "read") {
     const binding = prepared.executionBinding;
     if (binding === void 0) throw new RegisterError(refusal("PERMISSION_DENIED", `${environment.name}.${entry.name} has no execution binding`, "Run the call through the plugin's registered door."));
-    const begun = environment.execution.beginDirect({ ...binding, input: prepared.executionInput ?? prepared.input });
+    const begun = environment.execution.beginDirect({ ...binding, input: prepared.executionInput ?? prepared.input, inputSchema: entry.input });
     if (!begun.ok) throw new RegisterError(refusedFromExecution(begun));
     if (begun.kind === "replayed") {
       return { value: publicResult(normalizeOutput(entry, structuredClone(begun.result))), replayed: true, statusHandle: begun.planId };
     }
     claim3 = begun.claim;
     statusHandle = begun.claim.planId;
+  }
+  let planSecretForCommit;
+  const secretStrings = [];
+  const planSecretStrings = [];
+  if (resolvedCredential !== void 0 && resolvedCredential.secret !== "") secretStrings.push(resolvedCredential.secret);
+  if (entry.item.commits !== void 0 && prepared.planId !== void 0 && claim3 !== void 0 && typeof environment.execution.planHasSecret === "function" && environment.execution.planHasSecret(prepared.planId)) {
+    sweepExpiredPlanSecrets(environment, Date.now());
+    const held = environment.planSecrets.get(prepared.planId);
+    deletePlanSecret(environment, prepared.planId);
+    if (held === void 0) {
+      const failedClaim = claim3;
+      claim3 = void 0;
+      const persistence = guardedExecutionFail(environment.execution, failedClaim, { code: "PLAN_INVALID", what: "the plan's in-process secret is no longer available", next: "Preview again." }, false);
+      throw new RegisterError(persistence ?? refusal("PLAN_INVALID", `the plan '${prepared.planId}' carries an in-process secret that is no longer available`, "Preview again."));
+    }
+    planSecretForCommit = { value: structuredClone(held.value) };
+    collectSecretStrings(held.value, planSecretStrings);
+    collectSecretStrings(held.value, secretStrings);
   }
   if (claim3 !== void 0) {
     let began;
@@ -26347,6 +26686,7 @@ async function execute(environment, entry, prepared, call, bus, hostPrincipal, a
       ...call,
       account: prepared.account,
       ...prepared.plan === void 0 ? {} : { plan: prepared.plan },
+      ...planSecretForCommit === void 0 ? {} : { secret: planSecretForCommit.value },
       ...hostPrincipal === void 0 ? {} : { principal: hostPrincipal },
       ...resolvedCredential === void 0 ? {} : { credential: resolvedCredential },
       bus: bus(),
@@ -26383,32 +26723,64 @@ async function execute(environment, entry, prepared, call, bus, hostPrincipal, a
         ...tokenOptions?.signal === void 0 ? {} : { signal: tokenOptions.signal }
       })
     };
-    const checkedValue = checkedOutput(
-      entry,
-      await runWithMethodAllowance(
-        {
-          plugin: environment.name,
-          method: entry.name,
-          methodClass: entry.item.class,
-          asked: options?.asked === true,
-          sessionID: call.sessionID,
-          agent: call.agent,
-          messageID: call.messageID
-        },
-        () => entry.handler.run(prepared.input, handlerCall)
-      )
+    const rawResult = await runWithMethodAllowance(
+      {
+        plugin: environment.name,
+        method: entry.name,
+        methodClass: entry.item.class,
+        asked: options?.asked === true,
+        sessionID: call.sessionID,
+        agent: call.agent,
+        messageID: call.messageID
+      },
+      () => entry.handler.run(prepared.input, handlerCall)
     );
-    const value = publicResult(checkedValue);
-    if (resolvedCredential !== void 0 && containsSecretValue(value, resolvedCredential.secret)) {
+    let previewSecret = { hasSecret: false, value: void 0 };
+    let resultToValidate = rawResult;
+    if (entry.item.plans === true && plain32(rawResult)) {
+      const extracted = extractPlanSecret(rawResult);
+      resultToValidate = extracted.answer;
+      if (extracted.hasSecret) {
+        collectSecretStrings(extracted.secret, planSecretStrings);
+        collectSecretStrings(extracted.secret, secretStrings);
+        previewSecret = { hasSecret: true, value: structuredClone(normalizeOutput(entry, extracted.secret)) };
+      }
+    }
+    const checkedValue = checkedOutput(entry, resultToValidate);
+    const rawPublic = publicResult(checkedValue);
+    if (resolvedCredential !== void 0 && secretsContainMatch(rawPublic, [resolvedCredential.secret])) {
       throw schemaViolationRefusal(`${environment.name}.${entry.name} returned an answer containing an account credential`);
     }
+    if (previewSecret.hasSecret && secretsContainMatch(entry.item.plans === true ? previewFieldsWithoutContractWords(rawPublic) : rawPublic, planSecretStrings)) {
+      throw schemaViolationRefusal(`${environment.name}.${entry.name} repeats its secret in another field of the preview`);
+    }
+    const redacted = replaceSecretsInValue(rawPublic, planSecretStrings);
+    const value = entry.item.plans === true && plain32(rawPublic) && plain32(redacted) ? { ...redacted, method: rawPublic["method"], ...rawPublic["trust"] === void 0 ? {} : { trust: rawPublic["trust"] } } : redacted;
     if (entry.item.plans === true) {
       const answer = value;
       const binding = prepared.executionBinding;
       if (binding === void 0) throw new RegisterError(refusal("PERMISSION_DENIED", `${environment.name}.${entry.name} has no host execution binding`, "Install the host execution provider before running previews."));
-      const recorded = environment.execution.recordPlan({ ...binding, input: prepared.input, plan: answer });
+      if (previewSecret.hasSecret && typeof environment.execution.planHasSecret !== "function") {
+        throw new RegisterError(
+          refusal(
+            "UNAVAILABLE",
+            `${environment.name}.${entry.name} returned a preview secret, but the installed execution journal does not support in-memory preview secrets`,
+            "Upgrade the host's plugin-contract to v0.0.0-beta.2 or remove secret from the preview answer."
+          )
+        );
+      }
+      const recorded = environment.execution.recordPlan({
+        ...binding,
+        input: prepared.executionInput ?? prepared.input,
+        inputSchema: entry.input,
+        plan: answer,
+        ...previewSecret.hasSecret ? { hasSecret: true } : {}
+      });
       if (!recorded.ok) {
         throw new RegisterError(refusedFromExecution(recorded));
+      }
+      if (previewSecret.hasSecret) {
+        storePlanSecret(environment, recorded.planId, previewSecret.value, recorded.expiresAt);
       }
       if (claim3 !== void 0) {
         const completedClaim = claim3;
@@ -26449,7 +26821,8 @@ async function execute(environment, entry, prepared, call, bus, hostPrincipal, a
       }
     }
     return { value, replayed: false, ...statusHandle === void 0 ? {} : { statusHandle } };
-  } catch (error3) {
+  } catch (thrown) {
+    const error3 = withoutSecrets(thrown, secretStrings);
     if (claim3 !== void 0) {
       const failedClaim = claim3;
       claim3 = void 0;
@@ -26458,7 +26831,7 @@ async function execute(environment, entry, prepared, call, bus, hostPrincipal, a
       throw new RegisterError(persistence ?? uncertain);
     }
     const safeFailure = failureOf(entry, error3, resolvedCredential?.secret);
-    if (error3 instanceof RegisterError && resolvedCredential === void 0) throw error3;
+    if (error3 instanceof RegisterError && secretStrings.length === 0) throw error3;
     throw new RegisterError(safeFailure);
   }
 }
@@ -27470,7 +27843,7 @@ async function installTools(context, environment, bus) {
 var STRICT_CLASSES = /* @__PURE__ */ new Set(["send", "share", "delete", "admin", "export"]);
 var RESOURCES = ["*"];
 var UNDECLARED_ITEM = { class: "write", accounts: "none" };
-var isRecord2 = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
+var isRecord3 = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
 var stripMcp = (operation) => operation.startsWith("mcp:") ? operation.slice("mcp:".length) : operation;
 var cleanSentence = (value) => value.trim().replace(/[.\s]+$/, "");
 function forcedScopeOf(sessionID, action2, resources = RESOURCES) {
@@ -27705,7 +28078,7 @@ function buildModel(manifest2, accounts, options) {
       if (typeof classified === "string" && METHOD_CLASSES.includes(classified)) {
         cls = classified;
         classOverridden = true;
-      } else if (isRecord2(classified)) {
+      } else if (isRecord3(classified)) {
         if (typeof classified["class"] === "string" && METHOD_CLASSES.includes(classified["class"])) {
           cls = classified["class"];
           classOverridden = true;
@@ -27757,8 +28130,8 @@ function annotateForcedMetadata(event, spending) {
     metadata["required"] = true;
     if (spending) metadata["cost"] = "price unknown";
     if (metadata["input"] === void 0) metadata["input"] = {};
-    else if (!isRecord2(metadata["input"]) || Object.keys(metadata["input"]).length !== 0) {
-      metadata["input"] = permissionInputSummary(isRecord2(metadata["input"]) ? metadata["input"] : {});
+    else if (!isRecord3(metadata["input"]) || Object.keys(metadata["input"]).length !== 0) {
+      metadata["input"] = permissionInputSummary(isRecord3(metadata["input"]) ? metadata["input"] : {});
     }
   } catch {
   }
@@ -27791,7 +28164,7 @@ async function installMcpGuard(context, manifest2, accounts, options) {
       event.message = `${model.plugin} declares the MCP tool ${row.tool} denied. No allow rule can run it.`;
       return;
     }
-    const input = isRecord2(event.metadata?.["input"]) ? event.metadata["input"] : {};
+    const input = isRecord3(event.metadata?.["input"]) ? event.metadata["input"] : {};
     const decision = wrapped.getStore() ?? model.decision(matched, input);
     if (decision.denied) {
       event.effect = "deny";
@@ -27834,7 +28207,7 @@ async function installMcpGuard(context, manifest2, accounts, options) {
         metadata: {
           required: true,
           ...spending ? { cost: "price unknown" } : {},
-          input: permissionInputSummary(isRecord2(input) ? input : {})
+          input: permissionInputSummary(isRecord3(input) ? input : {})
         },
         ...call.messageID === void 0 || call.id === void 0 ? {} : { source: { type: "tool", messageID: call.messageID, id: call.id } }
       });
@@ -28016,8 +28389,8 @@ async function registerWithCapability(context, manifest2, handlers, wiring, host
           ...wiring.execution?.tombstoneMs === void 0 ? {} : { tombstoneMs: wiring.execution.tombstoneMs },
           ...wiring.execution?.workerId === void 0 ? {} : { workerId: wiring.execution.workerId }
         });
-        if (wiring.execution?.recover !== false) journal.recover();
         journal.prune();
+        if (wiring.execution?.recover !== false) journal.recover();
         ownsJournal = true;
       } catch (openError) {
         journal?.close();
@@ -28040,7 +28413,9 @@ async function registerWithCapability(context, manifest2, handlers, wiring, host
   if (journal === void 0) throw new Error(`OPTIONS_INVALID: ${name} could not open its execution journal. Next step: pass a durable execution path.`);
   const executionJournal = journal;
   const executionPackage = wiring.execution?.package ?? wiring.grant?.audience ?? name;
+  const planSecrets = /* @__PURE__ */ new Map();
   return withCleanup([() => {
+    clearPlanSecrets(planSecrets);
     closeJournal();
     return Promise.resolve();
   }, () => access.dispose()], async () => {
@@ -28063,7 +28438,8 @@ async function registerWithCapability(context, manifest2, handlers, wiring, host
       executionPackage,
       hostExecution,
       hostCapability?.authenticateInvocation,
-      localMachine
+      localMachine,
+      planSecrets
     );
     let bus;
     const writer = () => bus;
@@ -28087,6 +28463,7 @@ async function registerWithCapability(context, manifest2, handlers, wiring, host
             await rpc.dispose().catch(() => void 0);
             await tools.dispose().catch(() => void 0);
             await access.dispose().catch(() => void 0);
+            clearPlanSecrets(planSecrets);
             closeJournal();
           }
         };
@@ -35354,7 +35731,7 @@ function readSignInAnswer(answer, account, allowCustomHost) {
 var TIMEOUT_MS = 3e4;
 var secondsText = (ms) => `${ms >= 1e3 ? Math.round(ms / 1e3) : ms / 1e3} seconds`;
 var OAUTH_CODE = /^[a-z][a-z0-9_]{2,40}$/u;
-function isRecord3(value) {
+function isRecord4(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 function failure5(alias, status, json2, invalidScope) {
@@ -35403,7 +35780,7 @@ async function requestToken(request) {
   if (text8.trim()) {
     try {
       const parsed = JSON.parse(text8);
-      if (isRecord3(parsed)) json2 = parsed;
+      if (isRecord4(parsed)) json2 = parsed;
     } catch {
       if (response.ok) throw new DatabricksError("UNAVAILABLE", "The OAuth token endpoint answered something that is not JSON.", "Try again; if it persists, report it.");
     }
@@ -35726,7 +36103,7 @@ function cliEnvironment(env) {
   }
   return cleaned;
 }
-function isRecord4(value) {
+function isRecord5(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 async function cliToken(input) {
@@ -35764,8 +36141,8 @@ async function cliToken(input) {
   } catch {
     throw new DatabricksError("AUTH_REQUIRED", `The Databricks CLI's answer for profile ${profile2} is not JSON.`, "Update the Databricks CLI, or sign in interactively with /connect.");
   }
-  const access = isRecord4(answer) && typeof answer["access_token"] === "string" ? answer["access_token"] : "";
-  const expiry = isRecord4(answer) && typeof answer["expiry"] === "string" ? Date.parse(answer["expiry"]) : Number.NaN;
+  const access = isRecord5(answer) && typeof answer["access_token"] === "string" ? answer["access_token"] : "";
+  const expiry = isRecord5(answer) && typeof answer["expiry"] === "string" ? Date.parse(answer["expiry"]) : Number.NaN;
   if (!access) throw new DatabricksError("AUTH_REQUIRED", `The Databricks CLI returned no access token for profile ${profile2}.`, `Run databricks auth login --profile ${profile2} again.`);
   if (Number.isNaN(expiry)) throw new DatabricksError("AUTH_REQUIRED", `The Databricks CLI returned no usable expiry for profile ${profile2}.`, "Update the Databricks CLI, then run databricks auth login again.");
   if (expiry <= input.now()) throw new DatabricksError("AUTH_REQUIRED", `The Databricks CLI's cached token for profile ${profile2} has expired.`, `Run databricks auth login --profile ${profile2} again.`);
@@ -35887,14 +36264,14 @@ async function refreshSignIn(input) {
 
 // src/auth/store.ts
 var SIGN_INS_KEY = "sign-ins";
-function isRecord5(value) {
+function isRecord6(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 function read(value) {
-  if (!isRecord5(value) || value["version"] !== 1 || !isRecord5(value["accounts"])) return {};
+  if (!isRecord6(value) || value["version"] !== 1 || !isRecord6(value["accounts"])) return {};
   const accounts = {};
   for (const [alias, entry] of Object.entries(value["accounts"])) {
-    if (!isRecord5(entry) || typeof entry["host"] !== "string" || entry["host"] === "") continue;
+    if (!isRecord6(entry) || typeof entry["host"] !== "string" || entry["host"] === "") continue;
     const role = typeof entry["roleGroupId"] === "string" && /^\d{1,40}$/u.test(entry["roleGroupId"]) ? entry["roleGroupId"] : void 0;
     accounts[alias] = { host: entry["host"], ...role !== void 0 ? { roleGroupId: role } : {} };
   }
@@ -36315,7 +36692,7 @@ async function createAuth(input) {
 // package.json
 var package_default = {
   name: "@we-the-rebel-alliance/databricks-plugin",
-  version: "0.0.0-beta",
+  version: "0.0.0-beta.1",
   private: true,
   description: "Gives an agent Databricks data, SQL, jobs and saved-result reads, with plan-then-commit changes",
   keywords: [
@@ -36374,7 +36751,7 @@ var package_default = {
     "@opencode/plugin": "2.6.7",
     "@opencode/sdk": "2.6.7",
     "@types/node": "24.19.2",
-    "@we-the-rebel-alliance/plugin-contract": "git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.0.0-beta.1",
+    "@we-the-rebel-alliance/plugin-contract": "git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.0.0-beta.2",
     antlr4ng: "3.0.16",
     esbuild: "0.28.2",
     typescript: "5.9.3",
@@ -39916,7 +40293,7 @@ var OptionsSchema = strictObject2({
   admin: strictObject2({ enabled: boolean4().default(true), requireReason: boolean4().default(true) }).default({ enabled: true, requireReason: true }),
   allowUntestedHost: boolean4().default(false)
 });
-var EXAMPLE = `"plugins": [{ "package": "github:we-the-rebel-alliance/databricks-plugin#v0.0.0-beta", "options": { "access": "ask-changes" } }]`;
+var EXAMPLE = `"plugins": [{ "package": "github:we-the-rebel-alliance/databricks-plugin#v0.0.0-beta.1", "options": { "access": "ask-changes" } }]`;
 function bytesOf(value) {
   if (typeof value === "number") return value;
   const match = /^(\d+)(KiB|MiB|GiB)?$/u.exec(value);
@@ -197381,6 +197758,172 @@ async function checkDrift(deps, input) {
   return [{ code: "CLASSIFICATION_DRIFT", message: `${WARNINGS.CLASSIFICATION_DRIFT} The plan was a ${input.category} plan, and Databricks recorded ${statementType}.` }];
 }
 
+// src/provider/sql/secrets.ts
+var REPLACEMENT = "'[redacted]'";
+var SAFE_CONNECTION_OPTIONS = /* @__PURE__ */ new Set([
+  "host",
+  "hostname",
+  "port",
+  "user",
+  "username",
+  "database",
+  "db",
+  "http_path",
+  "sslmode",
+  "ssl",
+  "region",
+  "type",
+  "project",
+  "url",
+  "uri",
+  "endpoint",
+  "driver",
+  "warehouse",
+  "catalog",
+  "schema",
+  "client_id",
+  "tenant_id",
+  "workspace_id",
+  "account_id",
+  "base_path",
+  "sfwarehouse",
+  "sfrole",
+  "oauth_scope",
+  "authorization_endpoint",
+  "token_endpoint",
+  "trustservercertificate",
+  "disableocspchecks"
+]);
+var CREDENTIAL_WORD = /(?:password|passwd|pwd|secret|token|key)\s*=/iu;
+var carriesCredential = (value) => CREDENTIAL_WORD.test(value) || value.includes("//") && value.includes("@");
+function unquote2(text8) {
+  if (text8.length >= 2 && text8.startsWith("`") && text8.endsWith("`")) return text8.slice(1, -1).replaceAll("``", "`");
+  if (text8.length >= 2 && text8.startsWith("'") && text8.endsWith("'")) return text8.slice(1, -1).replaceAll("''", "'");
+  if (text8.length >= 2 && text8.startsWith('"') && text8.endsWith('"')) return text8.slice(1, -1).replaceAll('""', '"');
+  return text8;
+}
+var wordOf = (item2) => unquote2(item2.text).toLowerCase();
+function visibleTokens(sql) {
+  const offsets = [0];
+  for (const char of sql) offsets.push(offsets.at(-1) + char.length);
+  return lex(sql).tokens.filter((token) => token.channel === 0 && token.type !== -1 && token.stop >= token.start).map((token) => ({ text: token.text ?? "", start: offsets[token.start], stop: offsets[token.stop + 1] - 1 }));
+}
+function splitStatements(tokens2) {
+  const statements = [[]];
+  for (const token of tokens2) {
+    if (token.text === ";") statements.push([]);
+    else statements.at(-1).push(token);
+  }
+  return statements;
+}
+function findSecretStatement(tokens2) {
+  const raw = (index) => tokens2[index]?.text.toLowerCase();
+  for (let i = 0; i < tokens2.length; i += 1) {
+    if (raw(i) !== "create" && raw(i) !== "alter") continue;
+    let at = i + 1;
+    if (raw(at) === "or" && raw(at + 1) === "replace") at += 2;
+    if (raw(at) === "connection" || raw(at) === "server") return { kind: "connection", from: i };
+    if (["storage", "service", "git"].includes(raw(at) ?? "")) at += 1;
+    if (raw(at) === "credential") return { kind: "credential", from: i };
+  }
+  return void 0;
+}
+var isStringLiteral = (text8) => {
+  if (text8.length >= 2 && (text8.startsWith("'") || text8.startsWith('"'))) return true;
+  if (text8.length >= 3 && (text8[0] === "r" || text8[0] === "R" || text8[0] === "x" || text8[0] === "X") && (text8[1] === "'" || text8[1] === '"')) return true;
+  return false;
+};
+function scanOptionBlock(sql, tokens2, openIndex, kind, out) {
+  let i = openIndex + 1;
+  while (i < tokens2.length && tokens2[i].text !== ")") {
+    let key = wordOf(tokens2[i]);
+    let first = i + 1;
+    while (tokens2[first]?.text === "." && tokens2[first + 1]) {
+      key += `.${wordOf(tokens2[first + 1])}`;
+      first += 2;
+    }
+    if (tokens2[first]?.text === "=") first += 1;
+    let end = first;
+    for (let depth = 0; end < tokens2.length; end += 1) {
+      const text8 = tokens2[end].text;
+      if (depth === 0 && (text8 === "," || text8 === ")")) break;
+      if (text8 === "(") depth += 1;
+      else if (text8 === ")") depth -= 1;
+    }
+    const marker = tokens2[first]?.text === "?" || tokens2[first]?.text === ":" && end === first + 2;
+    if (end > first && !marker) {
+      const span = { start: tokens2[first].start, stop: tokens2[end - 1].stop };
+      const safe = kind === "connection" && SAFE_CONNECTION_OPTIONS.has(key) && !carriesCredential(sql.slice(span.start, span.stop + 1));
+      if (!safe) out.push(span);
+    }
+    i = Math.max(end, first);
+    if (tokens2[i]?.text === ",") i += 1;
+  }
+  return i + 1;
+}
+function repeatedSpans(sql, spans) {
+  const texts = /* @__PURE__ */ new Set();
+  for (const span of spans) {
+    const value = sql.slice(span.start, span.stop + 1);
+    for (const text8 of [value, ...value.split(/[\r\n]+/u).map((line) => line.trim())]) if (text8.length >= 8) texts.add(text8);
+  }
+  const all = [...spans];
+  for (const text8 of [...texts].sort((a, b) => b.length - a.length)) {
+    for (let at = sql.indexOf(text8); at !== -1; at = sql.indexOf(text8, at + text8.length)) {
+      const stop2 = at + text8.length - 1;
+      if (!all.some((span) => at <= span.stop && stop2 >= span.start)) all.push({ start: at, stop: stop2 });
+    }
+  }
+  return all;
+}
+function redactSqlSecrets(sql) {
+  const statements = splitStatements(visibleTokens(sql));
+  const found = [];
+  for (const tokens2 of statements) {
+    const statement2 = findSecretStatement(tokens2);
+    if (!statement2) continue;
+    const { kind, from } = statement2;
+    let sawBlock = false;
+    for (let i = from; i < tokens2.length; i += 1) {
+      const word = wordOf(tokens2[i]);
+      if ((word === "options" || word === "with") && tokens2[i + 1]?.text === "(") {
+        sawBlock = true;
+        i = scanOptionBlock(sql, tokens2, i + 1, kind, found) - 1;
+      }
+    }
+    if (!sawBlock) {
+      for (const token of tokens2) {
+        if (isStringLiteral(token.text)) found.push({ start: token.start, stop: token.stop });
+      }
+    }
+  }
+  if (found.length === 0) return void 0;
+  const spans = repeatedSpans(sql, found).sort((a, b) => a.start - b.start);
+  let cursor = 0;
+  let redacted = "";
+  const redactedSpans = [];
+  const values = [];
+  for (const span of spans) {
+    redacted += sql.slice(cursor, span.start);
+    const start2 = redacted.length;
+    redacted += REPLACEMENT;
+    redactedSpans.push({ start: start2, stop: start2 + REPLACEMENT.length - 1 });
+    values.push(sql.slice(span.start, span.stop + 1));
+    cursor = span.stop + 1;
+  }
+  redacted += sql.slice(cursor);
+  return { redacted, spans: redactedSpans, values };
+}
+function restoreSqlSecrets(redacted, spans, values) {
+  let out = redacted;
+  for (let i = spans.length - 1; i >= 0; i -= 1) {
+    const span = spans[i];
+    const value = values[i];
+    out = out.slice(0, span.start) + value + out.slice(span.stop + 1);
+  }
+  return out;
+}
+
 // src/provider/guards/spend.ts
 var hostCeiling = { status: "missing", requirement: HOST_CEILING_REQUIREMENT };
 function priceOf(rate) {
@@ -197661,14 +198204,14 @@ function catalogDropTarget(sql) {
 }
 var hasWord = (tokens2, type) => tokens2.some((token) => token.type === type);
 function namePartsOf(ctx) {
-  const unquote2 = (text8) => text8.startsWith("`") && text8.endsWith("`") && text8.length >= 2 ? text8.slice(1, -1).replaceAll("``", "`") : text8;
+  const unquote3 = (text8) => text8.startsWith("`") && text8.endsWith("`") && text8.length >= 2 ? text8.slice(1, -1).replaceAll("``", "`") : text8;
   const parts = [];
   let current = "";
   for (const child of ctx.children) {
     if (child instanceof TerminalNode && child.symbol.type === SqlBaseLexer.DOT) {
       parts.push(current);
       current = "";
-    } else current += unquote2(child.getText());
+    } else current += unquote3(child.getText());
   }
   parts.push(current);
   return parts.map((part) => part.toLowerCase());
@@ -197827,7 +198370,7 @@ function statementChangeLine(sql, maxChars = MAX_CHANGE_CHARS) {
   const suffix = `... (${sql.length} chars total)`;
   return `${compact.slice(0, Math.max(0, maxChars - suffix.length))}${suffix}`;
 }
-function visibleTokens(sql) {
+function visibleTokens2(sql) {
   return lex(sql).tokens.filter((token) => token.channel === 0 && token.type !== -1).map((token) => token.text ?? "");
 }
 var stripQuotes = (value) => {
@@ -197867,7 +198410,7 @@ function extractGrantPrincipal(tokens2) {
   return void 0;
 }
 function extractExportAddress(sql) {
-  const tokens2 = visibleTokens(sql);
+  const tokens2 = visibleTokens2(sql);
   const upper = tokens2.map((token) => token.toUpperCase());
   for (let i = 0; i < tokens2.length - 1; i++) {
     if (upper[i] === "DIRECTORY" || upper[i] === "LOCATION") {
@@ -197959,7 +198502,8 @@ function stored(input) {
     changes: capChanges(input.changes ?? input.preview.notes),
     cost: planCostFor(input.preview.cost, input.authority, input.costOverrides),
     trust: "untrusted",
-    plan
+    plan,
+    ...input.secret === void 0 ? {} : { secret: input.secret }
   };
 }
 function planFor(wanted) {
@@ -197996,10 +198540,12 @@ function planFor(wanted) {
       const maxDurationMs = statementMaxDurationMs(deps.options.wait, warehouse.warehouse);
       await checkStatementBudget(deps.ledger, deps.options, { account, sessionId: call.sessionID, warehouse: warehouse.warehouse, maxDurationMs });
       const cost3 = statementPreviewCost(warehouse.warehouse, deps.options, maxDurationMs);
+      const secrets = redactSqlSecrets(input.sql);
+      const shownSql = secrets ? secrets.redacted : input.sql;
       const preview2 = {
         kind: classified.kind,
         parsed: classified.parsed,
-        sql: input.sql,
+        sql: shownSql,
         ...input.params?.length ? { params: input.params } : {},
         targets: checked.targets.map((target) => ({ name: target.name, ...target.type ? { type: target.type } : {}, ...target.owner ? { owner: target.owner } : {}, ...target.exists === void 0 ? {} : { exists: target.exists } })),
         tables: classified.tables.map((parts) => parts.join(".")),
@@ -198009,24 +198555,46 @@ function planFor(wanted) {
         notes: notes2,
         ...input.reason ? { reason: input.reason } : {}
       };
-      const lead = [statementChangeLine(input.sql)];
+      const lead = [statementChangeLine(shownSql)];
       const statements = [[]];
-      for (const token of visibleTokens(input.sql)) token === ";" ? statements.push([]) : statements.at(-1).push(token);
+      for (const token of visibleTokens2(shownSql)) token === ";" ? statements.push([]) : statements.at(-1).push(token);
       const principals = statements.flatMap((tokens2) => extractGrantPrincipal(tokens2) ?? []);
       for (const label of ["Grantee", "Principal"]) {
         const values = [...new Set(principals.filter((principal) => principal.label === label).map((principal) => principal.value))];
         if (values.length) lead.push(`${label}: ${values.join(", ")}`);
       }
-      const destination = category === "export" ? extractExportAddress(input.sql) : void 0;
+      const destination = category === "export" ? extractExportAddress(shownSql) : void 0;
       if (destination) lead.push(`Export destination: ${destination}`);
       if (input.params?.length) lead.push(`Parameters: ${formatSqlParams(input.params)}`);
-      const payload2 = { kind: "sql", sql: input.sql, ...input.params ? { params: input.params } : {}, warehouse: warehouse.warehouse.id, ...catalog2 ? { catalog: catalog2 } : {}, ...schema ? { schema } : {} };
+      const payload2 = {
+        kind: "sql",
+        sql: shownSql,
+        ...secrets ? { secretSpans: secrets.spans } : {},
+        ...input.params ? { params: input.params } : {},
+        warehouse: warehouse.warehouse.id,
+        ...catalog2 ? { catalog: catalog2 } : {},
+        ...schema ? { schema } : {}
+      };
       const policy2 = {
         kind: "sql",
         warehouse: { id: warehouse.warehouse.id, size: warehouse.warehouse.clusterSize, minClusters: warehouse.warehouse.minNumClusters, maxClusters: warehouse.warehouse.maxNumClusters, autoStopMinutes: warehouse.warehouse.autoStopMins },
         targets: checked.targets.map((target) => ({ name: target.name, kind: target.kind, ...target.type ? { type: target.type } : {}, ...target.children ? { children: target.children } : {} }))
       };
-      return stored({ category, kind: classified.kind, account, call, payload: payload2, preview: preview2, changes: [...lead, ...notes2], targets: checked.names, policy: policy2, warehouse: warehouse.warehouse.id, authority: deps.spendAuthority, ...input.reason ? { reason: input.reason } : {} });
+      return stored({
+        category,
+        kind: classified.kind,
+        account,
+        call,
+        payload: payload2,
+        preview: preview2,
+        changes: [...lead, ...notes2],
+        targets: checked.names,
+        policy: policy2,
+        warehouse: warehouse.warehouse.id,
+        authority: deps.spendAuthority,
+        ...input.reason ? { reason: input.reason } : {},
+        ...secrets ? { secret: { values: [...secrets.values] } } : {}
+      });
     }
     if (input.job !== void 0) {
       if (input.warehouse !== void 0 || input.params !== void 0 || input.catalog !== void 0 || input.schema !== void 0) throw new DatabricksError("INPUT_INVALID", "A job plan takes job and reason only: its parameters go inside job.params.", "Pass job: { jobId, params }.");
@@ -198165,12 +198733,20 @@ var planChanged3 = (detail2) => new DatabricksError("PLAN_CHANGED", detail2, "Pl
 async function commitSql(tool, plan, call, deps) {
   if (plan.payload.kind !== "sql") throw new DatabricksError("PLAN_CHANGED", "The plan's payload is not the SQL this tool runs.");
   const payload = plan.payload;
+  let statement2 = payload.sql;
+  if (payload.secretSpans?.length) {
+    const held = call.secret?.values;
+    if (!Array.isArray(held) || held.length !== payload.secretSpans.length || !held.every((item2) => typeof item2 === "string")) {
+      throw new RegisterError(refusal("PLAN_INVALID", "This plan's secret values are no longer in memory (for example after a restart).", "Preview again."));
+    }
+    statement2 = restoreSqlSecrets(payload.sql, payload.secretSpans, held);
+  }
   if (plan.fingerprint.warehouse && plan.fingerprint.warehouse !== payload.warehouse) throw planChanged3("The plan's warehouse is not the one it recorded.");
   const policy = decodePolicy(plan.fingerprint.policy);
   const defaults = { ...payload.catalog ? { catalog: payload.catalog } : {}, ...payload.schema ? { schema: payload.schema } : {} };
-  const classified = classifyPlan(payload.sql);
+  const classified = classifyPlan(statement2);
   if (!classified.ok) throw planChanged3("The planned text no longer classifies the way it did when it was planned.");
-  const checked = await resolveTargets(deps, { account: plan.account, targets: changeTargets(payload.sql), defaults, signal: call.signal });
+  const checked = await resolveTargets(deps, { account: plan.account, targets: changeTargets(statement2), defaults, signal: call.signal });
   const category = categoryFor(classified, checked);
   if (category !== plan.category) throw planChanged3(`The targets now make this a ${category} change, and the plan was previewed as ${plan.category}.`);
   if (JSON.stringify([...checked.names]) !== JSON.stringify([...plan.fingerprint.targets])) {
@@ -198198,7 +198774,7 @@ async function commitSql(tool, plan, call, deps) {
     account: plan.account,
     planId: plan.id,
     call,
-    statement: payload.sql,
+    statement: statement2,
     warehouse: ensured.warehouse,
     tool,
     ...parameters ? { parameters } : {},
@@ -201480,6 +202056,7 @@ function wrap2(name, handler2, deps) {
         signal: call.signal,
         account: call.account,
         ...call.plan === void 0 ? {} : { plan: call.plan },
+        ...call.secret === void 0 ? {} : { secret: call.secret },
         bus: call.bus
       };
       try {

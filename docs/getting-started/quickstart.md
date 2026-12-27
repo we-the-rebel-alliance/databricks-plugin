@@ -8,7 +8,7 @@ unknown-price cost in vendor units, never zero USD; configured option limits sti
 ## 1. Install and sign in
 
 ```sh
-opencode plugin add github:we-the-rebel-alliance/databricks-plugin#v0.0.0-beta
+opencode plugin add github:we-the-rebel-alliance/databricks-plugin#v0.0.0-beta.1
 opencode auth login databricks
 ```
 
@@ -98,7 +98,7 @@ Add an alias, then sign in to its own integration:
 {
   "plugins": [
     {
-      "package": "github:we-the-rebel-alliance/databricks-plugin#v0.0.0-beta",
+      "package": "github:we-the-rebel-alliance/databricks-plugin#v0.0.0-beta.1",
       "options": { "accounts": { "work": {}, "personal": {} } }
     }
   ]

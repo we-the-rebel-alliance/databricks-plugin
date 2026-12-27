@@ -9,9 +9,11 @@
  * The statement carries `oc_plan=<planId>` and `oc_tool=<the commit method>`; Query History's statement type is
  * compared with the category afterwards, and a mismatch is a warning on an answer that already ran.
  */
+import { RegisterError, refusal } from "@we-the-rebel-alliance/plugin-contract/register"
 import { DatabricksError } from "../../domain/errors.js"
 import { classifyPlan } from "../../provider/classify.js"
 import { checkDrift } from "../../provider/drift.js"
+import { restoreSqlSecrets } from "../../provider/sql/secrets.js"
 import type { Call, Handler } from "../types.js"
 import type { Warning } from "../../provider/guards/dependencies.js"
 import { changeFailure, commitParameters, decodePolicy, ensureChangeWarehouse, requireFeature, statementNext, submitChange, warehouseUse } from "./context.js"
@@ -48,12 +50,20 @@ interface CommitOutcome {
 async function commitSql(tool: CommitTool, plan: Plan, call: Call, deps: CommitDeps): Promise<CommitOutcome> {
   if (plan.payload.kind !== "sql") throw new DatabricksError("PLAN_CHANGED", "The plan's payload is not the SQL this tool runs.")
   const payload = plan.payload
+  let statement = payload.sql
+  if (payload.secretSpans?.length) {
+    const held = (call.secret as { values?: unknown } | undefined)?.values
+    if (!Array.isArray(held) || held.length !== payload.secretSpans.length || !held.every((item) => typeof item === "string")) {
+      throw new RegisterError(refusal("PLAN_INVALID", "This plan's secret values are no longer in memory (for example after a restart).", "Preview again."))
+    }
+    statement = restoreSqlSecrets(payload.sql, payload.secretSpans, held)
+  }
   if (plan.fingerprint.warehouse && plan.fingerprint.warehouse !== payload.warehouse) throw planChanged("The plan's warehouse is not the one it recorded.")
   const policy = decodePolicy(plan.fingerprint.policy)
   const defaults = { ...(payload.catalog ? { catalog: payload.catalog } : {}), ...(payload.schema ? { schema: payload.schema } : {}) }
-  const classified = classifyPlan(payload.sql)
+  const classified = classifyPlan(statement)
   if (!classified.ok) throw planChanged("The planned text no longer classifies the way it did when it was planned.")
-  const checked = await resolveTargets(deps, { account: plan.account, targets: changeTargets(payload.sql), defaults, signal: call.signal })
+  const checked = await resolveTargets(deps, { account: plan.account, targets: changeTargets(statement), defaults, signal: call.signal })
   const category = categoryFor(classified, checked)
   if (category !== plan.category) throw planChanged(`The targets now make this a ${category} change, and the plan was previewed as ${plan.category}.`)
   if (JSON.stringify([...checked.names]) !== JSON.stringify([...plan.fingerprint.targets])) {
@@ -81,7 +91,7 @@ async function commitSql(tool: CommitTool, plan: Plan, call: Call, deps: CommitD
     account: plan.account,
     planId: plan.id,
     call,
-    statement: payload.sql,
+    statement,
     warehouse: ensured.warehouse,
     tool,
     ...(parameters ? { parameters } : {}),
