@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.0.0-beta.4 (2026-12-27)
+
+- **No hardcoded default account name in shared multi-account paths:** removes `"default"` and `DEFAULT_ALIAS`
+  fallbacks from account helpers, read/change context and source handlers; omitted `account` resolves only when a sole
+  account is configured and refuses cleanly when zero or multiple accounts exist (while `createAuth` preserves
+  single-account compatibility with `plugin-contract` v0.0.0-beta.3 when `options.accounts` is absent). Display copy
+  now renders every account alias uniformly.
+- **Cursor binding to workspace host and owner identity:** resolves `identityFor()`, `owner` and workspace `host`
+  before decoding event cursors, and stores a SHA-256 digest of `[host, ownerId]` (including numeric `userId` for
+  `databricks.queries`) so switching an alias to another user or workspace returns `CURSOR_INVALID`.
+- **Lasting provider identity beside account alias:** adds optional `userId` and `userName` fields to `sign-ins`
+  summaries and OAuth credential metadata (preserving v1 backward compatibility), populated on every verified SCIM `/Me`
+  read and retained across token refreshes.
+- **Host- and identity-scoped caches and spend ledger:** keys `tokenCache`, `refreshState`, Unity Catalog dependency
+  caches and SQL path caches by workspace host (and client/profile/role/user id where available), and records optional
+  `host` and `userId` fields on `spend.jsonl` `Charge` and settlement entries.
+
 ## 0.0.0-beta.3 (2026-12-27)
 
 - **Query History user id validation:** validates `identity.userId` strictly as a positive safe integer before calling

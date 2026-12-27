@@ -14,8 +14,6 @@ import type { AccountInfo, Mode } from "../ports.js"
 import { parseWorkspaceHost } from "./host.js"
 import type { ScopeChoice } from "./scopes.js"
 
-export const DEFAULT_ALIAS = "default"
-
 export interface AccountSettings {
   readonly alias: string
   readonly mode: Mode
@@ -32,10 +30,10 @@ export interface AccountSettings {
   readonly profile?: string
 }
 
-/** Every configured account, or the single `default` interactive account when `accounts` is absent (design §3.1). */
+/** Every configured account; empty when `options.accounts` is absent. */
 export function accountSettings(options: Options): AccountSettings[] {
   const configured = options.accounts
-  if (!configured) return [{ alias: DEFAULT_ALIAS, mode: "interactive", features: [], scopes: "fine" }]
+  if (!configured) return []
   return Object.entries(configured).map(([alias, account]) => ({
     alias,
     mode: account.mode,
@@ -53,10 +51,11 @@ export function accountSettings(options: Options): AccountSettings[] {
   }))
 }
 
-/** The account `alias`, or the first one; undefined when no account has that alias. */
+/** The account `alias`, or the sole configured account when omitted; undefined when ambiguous or unknown. */
 export function settingsOf(options: Options, alias?: string): AccountSettings | undefined {
   const all = accountSettings(options)
-  return alias === undefined ? all[0] : all.find((account) => account.alias === alias)
+  if (alias === undefined) return all.length === 1 ? all[0] : undefined
+  return all.find((account) => account.alias === alias)
 }
 
 const option = (alias: string, key: string) => `accounts.${alias}.${key}`

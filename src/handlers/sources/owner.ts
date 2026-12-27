@@ -28,7 +28,7 @@ export const hostName = (host: string): string => {
 /** A plain address observation, without control characters, angle brackets or display-name syntax. */
 export const addressOf = (value: string): string | undefined => {
   const trimmed = value.trim()
-  if (!/^[^\s@<>()",;:\\]+@[^\s@<>()",;:\\]+$/u.test(trimmed)) return undefined
+  if (!/^[^\s\p{Cc}@<>()",;:\\]+@[^\s\p{Cc}@<>()",;:\\]+$/u.test(trimmed)) return undefined
   return trimmed
 }
 

@@ -41,7 +41,9 @@ export function createStatusHandler(parts: StatusParts): MethodHandler {
       for (const profile of plan.value.accounts) {
         try {
           const host = deps.auth.account(profile.alias).host
+          const epoch = deps.auth.identityEpoch?.(profile.alias)
           const me = await deps.databricks.me(profile.alias, call.signal)
+          await deps.auth.recordIdentity?.(profile.alias, { host, userId: me.id, userName: me.userName }, epoch)
           signals[profile.alias] = { state: "ready", owner: ownerOf(me, host) }
         } catch (error) {
           if (error instanceof DatabricksError && (error.code === "AUTH_REQUIRED" || error.code === "AUTH_CLIENT_INVALID")) {

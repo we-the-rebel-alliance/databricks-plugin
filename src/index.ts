@@ -13,6 +13,7 @@ import { createDatabricksClient } from "./provider/client.js"
 import { createReadGuard } from "./provider/guards/read.js"
 import { createLedger } from "./provider/ledger.js"
 import { createHandlers } from "./handlers/index.js"
+import { fileRecords, useRecords } from "./handlers/sources/records.js"
 import { readSkills, registerSkills } from "./skills.js"
 import type { Deps } from "./handlers/deps.js"
 
@@ -25,7 +26,13 @@ export default Plugin.define({
     const skillRegistration = await registerSkills(ctx, skills)
     try {
       const options = loadOptions(ctx.options)
-      const auth = await createAuth({ ctx, manifest, options })
+      const probeRecords = fileRecords()
+      const auth = await createAuth({
+        ctx,
+        manifest,
+        options,
+        onRevoke: (alias) => probeRecords.delete?.(alias),
+      })
       const grant = grantWiringFor(ctx, packageName)
       const ports = {
         options,
@@ -37,6 +44,7 @@ export default Plugin.define({
         spendAuthority: hostRegistration === undefined && grant === undefined ? ("plugin-local" as const) : ("host" as const),
       }
       const deps: Deps = { ...ports, reads: createReadGuard(ports) }
+      useRecords(deps, probeRecords)
       const handlers = createHandlers({
         deps,
         manifest,

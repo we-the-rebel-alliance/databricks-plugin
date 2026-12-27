@@ -80,7 +80,7 @@ export function authorizeUrl(input: {
 
 /** What the person sees beside the URL: the workspace, every scope, and what a redirect error would mean. */
 function instructions(input: AuthorizeInput): string {
-  return `Sign in to ${DISPLAY_NAME}${input.alias === "default" ? "" : ` (${input.alias})`} at ${input.host}. This sign-in requests these scopes: ${input.scopes.join(", ")}. Databricks decides which scopes it grants; the connection reports the granted scopes after verification. If the browser cannot open ${input.redirect.uri}, copy the full address from its address bar and paste it into the sign-in prompt. Changes to an app connection can take 30 minutes.`
+  return `Sign in to ${DISPLAY_NAME} (${input.alias}) at ${input.host}. This sign-in requests these scopes: ${input.scopes.join(", ")}. Databricks decides which scopes it grants; the connection reports the granted scopes after verification. If the browser cannot open ${input.redirect.uri}, copy the full address from its address bar and paste it into the sign-in prompt. Changes to an app connection can take 30 minutes.`
 }
 
 /**

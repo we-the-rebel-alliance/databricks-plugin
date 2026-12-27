@@ -137,6 +137,12 @@ export interface ReadContext {
 interface ResolveInput extends ReadContext {
   readonly ports: ResolverPorts
   readonly account: string
+  /** Workspace host for cache isolation when aliases are reused or rotated. */
+  readonly host?: string
+  /** Assumed role group id for cache isolation when known. */
+  readonly roleGroupId?: string
+  /** Verified lasting provider identity id for cache isolation when known. */
+  readonly userId?: string
   readonly analysis: ReadAnalysis
   /** `dependencyDepth`: how many view and function hops are followed (design §13, default 4). */
   readonly depth: number
@@ -186,8 +192,12 @@ class Resolver {
     return fenceApplies(this.ports.options, this.account)
   }
 
+  private cacheKey(full: string): string {
+    return JSON.stringify([this.account, this.input.host ?? "", this.input.roleGroupId ?? "", this.input.userId ?? "", full])
+  }
+
   private async lookupTable(full: string, signal: AbortSignal): Promise<TableInfo | undefined> {
-    const key = `${this.account}|${full}`
+    const key = this.cacheKey(full)
     const cached = this.tableCache.get(key)
     if (cached.hit) return cached.value
     try {
@@ -204,7 +214,7 @@ class Resolver {
   }
 
   private async lookupFunction(full: string, signal: AbortSignal): Promise<FunctionInfo | undefined> {
-    const key = `${this.account}|${full}`
+    const key = this.cacheKey(full)
     const cached = this.functionCache.get(key)
     if (cached.hit) return cached.value
     try {

@@ -33,6 +33,7 @@
  * Worst case: `Z_CHARS` (320) of tracked items, `K_CHARS` (240) of external id, the numbers, the lag state and the
  * binding stay under the contract's 1,024-character bound.
  */
+import { createHash } from "node:crypto"
 import { MAX_CURSOR_LENGTH, canonicalScope, decodeBoundCursor, encodeBoundCursor, type Scope } from "@we-the-rebel-alliance/plugin-contract/cursor"
 import { NAMESPACE } from "../../constants.js"
 import { sourceError } from "./errors.js"
@@ -68,26 +69,48 @@ export interface CursorState {
   g?: 1
 }
 
-/** The cursor's binding: this plugin, one source, one account, and the scope the person confirmed. */
+/** The cursor's binding: this plugin, one source, one account, the confirmed scope, and optional workspace host, owner id and provider user id. */
 export interface Binding {
   readonly plugin: string
   readonly source: string
   readonly account: string
   readonly scope?: Scope
+  readonly host?: string
+  readonly ownerId?: string
+  readonly userId?: string
 }
 
-export const bindingOf = (source: string, account: string, scope: Scope | undefined): Binding => ({
+export const bindingOf = (
+  source: string,
+  account: string,
+  scope: Scope | undefined,
+  identity?: { readonly host?: string; readonly ownerId?: string; readonly userId?: string },
+): Binding => ({
   plugin: NAMESPACE,
   source,
   account,
   ...(scope === undefined ? {} : { scope: canonicalScope(scope) }),
+  ...(identity?.host === undefined ? {} : { host: identity.host }),
+  ...(identity?.ownerId === undefined ? {} : { ownerId: identity.ownerId }),
+  ...(identity?.userId === undefined ? {} : { userId: identity.userId }),
 })
+
+/** Digest binding a cursor to the workspace host, owner id and provider user id without leaking any of them. */
+export function identityHash(host: string | undefined, ownerId: string | undefined, userId?: string): string {
+  return createHash("sha256")
+    .update(JSON.stringify([host ?? "", ownerId ?? "", userId ?? ""]))
+    .digest("hex")
+    .slice(0, 16)
+}
 
 export function encodeState(binding: Binding, state: CursorState): string {
   if (state.k !== undefined && (state.k.length === 0 || state.k.length > K_CHARS || !state.k.includes(":"))) {
     throw sourceError("UNAVAILABLE", "The read's position did not fit in a cursor.", "Start again with since.")
   }
   const plain: Record<string, unknown> = { e: state.e, l: state.l }
+  if (binding.host !== undefined || binding.ownerId !== undefined || binding.userId !== undefined) {
+    plain.o = identityHash(binding.host, binding.ownerId, binding.userId)
+  }
   if (state.k !== undefined) plain.k = state.k
   if (state.n !== undefined) plain.n = state.n
   if (state.m !== undefined) plain.m = state.m
@@ -133,6 +156,12 @@ export function decodeState(binding: Binding, cursor: string): Decoded {
     }
   }
   const raw = decoded.state as Record<string, unknown>
+  if (binding.host !== undefined || binding.ownerId !== undefined || binding.userId !== undefined) {
+    const expected = identityHash(binding.host, binding.ownerId, binding.userId)
+    if (typeof raw.o !== "string" || raw.o !== expected) {
+      return { ok: false, code: "CURSOR_INVALID", what: "The cursor belongs to another workspace host or account owner." }
+    }
+  }
   if (!finite(raw.e) || !finite(raw.l)) return { ok: false, code: "CURSOR_INVALID", what: "The cursor does not carry this source's position." }
   if (raw.k !== undefined && (typeof raw.k !== "string" || raw.k.length === 0 || raw.k.length > K_CHARS || !raw.k.includes(":"))) {
     return { ok: false, code: "CURSOR_INVALID", what: "The cursor's listing line is not an external id." }

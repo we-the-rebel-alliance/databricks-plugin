@@ -51,3 +51,35 @@ export function sourceErrorOf(error: unknown): SourceError {
   return sourceError("UNAVAILABLE", "The provider call failed.", "Call the source again later.")
 }
 
+/** Resolve an explicit or sole configured/active account for a source call; refuse ambiguous or missing accounts. */
+export function sourceAccountOf(
+  accounts: Readonly<Record<string, unknown>> | undefined,
+  requested: string | undefined,
+  auth?: { readonly accounts?: () => readonly { readonly alias: string }[] },
+): string {
+  if (requested !== undefined && requested !== "") return requested
+  const names = Object.keys(accounts ?? {})
+  if (names.length === 1) return names[0]!
+  if (names.length > 1) {
+    throw sourceError(
+      "ACCOUNT_REQUIRED",
+      `${names.length} Databricks accounts are configured and the call names none.`,
+      `Pass account, one of: ${names.join(", ")}.`,
+    )
+  }
+  const known = auth?.accounts?.() ?? []
+  if (known.length === 1 && known[0]) return known[0].alias
+  if (known.length > 1) {
+    throw sourceError(
+      "ACCOUNT_REQUIRED",
+      `${known.length} Databricks accounts are available and the call names none.`,
+      `Pass account, one of: ${known.map((entry) => entry.alias).join(", ")}.`,
+    )
+  }
+  throw sourceError(
+    "ACCOUNT_MISMATCH",
+    "No Databricks account is configured for this call.",
+    "Configure an account under options.accounts, or sign in with /connect.",
+  )
+}
+

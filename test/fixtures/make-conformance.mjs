@@ -2,7 +2,7 @@
 // shapes the handlers answer, checked by the same `acceptAnswer` a consumer uses. Run with `node`, then
 // `npx plugin-kit record` to redact the personal fields the kit detects.
 import { readFileSync, writeFileSync } from "node:fs"
-import { generateKeyPairSync } from "node:crypto"
+import { createHash, generateKeyPairSync } from "node:crypto"
 import { encodeBoundCursor } from "@we-the-rebel-alliance/plugin-contract/cursor"
 import { eventsListResult, makeEvent } from "@we-the-rebel-alliance/plugin-contract/events"
 import { accountStatuses, statusAnswer } from "@we-the-rebel-alliance/plugin-contract/accounts"
@@ -13,7 +13,10 @@ const pkg = JSON.parse(readFileSync(new URL("../../package.json", import.meta.ur
 const manifest = pkg.capabilities
 const asOf = "2026-11-20T09:00:00.000Z"
 const workOwner = { id: "mailto:ana.silva@example.com", label: "Ana Silva" }
+const workHost = "https://dbc-1.cloud.databricks.com"
+const workUserId = "42"
 const personalOwner = { id: "mailto:ana.silva@personal.example", label: "Ana Silva (personal)" }
+const identityHash = (host, ownerId, userId = "") => createHash("sha256").update(JSON.stringify([host, ownerId, userId])).digest("hex").slice(0, 16)
 
 const event = (source, account, external_id, kind, occurred_at, title, labels, url = null, ids = undefined) =>
   makeEvent({
@@ -30,14 +33,17 @@ const event = (source, account, external_id, kind, occurred_at, title, labels, u
     labels,
   })
 
-const page = (source, account, owner, events) =>
-  eventsListResult(
+const page = (source, account, owner, events) => {
+  const ownerId = source === "queries" ? owner.id : new URL(workHost).origin
+  const userId = source === "queries" ? workUserId : ""
+  return eventsListResult(
     { source, account, owner },
     events,
-    encodeBoundCursor({ plugin: "databricks", source, account }, { e: 1, l: 1 }),
+    encodeBoundCursor({ plugin: "databricks", source, account }, { e: 1, l: 1, o: identityHash(workHost, ownerId, userId) }),
     false,
     { asOf },
   )
+}
 
 const queryEvent = event(
   "queries",

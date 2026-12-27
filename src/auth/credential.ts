@@ -25,6 +25,10 @@ const SignIn = z.object({
   roleGroupId: z.string().regex(/^\d{1,40}$/u).optional(),
   /** When this sign-in was made: a later sign-in has a larger value, and an older one can never replace it (review M1). */
   generation: z.number().int().nonnegative().optional(),
+  /** Lasting provider identity id (SCIM Me `id`), stored beside the alias when verified. */
+  userId: z.string().min(1).max(256).optional(),
+  /** Verified provider subject / user name (SCIM Me `userName`), when known. */
+  userName: z.string().min(1).max(320).optional(),
 })
 
 export type SignIn = z.output<typeof SignIn>
@@ -48,6 +52,8 @@ export interface SignInInput {
   readonly grantedScopes: readonly string[]
   readonly roleGroupId?: string
   readonly generation?: number
+  readonly userId?: string
+  readonly userName?: string
 }
 
 /** The metadata a completed sign-in leaves, in the shape this module reads back. */
@@ -61,6 +67,8 @@ export function signInMetadata(input: SignInInput): Record<string, unknown> {
     grantedScopes: [...input.grantedScopes],
     ...(input.roleGroupId !== undefined ? { roleGroupId: input.roleGroupId } : {}),
     ...(input.generation !== undefined ? { generation: input.generation } : {}),
+    ...(input.userId !== undefined ? { userId: input.userId } : {}),
+    ...(input.userName !== undefined ? { userName: input.userName } : {}),
   }
   return record
 }

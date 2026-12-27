@@ -16,6 +16,7 @@
  * that moved answers `PLAN_CHANGED`. No change commit starts a warehouse; a paid change reserves its local charge before
  * dispatch.
  */
+import { summaryUserId } from "../../auth/host.js"
 import { DatabricksError } from "../../domain/errors.js"
 import { reserveStatement, settleStatement } from "../../provider/guards/budget.js"
 import type { Warning } from "../../provider/guards/dependencies.js"
@@ -239,8 +240,12 @@ export async function submitChange(
     queryTags: queryTags(input.tool, input.call, { oc_plan: input.planId }),
   }
   const maxDurationMs = statementMaxDurationMs(input.wait, input.warehouse)
+  const accountMeta = deps.auth.account(input.account)
+  const userId = summaryUserId(deps.auth, input.account, accountMeta.host, accountMeta.role?.groupId, accountMeta.mode)
   const reservation = await reserveStatement(deps.ledger, deps.clock, deps.options, {
     account: input.account,
+    host: accountMeta.host,
+    ...(userId !== undefined ? { userId } : {}),
     sessionId: input.call.sessionID,
     warehouse: input.warehouse,
     maxDurationMs,

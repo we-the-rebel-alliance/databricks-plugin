@@ -25,11 +25,11 @@ import { authorizeDatabricks, OAUTH_METHOD_ID } from "./oauth.js"
 import { integrationIdFor, readSignInAnswer, signInForm } from "./form.js"
 import { cliToken, m2mToken, patToken, tokenCache, type CliRunner } from "./headless.js"
 import { readHostCredential } from "./host-credential.js"
-import { parseWorkspaceHost } from "./host.js"
-import { refreshSignIn, refreshState, type RefreshState } from "./refresh.js"
+import { normalizeHost, parseWorkspaceHost } from "./host.js"
+import { bindingOfSignIn, deleteRefreshAlias, refreshKey, refreshSignIn, refreshState, type RefreshState } from "./refresh.js"
 import { featureOfScope, requestedScopes } from "./scopes.js"
 import { SignInSummaries, type SummaryStorage } from "./store.js"
-import { registerAccounts, type IntegrationMethodRegistration } from "@we-the-rebel-alliance/plugin-contract/accounts"
+import { accountsOf, registerAccounts, type IntegrationMethodRegistration } from "@we-the-rebel-alliance/plugin-contract/accounts"
 import type { Manifest } from "@we-the-rebel-alliance/plugin-contract/manifest"
 import type { AuthContext, HostCredential } from "./types.js"
 
@@ -45,6 +45,10 @@ export interface CoreInput {
   readonly env: NodeJS.ProcessEnv
   readonly now: () => number
   readonly fetch: typeof globalThis.fetch
+  /** Contract-supplied single-account profiles when `options.accounts` is absent or empty. */
+  readonly fallbackAccounts?: readonly AccountSettings[]
+  /** Optional callback invoked when an alias is revoked (for example, to clear cached probe records). */
+  readonly onRevoke?: (alias: string, host?: string) => void
   readonly runCli?: CliRunner
   readonly cliCommand?: string
   readonly tokenEndpoint?: string
@@ -59,6 +63,8 @@ export class AuthCore implements AuthPort {
   private readonly input: CoreInput
   private readonly cache = tokenCache()
   private readonly revocationEpoch = new Map<string, number>()
+  private readonly revokeCount = new Map<string, number>()
+  private readonly latestGeneration = new Map<string, { readonly generation: number; readonly revoked: boolean; readonly binding?: string }>()
 
   constructor(input: CoreInput) {
     this.input = input
@@ -72,18 +78,59 @@ export class AuthCore implements AuthPort {
     return this.input.summaries.get(alias)
   }
 
-  /** Clear only this alias's cached token state and persisted workspace summary without touching any other alias. */
+  /** Current revocation epoch for `alias`; callers capture this before `me()` and pass it to `recordIdentity()`. */
+  identityEpoch(alias: string): number {
+    return this.revocationEpoch.get(alias) ?? 0
+  }
+
+  /** Record a verified lasting provider identity (`id` / `userName`) beside the alias and normalised workspace host. */
+  async recordIdentity(
+    alias: string,
+    identity: { readonly host: string; readonly userId: string; readonly userName?: string },
+    expectedEpoch?: number,
+  ): Promise<void> {
+    const current = this.revocationEpoch.get(alias) ?? 0
+    if (expectedEpoch !== undefined && expectedEpoch !== current) return
+    const host = safeHost(identity.host, this.input.options.allowCustomHost) ?? normalizeHost(identity.host)
+    const configured = this.allSettings().find((account) => account.alias === alias)
+    const roleGroupId = configured !== undefined && configured.mode !== "interactive" ? configured.role : undefined
+    await this.input.summaries.rememberIdentity(
+      alias,
+      {
+        host,
+        userId: identity.userId,
+        ...(identity.userName !== undefined ? { userName: identity.userName } : {}),
+        ...(roleGroupId !== undefined ? { roleGroupId } : {}),
+      },
+      { isCurrent: () => (this.revocationEpoch.get(alias) ?? 0) === current },
+    )
+  }
+
+  /** Clear only this alias's cached token state, probe records, and persisted workspace summary. */
   async revoke(alias: string, _credential?: HostCredential): Promise<void> {
     this.revocationEpoch.set(alias, (this.revocationEpoch.get(alias) ?? 0) + 1)
-    this.refreshes.latest.delete(alias)
+    this.revokeCount.set(alias, (this.revokeCount.get(alias) ?? 0) + 1)
+    const prev = this.latestGeneration.get(alias)
+    const floor = Math.max(prev?.generation ?? Number.NEGATIVE_INFINITY, this.input.now())
+    this.latestGeneration.set(alias, {
+      generation: floor,
+      revoked: true,
+      ...(prev?.binding !== undefined ? { binding: prev.binding } : {}),
+    })
+    deleteRefreshAlias(this.refreshes, alias)
     this.cache.deleteAlias(alias)
+    try {
+      this.input.onRevoke?.(alias)
+    } catch {
+      // Probe-record cleanup must not block revocation state updates.
+    }
     await this.input.summaries.forget(alias)
   }
 
   /** The account as far as a display goes: only one whose workspace is known (from the options or the summary). */
   accounts(): readonly AccountInfo[] {
     const infos: AccountInfo[] = []
-    for (const settings of accountSettings(this.input.options)) {
+    for (const settings of this.allSettings()) {
       const summary = this.input.summaries.get(settings.alias)
       try {
         const info = accountInfo(settings, summary?.host, this.input.options.allowCustomHost, summary?.roleGroupId)
@@ -149,6 +196,7 @@ export class AuthCore implements AuthPort {
             now: this.input.now,
             signal,
             cache: this.cache,
+            host,
             ...(this.input.runCli !== undefined ? { run: this.input.runCli } : {}),
             ...(this.input.cliCommand !== undefined ? { command: this.input.cliCommand } : {}),
           }),
@@ -162,47 +210,145 @@ export class AuthCore implements AuthPort {
 
   /** The host's refresh callback: one serialized renewal, and the rotated credential it returns for the host to store. */
   async refresh(alias: string, credential: HostCredential, signal?: AbortSignal): Promise<HostCredential> {
+    const stored = readSignIn(credential.metadata)
+    const prev = this.latestGeneration.get(alias)
+    if (stored !== undefined && prev !== undefined) {
+      const gen = stored.generation ?? 0
+      const binding = bindingOfSignIn(stored)
+      const stale = prev.revoked
+        ? gen <= prev.generation
+        : gen < prev.generation || (gen === prev.generation && prev.binding !== undefined && prev.binding !== binding)
+      if (stale) {
+        throw new DatabricksError("AUTH_REQUIRED", "This sign-in was revoked or replaced.", "Sign in again.")
+      }
+    }
     const epoch = this.revocationEpoch.get(alias) ?? 0
+    const isCurrent = () => (this.revocationEpoch.get(alias) ?? 0) === epoch
     const renewed = await refreshSignIn({
       alias,
-      name: `${DISPLAY_NAME}${alias === "default" ? "" : ` (${alias})`}`,
+      name: `${DISPLAY_NAME} (${alias})`,
       credential,
       fetch: this.input.fetch,
       now: this.input.now,
       allowCustomHost: this.input.options.allowCustomHost,
       state: this.refreshes,
+      isCurrent,
       ...(signal !== undefined ? { signal } : {}),
       ...(this.input.tokenEndpoint !== undefined ? { tokenEndpoint: this.input.tokenEndpoint } : {}),
     })
-    if ((this.revocationEpoch.get(alias) ?? 0) === epoch) {
-      await this.remember(alias, renewed, "read")
-    } else {
-      this.refreshes.latest.delete(alias)
+    if (!isCurrent() || !(await this.remember(alias, renewed, "read", epoch))) {
+      throw new DatabricksError("AUTH_REQUIRED", "This sign-in was revoked or replaced.", "Sign in again.")
     }
     return renewed
   }
 
-  /** Record a completed sign-in or a resolved token's triple. */
-  async remember(alias: string, credential: HostCredential, kind: "sign-in" | "read" = "read"): Promise<void> {
+  /** Record a completed sign-in or a resolved token's triple. Returns false when rejected as superseded or revoked. */
+  async remember(alias: string, credential: HostCredential, kind: "sign-in" | "read" = "read", expectedEpoch?: number): Promise<boolean> {
+    const currentEpoch = this.revocationEpoch.get(alias) ?? 0
+    if (expectedEpoch !== undefined && currentEpoch !== expectedEpoch) return false
     const stored = readSignIn(credential.metadata)
-    if (!stored) return
+    if (!stored) return false
     const generation = stored.generation ?? 0
-    const latest = this.refreshes.latest.get(alias)
-    // A delayed read of an older sign-in never replaces a newer one; a fresh sign-in at the same millisecond does.
-    if (!latest || generation > latest.generation || (kind === "sign-in" && generation >= latest.generation)) {
-      this.refreshes.latest.set(alias, { credential, generation })
+    const host = safeHost(stored.host, this.input.options.allowCustomHost) ?? normalizeHost(stored.host)
+    const key = refreshKey(alias, host)
+    const latest = this.refreshes.latest.get(key)
+    const prev = this.latestGeneration.get(alias)
+    const binding = bindingOfSignIn(stored)
+    const isOwnRotation = kind === "read" && latest?.credential === credential
+    let isNewer: boolean
+    if (kind === "sign-in" && expectedEpoch !== undefined) {
+      // Matching expectedEpoch proves this sign-in started after every prior revoke and accepted sign-in.
+      isNewer = true
+    } else if (isOwnRotation) {
+      isNewer =
+        prev === undefined ||
+        (!prev.revoked &&
+          (generation > prev.generation ||
+            (generation === prev.generation && (prev.binding === undefined || prev.binding === binding))))
+    } else {
+      const latestFloor = latest?.generation ?? Number.NEGATIVE_INFINITY
+      const aliasFloor = prev?.generation ?? Number.NEGATIVE_INFINITY
+      const floor = Math.max(latestFloor, aliasFloor)
+      isNewer = prev?.revoked
+        ? generation > floor
+        : generation > floor || (kind === "sign-in" && generation >= floor)
     }
-    await this.input.summaries.remember(alias, { host: stored.host, ...(stored.roleGroupId !== undefined ? { roleGroupId: stored.roleGroupId } : {}) })
+    // A delayed read or sign-in callback from an older generation (or pre-revoke same ms) never replaces a newer one.
+    if (!isNewer) return false
+    const existingSummary = this.input.summaries.get(alias)
+    const replacedSignIn =
+      kind === "sign-in" ||
+      (prev !== undefined &&
+        (generation > prev.generation || (prev.binding !== undefined && prev.binding !== binding))) ||
+      (existingSummary !== undefined &&
+        (normalizeHost(existingSummary.host) !== host ||
+          existingSummary.roleGroupId !== stored.roleGroupId ||
+          (stored.userId !== undefined && existingSummary.userId !== undefined && existingSummary.userId !== stored.userId)))
+    if (replacedSignIn) {
+      this.revocationEpoch.set(alias, (this.revocationEpoch.get(alias) ?? 0) + 1)
+      if (isOwnRotation) {
+        const current = this.refreshes.latest.get(key)
+        deleteRefreshAlias(this.refreshes, alias)
+        if (current !== undefined) this.refreshes.latest.set(key, current)
+      } else {
+        deleteRefreshAlias(this.refreshes, alias)
+      }
+    }
+    const epoch = this.revocationEpoch.get(alias) ?? 0
+    this.latestGeneration.set(alias, { generation, revoked: false, binding })
+    if (!isOwnRotation) {
+      this.refreshes.latest.set(key, { credential, generation })
+    }
+    if (replacedSignIn) {
+      try {
+        this.input.onRevoke?.(alias)
+      } catch {
+        // Probe-record cleanup must not block sign-in state updates.
+      }
+    }
+    await this.input.summaries.remember(
+      alias,
+      {
+        host,
+        ...(stored.roleGroupId !== undefined ? { roleGroupId: stored.roleGroupId } : {}),
+        ...(stored.userId !== undefined ? { userId: stored.userId } : {}),
+        ...(stored.userName !== undefined ? { userName: stored.userName } : {}),
+      },
+      {
+        preserveIdentity: !replacedSignIn,
+        isCurrent: () => (this.revocationEpoch.get(alias) ?? 0) === epoch,
+      },
+    )
+    return (this.revocationEpoch.get(alias) ?? 0) === epoch
   }
 
   private enforcementFor(info: AccountBase): EnforcementKind {
     return info.mode === "m2m" ? "service-principal" : info.role !== undefined ? "role-requested" : "identity"
   }
 
+  private allSettings(): readonly AccountSettings[] {
+    const configured = accountSettings(this.input.options)
+    if (configured.length > 0) return configured
+    return this.input.fallbackAccounts ?? []
+  }
+
   private settings(alias?: string): AccountSettings {
-    const settings = settingsOf(this.input.options, alias)
+    const all = this.allSettings()
+    if (alias === undefined) {
+      const sole = all.length === 1 ? all[0] : undefined
+      if (sole !== undefined) return sole
+      if (all.length > 1) {
+        throw new DatabricksError("AUTH_REQUIRED", `${all.length} Databricks accounts are configured and the call names none.`, `Use one of the configured accounts: ${all.map((account) => account.alias).join(", ")}.`)
+      }
+      throw new DatabricksError("AUTH_REQUIRED", "No Databricks account is configured.", "Configure an account under options.accounts, or run /connect.")
+    }
+    const settings = all.find((account) => account.alias === alias)
     if (!settings) {
-      throw new DatabricksError("AUTH_REQUIRED", `No Databricks account is named ${alias}.`, `Use one of the configured accounts: ${accountSettings(this.input.options).map((account) => account.alias).join(", ")}.`)
+      throw new DatabricksError(
+        "AUTH_REQUIRED",
+        `No Databricks account is named ${alias}.`,
+        all.length > 0 ? `Use one of the configured accounts: ${all.map((account) => account.alias).join(", ")}.` : "Configure an account under options.accounts, or run /connect.",
+      )
     }
     return settings
   }
@@ -216,6 +362,7 @@ export class AuthCore implements AuthPort {
 
   private async interactive(settings: AccountSettings, scopes: readonly string[], signal: AbortSignal): Promise<Token> {
     const epoch = this.revocationEpoch.get(settings.alias) ?? 0
+    const revokes = this.revokeCount.get(settings.alias) ?? 0
     let credential: HostCredential | undefined
     try {
       credential = await this.input.credentials.read(settings.alias, signal)
@@ -228,8 +375,32 @@ export class AuthCore implements AuthPort {
     const stored = readSignIn(credential.metadata)
     if (!stored) throw new DatabricksError("AUTH_REQUIRED", `The stored Databricks sign-in for ${settings.alias} has no workspace record.`, signInAgain(settings.alias))
     const host = this.binding(settings, stored)
-    if ((this.revocationEpoch.get(settings.alias) ?? 0) === epoch) {
-      await this.remember(settings.alias, credential, "read")
+    const gen = stored.generation ?? 0
+    const binding = bindingOfSignIn(stored)
+    const prev = this.latestGeneration.get(settings.alias)
+    const matchesActive = prev !== undefined && !prev.revoked && prev.generation === gen && prev.binding === binding
+    if (
+      (this.revokeCount.get(settings.alias) ?? 0) !== revokes ||
+      ((this.revocationEpoch.get(settings.alias) ?? 0) !== epoch && !matchesActive)
+    ) {
+      throw new DatabricksError("AUTH_REQUIRED", "This sign-in was revoked or replaced.", "Sign in again.")
+    }
+    if (prev !== undefined) {
+      const stale = prev.revoked
+        ? gen <= prev.generation
+        : gen < prev.generation || (gen === prev.generation && prev.binding !== undefined && prev.binding !== binding)
+      if (stale) {
+        throw new DatabricksError("AUTH_REQUIRED", "This sign-in was revoked or replaced.", "Sign in again.")
+      }
+    }
+    const accepted = await this.remember(settings.alias, credential, "read", epoch)
+    const afterEpoch = this.revocationEpoch.get(settings.alias) ?? 0
+    const afterRevokes = this.revokeCount.get(settings.alias) ?? 0
+    const afterPrev = this.latestGeneration.get(settings.alias)
+    const stillMatchesActive =
+      afterPrev !== undefined && !afterPrev.revoked && afterPrev.generation === gen && afterPrev.binding === binding
+    if (!accepted && (afterRevokes !== revokes || afterPrev?.revoked || (afterEpoch !== epoch && !stillMatchesActive))) {
+      throw new DatabricksError("AUTH_REQUIRED", "This sign-in was revoked or replaced.", "Sign in again.")
     }
     return this.checked({ accessToken: credential.access, expiresAt: credential.expires, scopes: stored.grantedScopes }, scopes, settings, host, stored)
   }
@@ -291,6 +462,7 @@ export interface CreateAuthInput {
   readonly runCli?: CliRunner
   readonly cliCommand?: string
   readonly storage?: SummaryStorage
+  readonly onRevoke?: (alias: string, host?: string) => void
   readonly authorizeEndpoint?: string
   readonly tokenEndpoint?: string
   readonly timeoutMs?: number
@@ -344,6 +516,15 @@ export async function createAuth(input: CreateAuthInput & { readonly manifest: M
   const fetch = input.fetch ?? globalThis.fetch
   const now = input.now ?? Date.now
   const env = input.env ?? process.env
+  const configuredAccounts = accountSettings(input.options)
+  const fallbackAccounts: readonly AccountSettings[] = (() => {
+    if (configuredAccounts.length > 0) return []
+    const plan = accountsOf(input.manifest, input.options as unknown as Record<string, unknown>)
+    if (!plan.ok) return []
+    return plan.value.accounts.map((account) => ({ alias: account.alias, mode: "interactive" as const, features: [], scopes: "fine" as const }))
+  })()
+  const lookupSettings = (alias: string): AccountSettings | undefined =>
+    settingsOf(input.options, alias) ?? fallbackAccounts.find((account) => account.alias === alias)
   const core = new AuthCore({
     options: input.options,
     credentials: { read: (alias, signal) => readHostCredential(context.integration.connection, alias, signal) },
@@ -351,6 +532,8 @@ export async function createAuth(input: CreateAuthInput & { readonly manifest: M
     env,
     now,
     fetch,
+    ...(fallbackAccounts.length > 0 ? { fallbackAccounts } : {}),
+    ...(input.onRevoke !== undefined ? { onRevoke: input.onRevoke } : {}),
     ...(input.runCli !== undefined ? { runCli: input.runCli } : {}),
     ...(input.cliCommand !== undefined ? { cliCommand: input.cliCommand } : {}),
     ...(input.tokenEndpoint !== undefined ? { tokenEndpoint: input.tokenEndpoint } : {}),
@@ -360,13 +543,14 @@ export async function createAuth(input: CreateAuthInput & { readonly manifest: M
     manifest: input.manifest,
     options: input.options,
     auth: (account): readonly IntegrationMethodRegistration[] => {
-      const settings = settingsOf(input.options, account.alias)
+      const settings = lookupSettings(account.alias)
       if (settings === undefined || settings.mode !== "interactive") return []
       return [
         {
           integrationID: "",
           method: { id: OAUTH_METHOD_ID, type: "oauth", label: "Sign in with Databricks", form: signInForm(settings) },
           authorize: async (answer: Record<string, unknown>) => {
+            const authEpoch = core.identityEpoch(settings.alias)
             const parsed = readSignInAnswer(answer, settings, input.options.allowCustomHost)
             const authorization = await authorizeDatabricks({
               alias: settings.alias,
@@ -388,7 +572,12 @@ export async function createAuth(input: CreateAuthInput & { readonly manifest: M
               expiresAt: authorization.expiresAt,
               mode: "auto" as const,
               callback: authorization.callback.then(async (credential) => {
-                await core.remember(settings.alias, credential, "sign-in")
+                if (core.identityEpoch(settings.alias) !== authEpoch) {
+                  throw new DatabricksError("AUTH_REQUIRED", "This sign-in was superseded or revoked.", "Use the latest sign-in, or sign in again.")
+                }
+                if (!(await core.remember(settings.alias, credential, "sign-in", authEpoch))) {
+                  throw new DatabricksError("AUTH_REQUIRED", "This sign-in was superseded or revoked.", "Use the latest sign-in, or sign in again.")
+                }
                 return credential
               }),
               submit: authorization.submit,
@@ -401,7 +590,7 @@ export async function createAuth(input: CreateAuthInput & { readonly manifest: M
     },
   })
 
-  const interactiveAliases = accountSettings(input.options)
+  const interactiveAliases = (configuredAccounts.length > 0 ? configuredAccounts : fallbackAccounts)
     .filter((account) => account.mode === "interactive")
     .map((account) => account.alias)
   const lastConnections = new Map<string, string | undefined>()

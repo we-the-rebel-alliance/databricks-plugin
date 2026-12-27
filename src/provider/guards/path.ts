@@ -45,6 +45,12 @@ function cacheOf(ports: PathPorts): Map<string, { at: number; path: string }> {
 
 export interface PathQuery {
   readonly account: string
+  /** Workspace host for cache isolation when aliases are reused or rotated. */
+  readonly host?: string
+  /** Assumed role group id for cache isolation when known. */
+  readonly roleGroupId?: string
+  /** Verified lasting provider identity id for cache isolation when known. */
+  readonly userId?: string
   readonly warehouseId: string
   /** The session whose hash labels the probe in Query History. */
   readonly sessionID: string
@@ -52,7 +58,7 @@ export interface PathQuery {
 
 /** The session path, from the cache or one probe statement. Throws rather than guessing. */
 export async function sessionPath(ports: PathPorts, query: PathQuery, signal: AbortSignal): Promise<string> {
-  const key = `${query.account}|${query.warehouseId}`
+  const key = JSON.stringify([query.account, query.host ?? "", query.roleGroupId ?? "", query.userId ?? "", query.warehouseId])
   const cache = cacheOf(ports)
   const cached = cache.get(key)
   const now = ports.now()
