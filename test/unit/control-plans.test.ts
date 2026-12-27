@@ -3,6 +3,9 @@
  * `planId`, account binding, and the answer's `output` door. Each test drives the real handler with a fake provider, so a
  * plan that quietly acts, or a commit that acts twice, fails here.
  */
+import { mkdtempSync, rmSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 import { describe, expect, it } from "vitest"
 import * as z from "zod"
 import { PLAN_OUTPUT } from "@we-the-rebel-alliance/plugin-contract/register"
@@ -19,6 +22,9 @@ import type { Deps } from "../../src/handlers/deps.js"
 import type { Warehouse } from "../../src/ports.js"
 import { createHandlers } from "../../src/handlers/index.js"
 import { manifest, version } from "../../src/manifest.js"
+
+const RESULTS_DIR = mkdtempSync(join(tmpdir(), "databricks-control-"))
+process.on("exit", () => rmSync(RESULTS_DIR, { recursive: true, force: true }))
 
 const running: Warehouse = { id: "wh-small", name: "small", state: "RUNNING", warehouseType: "PRO", serverless: true, clusterSize: "Small", autoStopMins: 5, minNumClusters: 1, maxNumClusters: 1 }
 const stopped: Warehouse = { ...running, state: "STOPPED" }
@@ -54,7 +60,10 @@ function deps(overrides: { readonly warehouse?: Warehouse } = {}): { deps: Deps;
       cancelRun: async (_account: string, runId: number) => { recorded.cancelledRuns.push(runId) },
       getRun: async () => ({ runId: 7, state: { lifeCycleState: "RUNNING" }, startTime: 0, creatorUserName: "ana@example.com" }),
       history: async () => ({ items: [{ queryId: "stmt-1", status: "RUNNING", executedAsUserId: 42 }] }),
-      submit: async () => { recorded.submitted += 1; return { statementId: "stmt-1", state: "SUCCEEDED", manifest: { columns: [], totalRowCount: 0 } } },
+      submit: async () => {
+        recorded.submitted += 1
+        return { statementId: "stmt-1", state: "SUCCEEDED", manifest: { columns: [{ name: "value", typeName: "INT", typeText: "int", position: 0 }], totalRowCount: 1 }, rows: [["1"]] }
+      },
     },
     reads: {
       prepare: async (request: { sql: string; warehouse?: string }) => ({
@@ -110,16 +119,30 @@ function planOf(answer: unknown, account = "work"): { plan: unknown } {
 }
 
 describe("the control plans", () => {
-  it("preview a save without sending a statement, and write only on commit", async () => {
+  it("preview a save without sending a statement, with a finite conditional bound and gaps", async () => {
     const { deps: d, recorded } = deps()
     const planned = (await planSave({ account: "work", sql: "SELECT 1", warehouse: "wh-small", path: ".databricks/results/out.csv" }, call(), d)) as {
       method: string
-      output: { state: string; kind: string; format: string }
+      output: {
+        state: string
+        kind: string
+        format: string
+        cost: { boundUsdMicros: number | null; estimateUsdMicros: number | null; guaranteedUpperBoundUsdMicros: null; boundGuaranteed: boolean; units: { boundDbuHours?: number }; hostCeiling: { status: string }; unknown: readonly string[] }
+      }
       trust: string
       plan: { kind: string; payload: { sql: string; format: string } }
     }
     expect(planned.method).toBe("save")
     expect(planned.output).toMatchObject({ state: "planned", kind: "save", format: "csv" })
+    expect(planned.output.cost).toMatchObject({
+      boundUsdMicros: 1_540_000,
+      estimateUsdMicros: 1_540_000,
+      guaranteedUpperBoundUsdMicros: null,
+      boundGuaranteed: false,
+      hostCeiling: { status: "missing" },
+    })
+    expect(planned.output.cost.units.boundDbuHours).toBeGreaterThan(0)
+    expect(planned.output.cost.unknown.length).toBeGreaterThan(0)
     expect(planned.plan.payload.sql).toBe("SELECT 1")
     expect(recorded.submitted, "a plan sends no statement").toBe(0)
     expect(Outputs.plan_save.safeParse(planned.output).success).toBe(true)
@@ -171,25 +194,32 @@ describe("the control plans", () => {
     expect(planned.output.stopped).toBe(true)
   })
 
-  it("preview a start without starting, then start on commit", async () => {
+  it("previews a stopped start without starting, then starts and charges the ledger on commit", async () => {
     const { deps: d, recorded } = deps({ warehouse: stopped })
+    let current = stopped
+    ;(d.databricks as unknown as { getWarehouse: () => Promise<Warehouse> }).getWarehouse = async () => current
+    ;(d.databricks as unknown as { startWarehouse: () => Promise<void> }).startWarehouse = async () => {
+      recorded.started += 1
+      current = { ...current, state: "RUNNING" }
+    }
     const planned = (await planStart({ account: "work", warehouse: "wh-small", wait: 0 }, call(), d)) as {
       method: string
-      output: { state: string; kind: string; warehouse: { id: string; state: string } }
+      cost: { kind: string; unit?: string; limit?: number; estimate?: number }
+      output: { state: string; kind: string; warehouse: { id: string; state: string }; cost: { leastUsdMicros?: number; boundUsdMicros: number | null; guaranteedUpperBoundUsdMicros: null; unknown: readonly string[] } }
       plan: unknown
     }
     expect(planned.method).toBe("start")
     expect(planned.output).toMatchObject({ state: "planned", kind: "start" })
     expect(planned.output.warehouse).toMatchObject({ id: "wh-small", state: "STOPPED" })
+    expect(planned.output.cost).toMatchObject({ leastUsdMicros: 700_000, boundUsdMicros: 700_000, guaranteedUpperBoundUsdMicros: null })
+    expect(planned.output.cost.unknown.some((line) => line.includes("inactivity"))).toBe(true)
+    expect(planned.cost).toMatchObject({ kind: "unknown", unit: "DBU", limit: 1, estimate: 1 })
+    expect(planned.cost).not.toHaveProperty("usd_micros")
     expect(recorded.started, "a plan starts nothing").toBe(0)
-    // The warehouse is STOPPED when the commit reads it and RUNNING once the start is accepted, as Databricks reports it.
-    let accepted = false
-    ;(d.databricks as unknown as { getWarehouse: () => Promise<Warehouse>; startWarehouse: () => Promise<void> }).getWarehouse = async () => (accepted ? running : stopped)
-    ;(d.databricks as unknown as { startWarehouse: () => Promise<void> }).startWarehouse = async () => { accepted = true; recorded.started += 1 }
-    const answer = (await start({ planId: "plan-start" }, { ...call(), plan: planOf(planned) }, d)) as { status: string; output: { status: string } }
+    const answer = (await start({ planId: "plan-start" }, { ...call(), plan: planOf(planned) }, d)) as { state: string; status: string; trust: string }
+    expect(answer).toMatchObject({ state: "ok", status: "RUNNING", trust: "untrusted" })
     expect(recorded.started).toBe(1)
-    expect(answer.status).toBe("RUNNING")
-    expect(answer.output.status).toBe("RUNNING")
+    expect(recorded.submitted).toBe(0)
   })
 
   it("binds every control plan to its own account, and refuses another account's plan", async () => {
@@ -206,21 +236,19 @@ describe("the control plans", () => {
     expect(error.code).toBe("CATEGORY_MISMATCH")
   })
 
-  it("commits a save by running only the planned read, with the one documented fallback", async () => {
+  it("runs a save commit on stock OpenCode and writes the planned result", async () => {
     const { deps: d, recorded } = deps()
-    const planned = await planSave({ account: "work", sql: "SELECT 1", warehouse: "wh-small" }, call(), d)
-    const error = (await save({ planId: "plan-save" }, { ...call(), plan: planOf(planned) }, d).catch((caught: unknown) => caught)) as DatabricksError
-    // The fake provider answers no links, so the save falls back to the design's inline read once, then refuses rather
-    // than writing an empty file. Two submits are the link attempt and that one fallback, never a retry of a write.
-    expect(error).toBeInstanceOf(DatabricksError)
-    expect(error.code).toBe("UNAVAILABLE")
-    expect(recorded.submitted).toBe(2)
+    ;(d as unknown as { options: ReturnType<typeof loadOptions> }).options = loadOptions({ accounts: { work: {} }, resultsDir: RESULTS_DIR })
+    const planned = await planSave({ account: "work", sql: "SELECT 1", warehouse: "wh-small", path: join(RESULTS_DIR, "out.csv") }, call(), d)
+    const answer = (await save({ planId: "plan-save" }, { ...call(), plan: planOf(planned) }, d)) as { state: string; format: string; rows: number; trust: string }
+    expect(answer).toMatchObject({ state: "ok", format: "csv", rows: 1, trust: "untrusted" })
+    expect(recorded.submitted).toBe(1)
   })
 
-  it("refuses a start plan committed after the warehouse was resized", async () => {
-    const { deps: d } = deps({ warehouse: stopped })
+  it("refuses a free start plan committed after the running warehouse was resized", async () => {
+    const { deps: d } = deps()
     const planned = await planStart({ account: "work", warehouse: "wh-small", wait: 0 }, call(), d)
-    ;(d.databricks as unknown as { getWarehouse: () => Promise<Warehouse> }).getWarehouse = async () => ({ ...stopped, clusterSize: "Medium" })
+    ;(d.databricks as unknown as { getWarehouse: () => Promise<Warehouse> }).getWarehouse = async () => ({ ...running, clusterSize: "Medium" })
     const error = (await start({ planId: "plan-start" }, { ...call(), plan: planOf(planned) }, d).catch((caught: unknown) => caught)) as { code: string }
     expect(error.code).toBe("PLAN_CHANGED")
   })
@@ -243,22 +271,22 @@ describe("the control plans", () => {
 })
 
 describe("a save commit refuses a plan the warehouse or the payload outgrew", () => {
-  it("refuses a save whose warehouse was resized since the preview", async () => {
+  it("refuses a save whose warehouse was resized since the preview before any provider call", async () => {
     const { deps: d, move } = movable()
     const planned = await planSave({ account: "work", sql: "SELECT 1", warehouse: "wh-small" }, call(), d)
     move({ ...running, clusterSize: "Medium" })
     const error = (await save({ planId: "plan-save" }, { ...call(), plan: planOf(planned) }, d).catch((caught: unknown) => caught)) as DatabricksError
     expect(error.code).toBe("PLAN_CHANGED")
-    expect(error.detail).toContain("size")
+    expect(error.detail).toContain("was made when")
   })
 
-  it("refuses a save whose auto-stop changed since the preview", async () => {
+  it("refuses a save whose auto-stop changed since the preview before any provider call", async () => {
     const { deps: d, move } = movable()
     const planned = await planSave({ account: "work", sql: "SELECT 1", warehouse: "wh-small" }, call(), d)
     move({ ...running, autoStopMins: 60 })
     const error = (await save({ planId: "plan-save" }, { ...call(), plan: planOf(planned) }, d).catch((caught: unknown) => caught)) as DatabricksError
     expect(error.code).toBe("PLAN_CHANGED")
-    expect(error.detail).toContain("autoStopMinutes")
+    expect(error.detail).toContain("was made when")
   })
 
   it("refuses a save whose sql was tampered with since the preview", async () => {
@@ -341,10 +369,10 @@ describe("a plan stop and start refuse a warehouse that moved", () => {
     expect(error.detail).toContain("state")
   })
 
-  it("refuses a start committed after the minClusters bound rose", async () => {
-    const { deps: d, move } = movable({ warehouse: stopped })
+  it("refuses a free start plan committed after the minClusters bound rose", async () => {
+    const { deps: d, move } = movable()
     const planned = await planStart({ account: "work", warehouse: "wh-small", wait: 0 }, call(), d)
-    move({ ...stopped, minNumClusters: 2, maxNumClusters: 4 })
+    move({ ...running, minNumClusters: 2, maxNumClusters: 4 })
     const error = (await start({ planId: "plan-start" }, { ...call(), plan: planOf(planned) }, d).catch((caught: unknown) => caught)) as DatabricksError
     expect(error.code).toBe("PLAN_CHANGED")
     expect(error.detail).toContain("minClusters")
@@ -364,7 +392,7 @@ describe("a plan's changes stay inside the contract's confirmation limits", () =
     d.databricks.effectivePermissions = async () => []
     d.databricks.getTable = async () => ({ fullName: "main.default.orders", tableType: "MANAGED", columns: [] })
     d.databricks.getFunction = async () => ({ fullName: "main.default.f", routineBody: "SQL", isTableFunction: false })
-    const handlers = createHandlers({ deps: d, manifest, version, hostVersion: "2.6.4", accountProblems: [] })
+    const handlers = createHandlers({ deps: d, manifest, version, hostVersion: "2.6.7", accountProblems: [] })
     const events: { event: string; data: unknown }[] = []
     const bus = { name: "databricks", async emit(event: string, data: unknown) { events.push({ event, data }); return { ok: true as const } } }
     const methodCall = {
@@ -428,6 +456,7 @@ describe("the control commits nudge the changed event", () => {
   /** A handler table over the fake provider, with a bus that records every nudge. */
   function wired() {
     const { deps: d } = deps()
+    ;(d as unknown as { options: ReturnType<typeof loadOptions> }).options = loadOptions({ accounts: { work: {} }, resultsDir: RESULTS_DIR })
     d.databricks.listCatalogs = async () => ({ items: [] })
     d.databricks.listSchemas = async () => ({ items: [] })
     d.databricks.listTables = async () => ({ items: [] })
@@ -438,7 +467,7 @@ describe("the control commits nudge the changed event", () => {
     d.databricks.effectivePermissions = async () => []
     d.databricks.getTable = async () => ({ fullName: "main.default.orders", tableType: "MANAGED", columns: [] })
     d.databricks.getFunction = async () => ({ fullName: "main.default.f", routineBody: "SQL", isTableFunction: false })
-    const handlers = createHandlers({ deps: d, manifest, version, hostVersion: "2.6.4", accountProblems: [] })
+    const handlers = createHandlers({ deps: d, manifest, version, hostVersion: "2.6.7", accountProblems: [] })
     const events: { event: string; data: unknown }[] = []
     const bus = { name: "databricks", async emit(event: string, data: unknown) { events.push({ event, data }); return { ok: true as const } } }
     const methodCall = (account = "work") => ({

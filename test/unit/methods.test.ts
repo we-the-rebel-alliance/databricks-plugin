@@ -51,16 +51,31 @@ describe("the method table", () => {
 
   it("keeps the manifest's class, operations and account on every method", () => {
     for (const method of METHOD_NAMES.map(methodOf)) {
-      const item = (packageJson.capabilities.methods as Record<string, { class: string; accounts: string; operations?: readonly string[] } | undefined>)[method.name]
+      const item = (packageJson.capabilities.methods as Record<string, { class: string; accounts: string; effect?: string; operations?: readonly string[] } | undefined>)[method.name]
       expect(item, method.name).toBeDefined()
       if (item === undefined) continue
       expect(item.class).toBe(method.class)
       expect(item.accounts).toBe(method.accounts)
+      expect(item.effect).toBe(method.effect)
       expect(item.operations ?? []).toEqual(method.operations)
     }
   })
 
   it("keeps the namespace line under 400 characters", () => {
-    expect(packageJson.capabilities.plugin.summary.length).toBeLessThanOrEqual(400)
+    const summary = packageJson.capabilities.plugin.summary
+    expect(summary.length).toBeLessThanOrEqual(400)
+    expect(summary).not.toMatch(/[\r\n]/u)
+  })
+
+  it("keeps every tool and action description at most 300 characters on one line", () => {
+    for (const method of METHOD_NAMES.map(methodOf)) {
+      expect(method.description.length, method.name).toBeLessThanOrEqual(300)
+      expect(method.description, method.name).not.toMatch(/[\r\n]/u)
+    }
+    for (const action of packageJson.capabilities.actions) {
+      expect(action.title.length, action.id).toBeLessThanOrEqual(300)
+      expect(action.description.length, action.id).toBeLessThanOrEqual(300)
+      expect(action.description, action.id).not.toMatch(/[\r\n]/u)
+    }
   })
 })

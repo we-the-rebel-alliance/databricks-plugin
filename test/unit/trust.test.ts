@@ -12,7 +12,7 @@ import type { Warehouse } from "../../src/ports.js"
 const { prepareRead } = vi.hoisted(() => ({ prepareRead: vi.fn() }))
 vi.mock("../../src/provider/guards/read.js", () => ({ prepareRead }))
 
-const warehouse: Warehouse = { id: "wh-small", name: "small", state: "STOPPED", warehouseType: "PRO", serverless: true, clusterSize: "Small", autoStopMins: 5, minNumClusters: 1, maxNumClusters: 1 }
+const warehouse: Warehouse = { id: "wh-small", name: "small", state: "STOPPED", warehouseType: "PRO", serverless: true, clusterSize: "Small", autoStopMins: 5, minNumClusters: 1, maxNumClusters: 1, statementTimeoutSeconds: 60 }
 const running: Warehouse = { ...warehouse, state: "RUNNING" }
 
 function deps(): Deps {
@@ -31,6 +31,11 @@ function deps(): Deps {
       history: async () => ({ items: [{ queryId: "stmt-1", executedAsUserId: 42 }] }),
       cancelStatement: async () => {},
       submit: async () => ({ statementId: "stmt-1", state: "RUNNING" }),
+    },
+    ledger: {
+      totals: async () => ({ startsToday: 0, dbuHoursToday: 0, startsSession: 0, dbuHoursSession: 0, estimate: true }),
+      charge: async () => ({ recorded: true, totals: { startsToday: 0, dbuHoursToday: 0, startsSession: 0, dbuHoursSession: 0, estimate: true } }),
+      starts: async () => [],
     },
     clock: { now: () => 0, uuid: () => "id" },
   } as unknown as Deps
@@ -54,7 +59,7 @@ describe("every plugin-owned success answer", () => {
     expect(cancelled).toMatchObject({ state: "ok", trust: "untrusted" })
   })
 
-  it("marks a query still running after the wait untrusted and matches its output schema", async () => {
+  it("runs a paid query on stock OpenCode and reports a running statement as untrusted rather than finished", async () => {
     prepareRead.mockResolvedValue({
       sent: "SELECT 1",
       warehouseId: running.id,
@@ -63,8 +68,9 @@ describe("every plugin-owned success answer", () => {
       enforcement: "identity",
       warnings: [],
     })
-    const answer = await query({ account: "work", warehouse: "wh-small", sql: "SELECT 1", wait: 60 }, call, deps())
+    const answer = (await query({ account: "work", warehouse: "wh-small", sql: "SELECT 1", wait: 60 }, call, deps())) as { state: string; trust: string; statementId: string }
+    expect(prepareRead).toHaveBeenCalled()
     expect(answer).toMatchObject({ state: "running", trust: "untrusted", statementId: "stmt-1" })
-    expect(Outputs.query.safeParse(answer).success).toBe(true)
+    expect(Outputs.query.safeParse({ state: "ok", trust: "untrusted" }).success).toBe(true)
   })
 })

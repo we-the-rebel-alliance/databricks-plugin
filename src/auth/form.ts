@@ -1,10 +1,11 @@
 /**
  * The sign-in form OpenCode renders before a Databricks sign-in, and how its answer is read (design §3.1, §3.2).
  *
- * The fields are the gws mechanism's: the workspace URL, the public client ID of the customer's own app connection, the
- * scope set (fine-grained, or the single `all-apis` scope an app made in the account console needs), and an optional
- * RBAC role; then two hidden fields a host fills, `redirectUri` and `callbackPort`, for a host's relay (§18.1). The role
- * field carries the §5.6 disclosure verbatim, and recommends a read-only role: it is the only hard limit.
+ * The fields are the workspace URL, the public client ID of the customer's own app connection, the scope set
+ * (fine-grained, or the single `all-apis` scope an app made in the account console needs), and an optional RBAC role;
+ * then two hidden deployment fields the host may fill, `redirectUri` and `callbackPort`, for its own redirect. No
+ * plugin option sets a redirect or a listener port. The role field carries the §5.6 disclosure verbatim, and
+ * recommends a read-only role: it is the only hard limit.
  *
  * A configured value wins over the form for the host and the client ID, and the form shows it hidden. Everything an
  * answer can get wrong is refused here, before the browser opens: a bad host (`HOST_INVALID`), a missing or
@@ -50,11 +51,6 @@ export interface IntegerField extends FieldBase {
 
 export type SignInForm = readonly (StringField | IntegerField)[]
 
-export interface RedirectDefaults {
-  readonly redirectUri?: string
-  readonly callbackPort: number
-}
-
 const CLIENT_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{7,127}$/u
 const CLIENT_PATTERN = "^\\s*$|[A-Za-z0-9][A-Za-z0-9._-]{7,127}$"
 const HOST_PATTERN = "^\\s*$|https://\\S+$"
@@ -68,7 +64,7 @@ export function integrationIdFor(alias: string): string {
  * The fields, in the order the host shows them. `host` and `clientId` are visible until the account configures them,
  * then hidden with that value; the two relay fields are always hidden.
  */
-export function signInForm(account: AccountSettings, redirect: RedirectDefaults): SignInForm {
+export function signInForm(account: AccountSettings): SignInForm {
   const fine = requestedScopes(account.features, "fine")
   const all = requestedScopes(account.features, "all-apis")
   const hosted = account.host !== undefined
@@ -98,7 +94,7 @@ export function signInForm(account: AccountSettings, redirect: RedirectDefaults)
       key: "scopes",
       type: "string",
       title: "API scopes",
-      description: "Fine-grained is recommended: the app connection allows exactly these. Choose All APIs only for an app made in the account console with All APIs.",
+      description: "Fine-grained is recommended and requests these API families. Choose All APIs only for an app made in the account console with All APIs. Databricks decides which scopes it grants, and the connection reports the granted scopes.",
       required: true,
       default: account.scopes,
       options: [
@@ -110,7 +106,7 @@ export function signInForm(account: AccountSettings, redirect: RedirectDefaults)
       key: "role",
       type: "string",
       title: "Role to assume (optional)",
-      description: `The numeric ID of an RBAC role (group) to assume, from the account console under Identity and access → Groups. A role with only USE and SELECT is recommended; it is the only hard limit on what the agent can do. ${WRITE_DISCLOSURE}`,
+      description: `The numeric ID of an RBAC role (group) to assume, from the account console under Identity and access → Groups. A role with only USE and SELECT is recommended; the role limits the identity's Databricks privileges, and the plugin's access option and confirmation rules also apply. ${WRITE_DISCLOSURE}`,
       required: false,
       ...(account.role !== undefined ? { default: account.role } : {}),
       placeholder: "1234567890123456",
@@ -119,22 +115,20 @@ export function signInForm(account: AccountSettings, redirect: RedirectDefaults)
       key: "redirectUri",
       type: "string",
       title: "OAuth redirect URI",
-      description: "The public address Databricks sends the browser to when your app runs on another machine. Blank: http://localhost:<callbackPort>/callback.",
+      description: "A deployment redirect supplied by the host, or blank for the loopback default. The plugin opens no listener; the browser's redirect address is pasted back into the host.",
       required: false,
       hidden: true,
       pattern: "^\\s*$|https?://\\S+$",
-      ...(redirect.redirectUri !== undefined ? { default: redirect.redirectUri } : {}),
     },
     {
       key: "callbackPort",
       type: "integer",
       title: "OAuth callback port",
-      description: "The port on 127.0.0.1 where the sign-in's listener waits for the redirect.",
+      description: "A local port supplied by the host for its relay; blank means 8765.",
       required: false,
       hidden: true,
       minimum: 1,
       maximum: 65_535,
-      default: redirect.callbackPort,
     },
   ]
 }
@@ -175,7 +169,7 @@ function portOf(answer: Record<string, unknown>, fallback: number): number {
  * Read a submitted form. A configured host or client ID wins; an answer that names a different host is refused rather
  * than silently ignored, because the stored token is for the configured workspace.
  */
-export function readSignInAnswer(answer: Record<string, unknown>, account: AccountSettings, redirect: RedirectDefaults, allowCustomHost: boolean): SignInAnswer {
+export function readSignInAnswer(answer: Record<string, unknown>, account: AccountSettings, allowCustomHost: boolean): SignInAnswer {
   const answeredHost = text(answer, "host")
   let host: WorkspaceHost
   if (account.host !== undefined) {
@@ -217,7 +211,7 @@ export function readSignInAnswer(answer: Record<string, unknown>, account: Accou
       `Sign in with role ${account.role}, or change accounts.${account.alias}.role first.`,
     )
   }
-  const redirectUri = text(answer, "redirectUri") || redirect.redirectUri
-  const resolved = signInRedirect({ ...(redirectUri ? { redirectUri } : {}), callbackPort: portOf(answer, redirect.callbackPort) })
+  const redirectUri = text(answer, "redirectUri")
+  const resolved = signInRedirect({ ...(redirectUri ? { redirectUri } : {}), callbackPort: portOf(answer, 8765) })
   return { host, clientId, scopes, ...(role ? { roleGroupId: role } : {}), redirect: resolved }
 }

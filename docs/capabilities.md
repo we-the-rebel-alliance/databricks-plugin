@@ -8,10 +8,23 @@ The plugin declares three sources, ten actions, and one bus event.
   the account and scope.
 - `databricks.runs` reads finished job runs.
 - `databricks.saved` is a snapshot of one saved SQL query, read only on a warehouse that is already running.
-  `saved_list` offers each query as `id#sha256`; pass that id in the source scope (`scope.queries`), or pass `query`
-  and `sha` directly. The sha binds the exact SQL the person saw, and a changed query is refused.
+  `saved_list` offers each query as `id#sha256`; the confirmed scope must hold exactly that one selection in
+  `scope.queries`. There is no caller query or sha override. The sha binds the exact SQL the person saw, and a changed
+  query is refused. The read path's table and function dependency reads are declared on the method and source.
 
-Every source is private: its owner is your Databricks identity. A read never starts a warehouse.
+Every source is explicitly classified and private: `databricks.queries` is `code` (personal SQL history),
+`databricks.runs` is `work` (workspace job runs, kept personal because it can mix identities) and `databricks.saved`
+is `work` (personal saved query result rows, which are arbitrary data rather than stored code). A read never starts a
+warehouse. `databricks.queries` and `databricks.runs` give one `changed` bus nudge after a successful provider write,
+scoped to the capability and account; `databricks.saved` is pull only because no plugin write changes it. Query and run
+events include their workspace link only on a declared Databricks host. No source declares an identity service, because
+the plugin has no verified issuer mapping to claim.
+
+`databricks.saved` is `metered` with no declared unit price, because the rate depends on the warehouse kind and has no
+verified source or date. A page reports only independently verified measured usage: DBU counts when whole and billed USD
+microdollars, never a fabricated zero or an unverified configured-rate estimate. Reads that can submit a billed statement (`query`,
+`explain`, `profile`, `table` with sample or lineage, `saved_read`) carry `effect: ask` and ask fresh on stock OpenCode
+with an unknown-price cost in vendor units; metadata-only `table` reads stay free.
 
 ## Methods
 
@@ -31,34 +44,57 @@ Every non-read method has its own plan method: the six change classes have `plan
 and its effects are not known before it runs. The stricter class is the safe one.
 
 `start` is class `write` with effect `ask`: it is the only method that starts a warehouse, and it asks at every level
-where it may run (it is off at `read-only`). A read or a plan never starts one: a stopped warehouse refuses with the
+where it may run (it is off at `read-only`). Every commit that can spend (`save`, `write`, `delete`, `share`, `export`,
+`run`, `admin`, `start`) carries `effect: ask`. A read or a plan never starts one: a stopped warehouse refuses with the
 start method as its next step, so the start's ask and its bill are never hidden inside a change the person approved for
 another reason.
+
+Every preview resolves its targets and answers a `cost` object with the units, a conditional upper bound in whole USD
+microdollars (`boundUsdMicros`), an estimate field clearly separated from a guaranteed upper bound (which stays null),
+the pricing gap (no verified source or date), and the missing host ceiling requirement. A plan starts or sends nothing;
+a path-sensitive save preview defers its `current_path()` check to paid execution. An unknown size, cluster bound,
+duration, price or auto-stop (including auto-stop 0) yields null bounds and an explicit gap, never a zero-dollar bound.
+On stock OpenCode a paid operation asks fresh every time with an unknown-price cost in vendor units, never zero USD;
+a hosted or signed-grant authority receives the exact conditional USD bound. The free control-plane paths (`cancel`,
+`stop`, a warehouse-edit `admin` commit, and `start` on an already running or starting warehouse that sends no start)
+remain available. Configured option limits such as `budget`, `maxRows`, `maxStartSize`, `maxRunSize`, `maxRunSeconds`,
+`maxSaveRows` and `maxSaveBytes` still refuse when exceeded. The local ledger records estimated reservations and settles
+elapsed execution time when a statement finishes; billed usage is reconciled separately in `system.billing.usage`.
 
 ## Actions
 
 - `databricks.write`, `databricks.delete`, `databricks.share`, `databricks.export`, `databricks.run`, `databricks.admin`,
   `databricks.save`, `databricks.cancel`, `databricks.stop` and `databricks.start` are the ten writes an app can offer a
   person. Each one previews with its `plan_*` method and commits with the matching commit method, which takes exactly
-  `{ planId }`.
-- Each action's input is the preview method's input without the account selector, and every property carries a title,
-  so a host can render the fields before the person commits.
+  `{ planId }`, and each has a title, description, `reversible: false` and explicit `effects`. `write`, `delete`,
+  `share`, `export`, `run`, `admin`, `save` and `start` declare `spend`; `write`, `delete`, `share`, `export`, `admin`,
+  `save`, `cancel` and `stop` are irreversible; `share` also declares `notify`; `run` can spend at job compute rates and
+  is irreversible.
+- Each action's input is the preview method's input without the account selector, and every rendered property carries a
+  title, so a host can render the fields before the person commits. An unconfirmed or declined export is never run.
 - A commit over RPC may carry a host-signed action grant. The plugin reads the host's published Ed25519 public key and
   records each grant's `jti` once in OpenCode storage; without a published key, the permission ask is the only
-  confirmation.
+  confirmation. Replaying a completed plan returns its first result without dispatching again; an uncertain submit
+  stays used and is never retried automatically.
 
 The four control plans preview one action on an object this account already owns, so a preview never shows a refusal the
 commit would then make:
 
-- `databricks.save` previews `plan_save`: it runs the read path, checks the explicit path and answers the format, path,
-  warehouse and limits. The commit writes the file; a file already at the path refuses the plan unless `overwrite` is
-  true.
+- `databricks.save` previews `plan_save`: it runs the read path without sending any statement, checks the explicit path
+  and answers the format, path, warehouse, limits and bounded statement cost. A path-sensitive read defers its
+  `current_path()` check to paid execution. On stock OpenCode the commit asks fresh with an unknown-price cost in vendor
+  units and writes the file after confirmation; a file already at the path refuses the plan unless `overwrite` is true.
 - `databricks.cancel` previews `plan_cancel`: it reads whose statement or run it is and whether it is still running. Only
-  work this identity started can be cancelled, and a finished object refuses the plan.
+  work this identity started can be cancelled, and a finished object refuses the plan. Its commit is a free
+  control-plane call and remains available.
 - `databricks.stop` previews `plan_stop`: it reads the warehouse and the statements on it, and refuses when another
-  identity's statement is running. The commit stops the warehouse, which ends its idle billing.
-- `databricks.start` previews `plan_start`: it checks the start policy and answers the least a start costs. The commit
-  charges the spend ledger before Databricks is asked, so a `refuse` budget stops it there.
+  identity's statement is running. The commit stops the warehouse, which ends its idle billing; it is free and remains
+  available.
+- `databricks.start` previews `plan_start`: it checks the start policy and answers the least estimate and conditional
+  upper bound in whole USD microdollars, with the auto-stop, rate provenance and host-ceiling gaps. A commit for a
+  stopped warehouse asks fresh on stock OpenCode and bills until it auto-stops; a running or starting warehouse
+  sends no start and remains a free no-op or wait. The local ledger keeps estimated DBU-hours only, never a bill; billed
+  usage is in `system.billing.usage`.
 
 <!-- generated:capabilities -->
 ### Methods
@@ -72,7 +108,7 @@ commit would then make:
 | `warehouses` | read | optional | `sql.warehouses.list` |
 | `explain` | read | optional | `unity-catalog.tables.get`, `unity-catalog.functions.get`, `sql.warehouses.get`, `sql.statements.query` |
 | `query` | read | optional | `unity-catalog.tables.get`, `unity-catalog.functions.get`, `sql.warehouses.get`, `sql.statements.query` |
-| `statement` | read | optional | `sql.statements.get`, `sql.statements.cancel` |
+| `statement` | read | optional | `sql.statements.get` |
 | `history` | read | optional | `scim.me.get`, `sql.history.queries.list` |
 | `profile` | read | optional | `unity-catalog.tables.get`, `unity-catalog.functions.get`, `sql.warehouses.get`, `sql.statements.query` |
 | `jobs` | read | optional | `jobs.jobs.list`, `jobs.runs.list`, `jobs.runs.get`, `jobs.runs.output.get` |
@@ -84,7 +120,7 @@ commit would then make:
 | `plan_run` | read | optional | `unity-catalog.tables.get`, `unity-catalog.schemas.list`, `unity-catalog.tables.list`, `unity-catalog.functions.list`, `unity-catalog.volumes.list`, `unity-catalog.registered-models.list`, `sql.warehouses.get`, `jobs.jobs.get`, `workspace.objects.list` |
 | `plan_admin` | read | optional | `unity-catalog.tables.get`, `unity-catalog.schemas.list`, `unity-catalog.tables.list`, `unity-catalog.functions.list`, `unity-catalog.volumes.list`, `unity-catalog.registered-models.list`, `sql.warehouses.get`, `jobs.jobs.get`, `workspace.objects.list` |
 | `events_list` | read | optional | `sql.history.queries.list`, `scim.me.get`, `jobs.runs.list`, `jobs.runs.get` |
-| `saved_read` | read | optional | `sql.queries.get`, `sql.warehouses.get`, `sql.statements.query`, `sql.statements.get`, `scim.me.get` |
+| `saved_read` | read | optional | `sql.queries.get`, `sql.warehouses.get`, `sql.statements.query`, `sql.statements.get`, `unity-catalog.tables.get`, `unity-catalog.functions.get`, `scim.me.get` |
 | `plan_save` | read | optional | `unity-catalog.tables.get`, `unity-catalog.schemas.list`, `unity-catalog.tables.list`, `unity-catalog.functions.list`, `unity-catalog.volumes.list`, `unity-catalog.registered-models.list`, `sql.warehouses.get`, `jobs.jobs.get`, `workspace.objects.list`, `sql.statements.query`, `sql.statements.get` |
 | `save` | export | optional | `unity-catalog.tables.get`, `unity-catalog.functions.get`, `sql.warehouses.get`, `sql.statements.query`, `sql.statements.get` |
 | `write` | write | optional | `unity-catalog.tables.get`, `unity-catalog.tables.list`, `unity-catalog.schemas.list`, `unity-catalog.functions.list`, `unity-catalog.functions.get`, `unity-catalog.volumes.list`, `unity-catalog.registered-models.list`, `sql.warehouses.get`, `sql.history.queries.list`, `sql.statements.change` |
@@ -104,23 +140,23 @@ commit would then make:
 
 ### Sources
 
-| Source | Kind | Reads or output | Method | Cost |
-|---|---|---|---|---|
-| `databricks.queries` | events | `x-databricks/query` | `events_list` | free |
-| `databricks.runs` | events | `x-databricks/run` | `events_list` | free |
-| `databricks.saved` | snapshot | `table` | `saved_read` | billed |
+| Source | Kind | Reads or output | Method | Category | Private | Operations | Cost |
+|---|---|---|---|---|---|---|---|
+| `databricks.queries` | events | `x-databricks/query` | `events_list` | code | true | `sql.history.queries.list`, `scim.me.get` | free |
+| `databricks.runs` | events | `x-databricks/run` | `events_list` | work | true | `jobs.runs.list`, `jobs.runs.get`, `scim.me.get` | free |
+| `databricks.saved` | snapshot | `table` | `saved_read` | work | true | `sql.queries.get`, `sql.warehouses.get`, `sql.statements.query`, `sql.statements.get`, `unity-catalog.tables.get`, `unity-catalog.functions.get`, `scim.me.get` | metered |
 
 ### Actions
 
-| Action | Effect | Preview | Commit |
+| Action | Effects | Preview | Commit |
 |---|---|---|---|
-| `databricks.write` | irreversible | `plan_write` | `write` |
-| `databricks.delete` | irreversible | `plan_delete` | `delete` |
-| `databricks.share` | notify | `plan_share` | `share` |
-| `databricks.export` | irreversible | `plan_export` | `export` |
-| `databricks.run` | irreversible | `plan_run` | `run` |
-| `databricks.admin` | irreversible | `plan_admin` | `admin` |
-| `databricks.save` | irreversible | `plan_save` | `save` |
+| `databricks.write` | spend, irreversible | `plan_write` | `write` |
+| `databricks.delete` | spend, irreversible | `plan_delete` | `delete` |
+| `databricks.share` | spend, notify, irreversible | `plan_share` | `share` |
+| `databricks.export` | spend, irreversible | `plan_export` | `export` |
+| `databricks.run` | spend, irreversible | `plan_run` | `run` |
+| `databricks.admin` | spend, irreversible | `plan_admin` | `admin` |
+| `databricks.save` | spend, irreversible | `plan_save` | `save` |
 | `databricks.cancel` | irreversible | `plan_cancel` | `cancel` |
 | `databricks.stop` | irreversible | `plan_stop` | `stop` |
 | `databricks.start` | spend | `plan_start` | `start` |

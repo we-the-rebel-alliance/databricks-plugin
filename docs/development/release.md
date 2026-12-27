@@ -1,7 +1,7 @@
 # Release
 
-A release is an annotated tag `v<version>` on a `master` commit whose CI passed. Only the owner decides a release; an
-agent never pushes a tag on its own.
+An annotated tag `v<version>` on a green commit of `master` starts `release.yml`. `v0.0.0-beta` is a beta release for
+OpenCode 2.6.7.
 
 ## Cut a release
 
@@ -35,7 +35,7 @@ The workflow checks the files against `SHA256SUMS` before it creates the Release
 There is no npm publish. A consumer installs the tag:
 
 ```sh
-opencode plugin add github:we-the-rebel-alliance/databricks-plugin#v<version>
+opencode plugin add github:we-the-rebel-alliance/databricks-plugin#v0.0.0-beta
 ```
 
 ## Before a release

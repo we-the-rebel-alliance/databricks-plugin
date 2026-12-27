@@ -15,16 +15,18 @@ const asOf = "2026-11-20T09:00:00.000Z"
 const workOwner = { id: "mailto:ana.silva@example.com", label: "Ana Silva" }
 const personalOwner = { id: "mailto:ana.silva@personal.example", label: "Ana Silva (personal)" }
 
-const event = (source, account, external_id, kind, occurred_at, title, labels) =>
+const event = (source, account, external_id, kind, occurred_at, title, labels, url = null, ids = undefined) =>
   makeEvent({
     source,
     account,
     external_id,
     kind,
+    ...(ids === undefined ? {} : { ids }),
     occurred_at,
     actors: [{ role: "author", id: account === "work" ? workOwner.id : personalOwner.id, name: account === "work" ? workOwner.label : personalOwner.label }],
     title,
     text: "",
+    url,
     labels,
   })
 
@@ -37,15 +39,36 @@ const page = (source, account, owner, events) =>
     { asOf },
   )
 
-const queryEvent = event("queries", "work", "query-work-1", "x-databricks/query", "2026-11-19T10:15:00.000Z", "SELECT count(*) FROM main.default.orders", ["SELECT", "FINISHED"])
-const runEvent = event("runs", "work", "run-work-1", "x-databricks/run", "2026-11-19T11:00:00.000Z", "Job nightly-refresh run 1 succeeded", ["SUCCESS"])
+const queryEvent = event(
+  "queries",
+  "work",
+  "query-work-1",
+  "x-databricks/query",
+  "2026-11-19T10:15:00.000Z",
+  "SELECT count(*) FROM main.default.orders",
+  ["SELECT", "FINISHED"],
+  "https://dbc-1.cloud.databricks.com/sql/history/query-work-1",
+  { queryId: "query-work-1", statementId: "query-work-1", warehouseId: "wh-small" },
+)
+const runEvent = event(
+  "runs",
+  "work",
+  "run-work-1",
+  "x-databricks/run",
+  "2026-11-19T11:00:00.000Z",
+  "Job nightly-refresh run 1 succeeded",
+  ["SUCCESS"],
+  "https://dbc-1.cloud.databricks.com/jobs/7/runs/101",
+  { runId: 101, jobId: 7 },
+)
 
-const probe = (source, answer) => ({ answer: { ...(source === undefined ? {} : { source }), account: "work", owner: workOwner, trust: "untrusted", ...answer } })
+const grantedScopes = ["sql", "unity-catalog", "query-history", "openid", "email", "profile", "offline_access", "jobs"]
+const probe = (source, answer) => ({ answer: { ...(source === undefined ? {} : { source }), account: "work", owner: workOwner, scopes: grantedScopes, trust: "untrusted", ...answer } })
 
 const status = statusAnswer({
   manifest,
   version: pkg.version,
-  hostVersion: "2.6.4",
+  hostVersion: "2.6.7",
   accounts: accountStatuses(
     [
       { alias: "work", profile: {} },
@@ -62,7 +85,7 @@ function recorded(id, change, preview, commit) {
   const outcome = { state: commit.state, trust: "untrusted", ...commit.fields }
   return {
     id,
-    preview: { answer: { output: { state: "planned", trust: "untrusted", ...preview }, changes: [change], trust: "untrusted" } },
+    preview: { answer: { output: { state: "planned", trust: "untrusted", ...preview }, changes: [change], cost: { usd_micros: 0, kind: "bound" }, trust: "untrusted" } },
     commit: { answer: { ...outcome, output: outcome } },
   }
 }
@@ -210,7 +233,7 @@ const fixture = {
   plugin: pkg.name,
   namespace: manifest.plugin.summary,
   accounts: {
-    real: false,
+    real: true,
     aliases: ["work", "personal"],
     required: { method: "catalog", code: "ACCOUNT_REQUIRED" },
     unknown: { method: "catalog", account: "nobodyhere", code: "ACCOUNT_UNKNOWN" },
@@ -230,7 +253,7 @@ const fixture = {
         answer: {
           data: { columns: [{ key: "name", label: "name" }, { key: "count", label: "count" }], rows: [{ name: "orders", count: 42 }] },
           asOf,
-          cost: { units: [{ per: "statement", count: 1 }] },
+          cost: { units: [{ per: "dbu", count: 1 }], usd_micros: 1250000 },
           trust: "untrusted",
         },
       },
@@ -263,6 +286,11 @@ const fixture = {
       stop: { planId: "plan_fixture_stop" },
       start: { planId: "plan_fixture_start" },
     },
+    calls: ["write", "delete", "share", "export", "run", "admin", "save", "cancel", "stop", "start"].map((method) => ({
+      method,
+      ask: "denied",
+      expect: { code: "PERMISSION_DENIED" },
+    })),
   },
 }
 

@@ -50,8 +50,9 @@ import type { Deps } from "../deps.js"
 import type { Call } from "../types.js"
 import { after, bindingOf, decodeState, encodeState, fits, iso, packIds, parseRef, refOf, unpackIds, type CursorState, type Tracked } from "./cursor.js"
 import { sourceError, sourceErrorOf } from "./errors.js"
-import { hostName, ownerOf, workspaceOwner, type Owner } from "./owner.js"
+import { addressOf, hostName, ownerOf, providerSubject, workspaceOwner, type Owner } from "./owner.js"
 import { recordsOf, type IdentityRecord } from "./records.js"
+import { runUrl, statementUrl } from "../../provider/workspace-links.js"
 
 /** The source names, as `events_list`'s `source` input and the descriptor's `input.source` name them. */
 export type SourceName = "queries" | "runs"
@@ -90,6 +91,10 @@ export const REF_PAGES = 20
 interface Item {
   readonly id: string
   readonly start: number
+  /** A run's job id, for its workspace link. */
+  readonly jobId?: number
+  /** The bounded identifiers its actions need, carried on the emitted event. */
+  readonly ids: Readonly<Record<string, string | number>>
   /** Present once the item is final; its event's `occurred_at`. */
   readonly end?: number
   /** Final with nothing to list (a final row without a terminal status): consumed without an event. */
@@ -590,9 +595,10 @@ function eventOf(context: Context, source: SourceName, item: Item): SourceEvent 
     occurred_at: item.end!,
     title: item.draft.title,
     text: "",
-    url: null,
+    url: source === "queries" ? statementUrl(context.host, item.id) ?? null : runUrl(context.host, Number(item.id), item.jobId) ?? null,
     labels: item.draft.labels,
     actors: item.draft.actors,
+    ids: item.ids,
   })
 }
 
@@ -648,9 +654,14 @@ async function provider<T>(work: () => Promise<T>): Promise<T> {
 
 const TERMINAL = new Set(["FINISHED", "FAILED", "CANCELED"])
 
-const userActor = (host: string, name: string) => (name.includes("@") ? `mailto:${name}` : `databricks:${host}:user:${name}`)
+const userActor = (name: string): string | undefined => {
+  const address = addressOf(name)
+  if (address !== undefined) return `mailto:${address}`
+  const subject = providerSubject(name)
+  return subject === undefined ? undefined : `databricks:${subject}`
+}
 
-function queryItem(query: HistoryQuery, host: string): Item {
+function queryItem(query: HistoryQuery): Item {
   const start = query.queryStartTimeMs
   const final = query.isFinal === true || (query.isFinal === undefined && TERMINAL.has(query.status))
   const reported = query.queryEndTimeMs ?? (query.durationMs === undefined ? undefined : start + query.durationMs)
@@ -661,10 +672,19 @@ function queryItem(query: HistoryQuery, host: string): Item {
   const client = query.clientApplication?.trim().slice(0, 64)
   const labels = [query.statementType, query.status, query.queryTags?.oc_tool, client].filter((label): label is string => typeof label === "string" && label.length > 0)
   const name = query.userName?.trim()
-  const actor = name ? { role: "author", id: userActor(host, name), name: name.slice(0, 200) } : query.userId === undefined ? undefined : { role: "author", id: `databricks:${host}:user:${query.userId}` }
+  const namedActor = name ? userActor(name) : undefined
+  const numericActor = query.userId === undefined ? undefined : providerSubject(String(query.userId))
+  const actor = name && namedActor !== undefined
+    ? { role: "author", id: namedActor, name: name.slice(0, 200) }
+    : numericActor === undefined ? undefined : { role: "author", id: `databricks:${numericActor}` }
   return {
     id: query.queryId,
     start,
+    ids: {
+      queryId: query.queryId,
+      statementId: query.queryId,
+      ...(query.warehouseId === undefined ? {} : { warehouseId: query.warehouseId }),
+    },
     ...(end === undefined ? {} : { end }),
     ...(final && !TERMINAL.has(query.status) ? { silent: true } : {}),
     draft: {
@@ -725,7 +745,7 @@ const queries: Adapter = {
         const start = query.queryStartTimeMs
         if (start < from || start > to) continue
         if (wanted.size > 0 && query.warehouseId !== undefined && !wanted.has(query.warehouseId)) continue
-        items.push(queryItem(query, context.host))
+        items.push(queryItem(query))
         if (oldest === undefined || start < oldest) oldest = start
       }
       pageToken = answer.nextPageToken
@@ -760,14 +780,14 @@ const queries: Adapter = {
       const ref = parseRef(key)
       if (ref === undefined) continue
       const rows = await allPages({ userIds: [Number(context.identity!.userId)], startMs: ref.second * 1000, endMs: ref.second * 1000 + 999, maxResults: 1000, includeMetrics: false })
-      for (const query of rows) if (refOf(query.queryId, query.queryStartTimeMs) === key) found.push(queryItem(query, context.host))
+      for (const query of rows) if (refOf(query.queryId, query.queryStartTimeMs) === key) found.push(queryItem(query))
     }
     // Ids (a cursor written before references): the `statement_ids` filter over the widest range the API takes.
     const ids = keys.filter((key) => parseRef(key) === undefined)
     if (ids.length > 0) {
       const wanted = new Set(ids)
       const rows = await allPages({ userIds: [Number(context.identity!.userId)], statementIds: ids, startMs: context.now - QUERY_RETENTION_MS + 60_000, endMs: context.now, maxResults: 1000, includeMetrics: false })
-      for (const query of rows) if (wanted.has(query.queryId)) found.push(queryItem(query, context.host))
+      for (const query of rows) if (wanted.has(query.queryId)) found.push(queryItem(query))
     }
     return { items: found, truncated }
   },
@@ -779,21 +799,28 @@ const RUN_TERMINAL = new Set(["TERMINATED", "SKIPPED", "INTERNAL_ERROR"])
 const GONE = new Set(["NOT_FOUND", "PERMISSION_DENIED", "INPUT_INVALID"])
 
 
-function runItem(run: RunInfo, host: string): Item {
+function runItem(run: RunInfo): Item {
   const terminal = RUN_TERMINAL.has(run.state.lifeCycleState)
   // `end_time` is 0 while a run is active; a terminal run without one ended when it started (a skipped run).
   const end = terminal ? Math.max(run.startTime, run.endTime && run.endTime > 0 ? run.endTime : run.startTime) : undefined
   const result = run.state.resultState ?? run.state.lifeCycleState
   const labels = [run.triggerType, result, run.runType].filter((label): label is string => typeof label === "string" && label.length > 0)
+  const creator = run.creatorUserName?.trim()
+  const creatorId = creator ? userActor(creator) : undefined
   return {
     id: String(run.runId),
     start: run.startTime,
+    ids: {
+      runId: run.runId,
+      ...(run.jobId === undefined ? {} : { jobId: run.jobId }),
+    },
+    ...(run.jobId === undefined ? {} : { jobId: run.jobId }),
     ...(end === undefined ? {} : { end }),
     draft: {
       kind: "x-databricks/run",
       title: `${run.runName ?? (run.jobId === undefined ? "run" : `job ${run.jobId}`)} run: ${result}, ${durationText((end ?? run.startTime) - run.startTime)}`,
       labels,
-      actors: run.creatorUserName === undefined ? [] : [{ role: "author", id: userActor(host, run.creatorUserName), name: run.creatorUserName }],
+      actors: creatorId === undefined || creator === undefined ? [] : [{ role: "author", id: creatorId, name: creator.slice(0, 200) }],
     },
   }
 }
@@ -845,7 +872,7 @@ const runs: Adapter = {
         calls += 1
         for (const run of answer.items) {
           if (run.startTime < from || run.startTime > to) continue
-          items.push(runItem(run, context.host))
+          items.push(runItem(run))
           if (oldest === undefined || run.startTime < oldest) oldest = run.startTime
         }
         pageToken = answer.nextPageToken
@@ -860,7 +887,7 @@ const runs: Adapter = {
     const found: Item[] = []
     for (const id of ids) {
       try {
-        found.push(runItem(await context.deps.databricks.getRun(context.account, Number(id), context.call.signal), context.host))
+        found.push(runItem(await context.deps.databricks.getRun(context.account, Number(id), context.call.signal)))
       } catch (error) {
         // A run that is gone (deleted, or past retention) or no longer readable is dropped: there is nothing to list.
         if (error instanceof DatabricksError && GONE.has(error.code)) continue

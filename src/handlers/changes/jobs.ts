@@ -16,6 +16,7 @@
  */
 import type { RunInfo } from "../../ports.js"
 import type { Handler } from "../types.js"
+import { runUrl } from "../../provider/workspace-links.js"
 import { accountOf, requireFeature } from "./context.js"
 
 /** The run output the model sees: Databricks returns at most 5 MB, and this is what of it is inline (design §4). */
@@ -44,11 +45,13 @@ const jobs: Handler<"jobs"> = async (input, call, deps) => {
     const output = input.output
       ? cutBytes((await deps.databricks.getRunOutput(account, input.runId, call.signal)).output ?? "", OUTPUT_LIMIT)
       : undefined
+    const url = runUrl(deps.auth.account(account).host, run.runId, run.jobId)
     return {
       state: "ok",
       trust: "untrusted",
       run: {
         id: run.runId,
+        ...(url ? { url } : {}),
         tasks: run.tasks.map((task) => ({ key: task.taskKey, state: task.state, ...(task.durationMs === undefined ? {} : { durationMs: task.durationMs }), ...(task.error ? { error: task.error } : {}) })),
         ...(output ? { output: output.text } : {}),
       },
@@ -63,12 +66,16 @@ const jobs: Handler<"jobs"> = async (input, call, deps) => {
     return {
       state: "ok",
       trust: "untrusted",
-      runs: page.items.map((run) => ({
-        id: run.runId,
-        state: stateOf(run),
-        startedAt: iso(run.startTime),
-        ...(durationOf(run) === undefined ? {} : { durationMs: durationOf(run) }),
-      })),
+      runs: page.items.map((run) => {
+        const url = runUrl(deps.auth.account(account).host, run.runId, run.jobId)
+        return {
+          id: run.runId,
+          ...(url ? { url } : {}),
+          state: stateOf(run),
+          startedAt: iso(run.startTime),
+          ...(durationOf(run) === undefined ? {} : { durationMs: durationOf(run) }),
+        }
+      }),
       ...(page.nextPageToken ? { nextPageToken: page.nextPageToken } : {}),
     }
   }

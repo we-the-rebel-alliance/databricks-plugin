@@ -15,7 +15,10 @@ import { METHOD_NAMES, methodOf } from "../../src/methods.js"
 
 interface Action {
   readonly id: string
-  readonly effect: string
+  readonly title: string
+  readonly description: string
+  readonly reversible: boolean
+  readonly effects: readonly string[]
   readonly preview: string
   readonly commit: string
   readonly input: Record<string, unknown>
@@ -86,16 +89,37 @@ describe("the declared actions", () => {
     expect(new Set(actions.map((action) => action.id)).size).toBe(actions.length)
   })
 
-  it("names a preview that plans and a different commit that commits it", () => {
+  it("names a preview that plans and a different commit that commits it, with complete metadata", () => {
     for (const action of actions) {
       expect(action.id.startsWith("databricks."), `${action.id} is not in the plugin's namespace`).toBe(true)
-      expect(["local", "notify", "spend", "irreversible"]).toContain(action.effect)
+      expect(typeof action.title === "string" && action.title.trim().length > 0, `${action.id} title`).toBe(true)
+      expect(typeof action.description === "string" && action.description.trim().length > 0, `${action.id} description`).toBe(true)
+      expect(action.reversible, `${action.id} has no tested undo action`).toBe(false)
+      expect(action.effects.length, `${action.id} effects`).toBeGreaterThan(0)
+      expect(new Set(action.effects).size, `${action.id} effects unique`).toBe(action.effects.length)
+      for (const effect of action.effects) expect(["local", "notify", "spend", "irreversible"]).toContain(effect)
+      if (action.effects.includes("local")) expect(action.effects).toEqual(["local"])
       expect(action.preview, `${action.id} previews and commits the same method`).not.toBe(action.commit)
       const preview = methodOf(action.preview as never)
       const commit = methodOf(action.commit as never)
       expect({ action: action.id, plans: preview?.plans }).toEqual({ action: action.id, plans: true })
       expect({ action: action.id, commits: commit?.commits }).toEqual({ action: action.id, commits: action.preview })
     }
+  })
+
+  it("declares the reviewed effects for each action", () => {
+    expect(Object.fromEntries(actions.map((action) => [action.id, action.effects]))).toEqual({
+      "databricks.write": ["spend", "irreversible"],
+      "databricks.delete": ["spend", "irreversible"],
+      "databricks.share": ["spend", "notify", "irreversible"],
+      "databricks.export": ["spend", "irreversible"],
+      "databricks.run": ["spend", "irreversible"],
+      "databricks.admin": ["spend", "irreversible"],
+      "databricks.save": ["spend", "irreversible"],
+      "databricks.cancel": ["irreversible"],
+      "databricks.stop": ["irreversible"],
+      "databricks.start": ["spend"],
+    })
   })
 
   it("takes exactly its preview method's input, without the account selector", () => {

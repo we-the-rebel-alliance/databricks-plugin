@@ -1,0 +1,19 @@
+{
+  "name": "alternate-brand-harbor-review",
+  "kind": "connection",
+  "brand": {
+    "name": "Harbor Labs",
+    "accent": "#1f6feb"
+  },
+  "stage": "review",
+  "account": "work",
+  "scopes": ["sql", "unity-catalog", "jobs"],
+  "expected": {
+    "stage": "review",
+    "title": "Connect Databricks",
+    "provider": "Databricks",
+    "accessCount": 3,
+    "contains": ["Harbor Labs", "Requested access (3)", "Connect Databricks"],
+    "excludes": ["Granted access", "Fieldnote", "Connected"]
+  }
+}

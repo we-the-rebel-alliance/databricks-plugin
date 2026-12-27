@@ -62,11 +62,16 @@ function hostKeys(): GrantKeys | undefined {
 }
 
 /**
+ * The in-flight jtis are shared process-wide, so two store instances over one host storage, or two wrappers over one
+ * backing store, cannot both pass the get-before-set window and consume the same grant twice.
+ */
+const inFlight = new Set<string>()
+
+/**
  * A durable single-use ledger. It never falls back to memory: missing or failing storage throws, so `verifyGrant`
  * refuses with `GRANT_STORE_UNAVAILABLE` rather than accepting a grant twice after a restart.
  */
 export function createGrantStore(storage: GrantStorage | undefined): GrantStore {
-  const inFlight = new Set<string>()
   return {
     async consume(claims: GrantClaims): Promise<boolean> {
       if (storage === undefined) throw new Error("GRANT_STORE_UNAVAILABLE: host storage is not available for action grant tracking.")

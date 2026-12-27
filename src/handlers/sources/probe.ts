@@ -29,8 +29,9 @@ const probe: Handler<"probe"> = async (input, call, deps) => {
   }
   const host = deps.auth.account(account).host
   const me = await deps.databricks.me(account, call.signal)
+  const token = await deps.auth.token(account, [], call.signal)
   recordsOf(deps).put(account, host, { userId: me.id, userName: me.userName, ...(me.displayName ? { displayName: me.displayName } : {}), at: deps.clock.now() })
-  return probeResult({ source: name, account, owner: ownerOf(me, host) })
+  return probeResult({ source: name, account, owner: ownerOf(me, host) }, { scopes: token.scopes })
 }
 
 export default probe

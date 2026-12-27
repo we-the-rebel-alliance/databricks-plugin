@@ -84,9 +84,9 @@ const stop: Handler<"stop"> = async (_input, call, deps) => {
   unchanged(plan, "id", check.warehouse.id)
   unchanged(plan, "state", check.warehouse.state)
   unchanged(plan, "size", check.warehouse.clusterSize)
-  unchanged(plan, "autoStopMinutes", check.warehouse.autoStopMins)
-  unchanged(plan, "minClusters", check.warehouse.minNumClusters)
-  unchanged(plan, "maxClusters", check.warehouse.maxNumClusters)
+  unchanged(plan, "autoStopMinutes", check.warehouse.autoStopMins ?? null)
+  unchanged(plan, "minClusters", check.warehouse.minNumClusters ?? null)
+  unchanged(plan, "maxClusters", check.warehouse.maxNumClusters ?? null)
   if (check.alreadyStopped) {
     return withOutcome({ state: "ok" as const, trust: "untrusted" as const, warehouse: check.warehouse.id, stopped: false, next: "It is already stopped: nothing was sent. An idle warehouse that is STOPPED bills nothing." })
   }

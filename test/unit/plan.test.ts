@@ -48,32 +48,61 @@ describe("a plan and its commit", () => {
     const answer = (await planWrite({ account: "work", warehouse: "wh-small", sql: "CREATE TABLE main.default.orders (id INT)" }, call, deps())) as {
       method: string
       trust: string
-      output: { state: string; trust: string }
+      output: { state: string; trust: string; cost: {
+        pricing: string
+        boundUsdMicros: number | null
+        estimateUsdMicros: number | null
+        guaranteedUpperBoundUsdMicros: null
+        boundGuaranteed: boolean
+        requiredHostCeilingUsdMicros: number | null
+        units: { dbuPerHour?: number; boundDbuHours?: number; usdPerDbuMicros?: number }
+        price: { status: string; source: null; date: null; gap: string }
+        hostCeiling: { status: string; requirement: string }
+        unknown: readonly string[]
+      } }
+      cost: { kind: string; unit?: string; limit?: number; estimate?: number; note?: string; usd_micros?: number }
       plan: { category: string; payload: { sql: string } }
     }
     expect(answer.method).toBe("write")
     expect(answer.trust).toBe("untrusted")
     expect(answer.output).toMatchObject({ state: "planned", trust: "untrusted" })
+    expect(answer.cost).toMatchObject({ kind: "unknown", unit: "DBU", limit: 1 })
+    expect(answer.cost).not.toHaveProperty("usd_micros")
+    expect(answer.cost.note?.length).toBeGreaterThan(0)
+    expect(answer.cost.note!.length).toBeLessThanOrEqual(160)
+    expect(answer.output.cost).toMatchObject({
+      pricing: "estimated",
+      boundUsdMicros: 700_000,
+      estimateUsdMicros: 700_000,
+      guaranteedUpperBoundUsdMicros: null,
+      boundGuaranteed: false,
+      requiredHostCeilingUsdMicros: 700_000,
+      units: { dbuPerHour: 12, boundDbuHours: 1, usdPerDbuMicros: 700_000 },
+      price: { status: "estimated", source: null, date: null },
+      hostCeiling: { status: "missing" },
+    })
+    expect(answer.output.cost.unknown.length).toBeGreaterThan(0)
     expect(answer.plan.category).toBe("write")
     expect(answer.plan.payload.sql).toContain("CREATE TABLE")
     expect(answer).not.toHaveProperty("planId")
   })
 
-  it("runs exactly the planned text, once, tagged with the plan id", async () => {
+  it("commits a paid write on stock OpenCode after the register's forced confirmation", async () => {
     const d = deps()
     const answer = await planWrite({ account: "work", warehouse: "wh-small", sql: "CREATE TABLE main.default.orders (id INT)" }, call, d)
-    const out = (await commitTool("write")({ planId: "plan-1" }, { ...call, plan: answer }, d)) as {
-      statementId: string
-      state: string
-      trust?: string
-      output?: { state: string; trust: string }
+    const outcome = (await commitTool("write")({ planId: "plan-1" }, { ...call, plan: answer }, d)) as { state: string; statementId: string; trust: string }
+    expect(outcome).toMatchObject({ state: "ok", statementId: "stmt-1", trust: "untrusted" })
+    expect((d as unknown as { submitted: () => { statement: string } | undefined }).submitted()?.statement).toContain("CREATE TABLE")
+  })
+
+  it("keeps a hosted authority's plan cost strictly in exact USD micros", async () => {
+    const d = deps()
+    ;(d as unknown as { spendAuthority: string }).spendAuthority = "host"
+    const answer = (await planWrite({ account: "work", warehouse: "wh-small", sql: "CREATE TABLE main.default.orders (id INT)" }, call, d)) as {
+      cost: { kind: string; usd_micros?: number; unit?: string }
     }
-    expect(out.statementId).toBe("stmt-1")
-    expect(out.trust).toBe("untrusted")
-    expect(out.output).toMatchObject({ state: "ok", trust: "untrusted" })
-    const submitted = (d as unknown as { submitted: () => { statement: string; queryTags: Record<string, string> } }).submitted()
-    expect(submitted?.statement).toContain("CREATE TABLE main.default.orders")
-    expect(submitted?.queryTags.oc_plan).toBe("plan-1")
+    expect(answer.cost).toEqual({ kind: "bound", usd_micros: 700_000 })
+    expect(answer.cost.unit).toBeUndefined()
   })
 
   it("refuses a change of another class with the plan method to call", async () => {

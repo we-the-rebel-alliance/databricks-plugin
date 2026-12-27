@@ -66,9 +66,13 @@ export interface Warehouse {
   readonly warehouseType: "PRO" | "CLASSIC" | "TYPE_UNSPECIFIED"
   readonly serverless: boolean
   readonly clusterSize: string
-  readonly autoStopMins: number
-  readonly minNumClusters: number
-  readonly maxNumClusters: number
+  /** Unknown when Databricks omitted the field: never defaulted to a fabricated bound. */
+  readonly autoStopMins?: number
+  /** Unknown when Databricks omitted the field: never defaulted to a fabricated bound. */
+  readonly minNumClusters?: number
+  /** The hard maximum cluster bound used for cost reservation; unknown when Databricks omitted it. */
+  readonly maxNumClusters?: number
+  /** The current active cluster count snapshot; zero means no cluster is currently running. */
   readonly numClusters?: number
   /** Beta: the warehouse's statement timeout, seconds. */
   readonly statementTimeoutSeconds?: number
@@ -315,9 +319,9 @@ export interface DatabricksPort {
   listSchemas(account: string, catalog: string, page: { readonly pageToken?: string; readonly maxResults?: number }, signal: AbortSignal): Promise<Page<{ readonly name: string; readonly comment?: string; readonly owner?: string }>>
   listTables(account: string, catalog: string, schema: string, page: { readonly pageToken?: string; readonly maxResults?: number }, signal: AbortSignal): Promise<Page<{ readonly name: string; readonly tableType: string; readonly comment?: string; readonly owner?: string; readonly updatedAt?: number }>>
   getTable(account: string, fullName: string, signal: AbortSignal): Promise<TableInfo>
-  listFunctions(account: string, catalog: string, schema: string, page: { readonly pageToken?: string }, signal: AbortSignal): Promise<Page<{ readonly name: string; readonly routineBody: string }>>
+  listFunctions(account: string, catalog: string, schema: string, page: { readonly pageToken?: string; readonly maxResults?: number }, signal: AbortSignal): Promise<Page<{ readonly name: string; readonly routineBody: string }>>
   getFunction(account: string, fullName: string, signal: AbortSignal): Promise<FunctionInfo>
-  listVolumes(account: string, catalog: string, schema: string, page: { readonly pageToken?: string }, signal: AbortSignal): Promise<Page<{ readonly name: string; readonly volumeType: string }>>
+  listVolumes(account: string, catalog: string, schema: string, page: { readonly pageToken?: string; readonly maxResults?: number }, signal: AbortSignal): Promise<Page<{ readonly name: string; readonly volumeType: string }>>
   /**
    * Every registered model in a schema (`GET /api/2.1/unity-catalog/models?catalog_name=&schema_name=`, operation
    * `unity-catalog.registered-models.list`, free). Package B follows `next_page_token` to its end — a page may hold zero
@@ -368,6 +372,8 @@ export interface ReadRequest {
   readonly schema?: string
   /** The saved source: refuse unless the warehouse is already RUNNING (design §11.3). */
   readonly runningOnly?: boolean
+  /** A free plan preview: defer any current_path() statement probe to paid execution and send no statement. */
+  readonly preview?: boolean
   /** The call's own `wait`, in seconds: how long to wait for a STARTING warehouse. Defaults to the `wait` option. */
   readonly wait?: number
   /** The calling tool, for its table asserts (`databricks.<tool>` on `<account>:table:…`). */
@@ -382,6 +388,10 @@ export interface PreparedRead {
   /** `analyzeRead(sql).sent`, unchanged. */
   readonly sent: string
   readonly warehouseId: string
+  /** The default catalog the statement carries: the call's, or the account's default. */
+  readonly catalog?: string
+  /** The default schema the statement carries: the call's, or the account's default. */
+  readonly schema?: string
   /** The warehouse as the guard last read it (RUNNING): its size, type and clusters, for cost text and the ledger. */
   readonly warehouse: Warehouse
   /** Resolved tables, `catalog.schema.table`. */
@@ -389,6 +399,8 @@ export interface PreparedRead {
   /** `AccountInfo.enforcement`, read when the read was prepared. */
   readonly enforcement: EnforcementKind
   readonly warnings: readonly { readonly code: string; readonly message: string }[]
+  /** True when a preview deferred a path-sensitive read's current_path() probe to paid execution. */
+  readonly pathCheckDeferred?: boolean
 }
 
 export interface ReadGuardPort {
@@ -409,9 +421,11 @@ export interface Charge {
   readonly account: string
   readonly sessionId?: string
   readonly warehouseId: string
-  readonly kind: "start" | "statement" | "saved-read"
+  readonly kind: "start" | "statement" | "saved-read" | "reservation" | "settlement" | "uncertain"
   readonly dbuHours: number
   readonly statementId?: string
+  /** Binds a preflight reservation to its later settlement or release. */
+  readonly reservationId?: string
 }
 
 export interface SpendTotals {
@@ -422,10 +436,38 @@ export interface SpendTotals {
   readonly estimate: true
 }
 
+export interface StatementReservationResult {
+  readonly reserved: boolean
+  readonly exceeded?: string
+  readonly totals: SpendTotals
+  /** The reservation's timestamp; settlement credits the same local day. */
+  readonly at?: string
+}
+
+export interface StatementSettlement {
+  readonly account: string
+  readonly sessionId?: string
+  readonly warehouseId: string
+  readonly reservationId: string
+  readonly statementId?: string
+  readonly reservedDbuHours: number
+  readonly dbuHours: number
+  /** The reservation's timestamp, so its correction stays on the reservation's day. */
+  readonly reservedAt?: string
+}
+
 export interface LedgerPort {
   totals(account: string, sessionId?: string): Promise<SpendTotals>
   /** Records a charge unless a `refuse` budget would be exceeded; `exceeded` names the limit (BUDGET_REACHED). */
   charge(charge: Omit<Charge, "at">, budget?: Budget): Promise<{ readonly recorded: boolean; readonly exceeded?: string; readonly totals: SpendTotals }>
+  /**
+   * Atomically reserves a known bounded charge under the same lock and budget check as `charge`. A `refuse` budget
+   * that the reservation would exceed reserves nothing. Absent on simple test doubles: the budget helper then falls
+   * back to `charge` before dispatch.
+   */
+  reserve?(charge: Omit<Charge, "at">, budget?: Budget): Promise<StatementReservationResult>
+  /** Settles a reservation to the statement's estimate by appending the difference; the reservation never double counts. */
+  settle?(settlement: StatementSettlement, budget?: Budget): Promise<{ readonly exceeded?: string; readonly totals: SpendTotals }>
   /**
    * The warehouse starts this plugin charged for the account at or after `sinceMs`, oldest first: the ledger's own
    * `start` lines, read back (review of #10, request 4). Package F scopes its cleanup suggestions to them. `sessionId`

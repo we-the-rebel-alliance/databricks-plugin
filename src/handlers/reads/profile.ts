@@ -20,7 +20,7 @@
 import { DatabricksError } from "../../domain/errors.js"
 import { prepareRead } from "../../provider/guards/read.js"
 import type { Handler } from "../types.js"
-import { accountOf, failureOf, submitRead, warehouseUse } from "./context.js"
+import { accountOf, failureOf, submitRead, waitWithinLimit, warehouseUse } from "./context.js"
 import { PROFILE_PERCENTILES, PROFILE_TOP, profileQuery } from "./sql.js"
 import { cellValue } from "./values.js"
 
@@ -69,9 +69,10 @@ function asCount(value: unknown): number | undefined {
 }
 
 const profile: Handler<"profile"> = async (input, call, deps) => {
-  const account = accountOf(input, deps)
   if (!input.table && !input.sql) throw new DatabricksError("INPUT_INVALID", "A profile needs a table or a sql to profile.", "Pass table with columns, or sql with columns.")
   if (input.table && input.sql) throw new DatabricksError("INPUT_INVALID", "A profile takes a table or a sql, not both.", "Pass table, or sql.")
+  const account = accountOf(input, deps)
+  const wait = waitWithinLimit(deps, deps.options.wait)
   const sql = profileQuery({
     ...(input.table ? { table: input.table } : {}),
     ...(input.sql ? { sql: input.sql } : {}),
@@ -84,7 +85,7 @@ const profile: Handler<"profile"> = async (input, call, deps) => {
       account,
       sql,
       ...(input.warehouse ? { warehouse: input.warehouse } : {}),
-      wait: deps.options.wait,
+      wait,
       tool: "profile",
       sessionID: call.sessionID,
       messageID: call.messageID,
@@ -92,8 +93,16 @@ const profile: Handler<"profile"> = async (input, call, deps) => {
     },
     call.signal,
   )
-  const wait = deps.options.wait
-  const { answer } = await submitRead(deps, { account, tool: "profile", call, prepared, rowLimit: 1, wait })
+  const { answer, usageWarning } = await submitRead(deps, {
+    account,
+    tool: "profile",
+    call,
+    prepared,
+    rowLimit: 1,
+    wait,
+    ...(prepared.catalog ? { catalog: prepared.catalog } : {}),
+    ...(prepared.schema ? { schema: prepared.schema } : {}),
+  })
   const failure = failureOf(answer, wait)
   if (failure) throw failure
   const types = (answer.manifest?.columns ?? []).map((column) => column.typeName)
@@ -114,7 +123,7 @@ const profile: Handler<"profile"> = async (input, call, deps) => {
       ...(top ? { top } : {}),
     }
   })
-  const warnings = [...prepared.warnings]
+  const warnings = [...prepared.warnings, ...(usageWarning ? [usageWarning] : [])]
   return {
     state: "ok",
     trust: "untrusted",

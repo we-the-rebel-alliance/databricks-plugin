@@ -18,7 +18,7 @@ import type { Deps } from "./handlers/deps.js"
 
 export default Plugin.define({
   id: manifest.plugin.name,
-  async setup(ctx) {
+  async setup(ctx, hostRegistration?: typeof register) {
     assertHost(ctx, manifest)
     // Check every skill before anything registers, so a malformed file fails setup with one clear error.
     const skills = readSkills()
@@ -26,6 +26,7 @@ export default Plugin.define({
     try {
       const options = loadOptions(ctx.options)
       const auth = await createAuth({ ctx, manifest, options })
+      const grant = grantWiringFor(ctx, packageName)
       const ports = {
         options,
         access: options.access,
@@ -33,6 +34,7 @@ export default Plugin.define({
         databricks: createDatabricksClient({ auth: auth.port }),
         ledger: createLedger(),
         clock: { now: Date.now, uuid: () => crypto.randomUUID() },
+        spendAuthority: hostRegistration === undefined && grant === undefined ? ("plugin-local" as const) : ("host" as const),
       }
       const deps: Deps = { ...ports, reads: createReadGuard(ports) }
       const handlers = createHandlers({
@@ -43,8 +45,7 @@ export default Plugin.define({
         accountProblems: auth.problems,
         ...(auth.accountDetails === undefined ? {} : { accountDetails: auth.accountDetails }),
       })
-      const grant = grantWiringFor(ctx, packageName)
-      const registration = await register(ctx, manifest, handlers, {
+      const registration = await (hostRegistration ?? register)(ctx, manifest, handlers, {
         ...(grant === undefined ? {} : { grant }),
         telemetry: { version },
       })

@@ -45,8 +45,9 @@ describe("the action-grant wiring", () => {
     const wiring = grantWiringFor({ storage: storage() }, "@we-the-rebel-alliance/databricks-plugin")
     expect(wiring?.audience).toBe("@we-the-rebel-alliance/databricks-plugin")
     expect(wiring?.keys.keys["host_2026_12"]).toBeDefined()
-    expect(await wiring?.store.consume(claims)).toBe(true)
-    expect(await wiring?.store.consume(claims)).toBe(false)
+    if (wiring?.store === undefined) throw new Error("expected a grant store")
+    expect(await wiring.store.consume(claims)).toBe(true)
+    expect(await wiring.store.consume(claims)).toBe(false)
   })
 
   it("is absent when the host publishes no key", () => {
@@ -105,5 +106,53 @@ describe("the action-grant wiring", () => {
     expect(await second).toBe(false)
     release()
     expect(await first).toBe(true)
+  })
+
+  it("shares the in-flight lock across stores over one storage so a grant is consumed once", async () => {
+    let release!: () => void
+    const gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    const values = new Map<string, unknown>()
+    const shared = {
+      async get(key: string) {
+        await gate
+        return values.get(key)
+      },
+      async set(key: string, value: unknown) {
+        values.set(key, value)
+      },
+    }
+    const first = createGrantStore(shared)
+    const second = createGrantStore(shared)
+    const one = first.consume(claims)
+    const two = second.consume(claims)
+    expect(await two).toBe(false)
+    release()
+    expect(await one).toBe(true)
+    expect(values.size).toBe(1)
+  })
+
+  it("rejects without accepting the grant when the durable write fails", async () => {
+    const values = new Map<string, unknown>()
+    const failing = createGrantStore({
+      async get(key: string) {
+        return values.get(key)
+      },
+      async set() {
+        throw new Error("storage is unavailable")
+      },
+    })
+    await expect(failing.consume(claims)).rejects.toThrow("storage is unavailable")
+    const working = createGrantStore({
+      async get(key: string) {
+        return values.get(key)
+      },
+      async set(key: string, value: unknown) {
+        values.set(key, value)
+      },
+    })
+    expect(await working.consume(claims)).toBe(true)
+    expect(await working.consume(claims)).toBe(false)
   })
 })

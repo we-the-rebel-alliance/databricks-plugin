@@ -17,4 +17,31 @@ describe("the warehouse start", () => {
     const rule = rulesFor(manifest, "all").find((entry) => entry.action === "databricks.start")
     expect(rule).toEqual({ action: "databricks.start", resource: "*", effect: "ask" })
   })
+
+  it("asks for every read that can submit a billed statement, and not for free control-plane reads", () => {
+    for (const name of ["query", "explain", "profile", "table", "saved_read"] as const) {
+      const method = methodOf(name)
+      expect(method.effect, name).toBe("ask")
+      expect(effectFor(method, "all"), name).toBe("ask")
+      expect(effectFor(method, "read-only"), name).toBe("ask")
+    }
+    for (const name of ["catalog", "warehouses", "history", "jobs", "workspace", "events_list", "probe", "saved_list", "status"] as const) {
+      expect(methodOf(name).effect, name).toBeUndefined()
+      expect(effectFor(methodOf(name), "all"), name).toBe("allow")
+    }
+  })
+
+  it("asks on every commit that can spend, and never on a free preview", () => {
+    for (const name of ["save", "write", "delete", "share", "export", "run", "admin", "start"] as const) {
+      const method = methodOf(name)
+      expect(method.class, name).not.toBe("read")
+      expect(method.effect, name).toBe("ask")
+      expect(effectFor(method, "all"), name).toBe("ask")
+      expect(effectFor(method, "read-only"), name).toBe("deny")
+    }
+    for (const name of ["plan_save", "plan_write", "plan_delete", "plan_share", "plan_export", "plan_run", "plan_admin", "plan_cancel", "plan_stop", "plan_start"] as const) {
+      expect(methodOf(name).class, name).toBe("read")
+      expect(methodOf(name).effect, name).toBeUndefined()
+    }
+  })
 })

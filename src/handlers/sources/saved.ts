@@ -1,23 +1,23 @@
 /**
  * `databricks.saved`, the snapshot source (design §11.3), and its `scope.suggest` (`saved_list`):
  *
- * - `saved_read` takes the bound saved query's id and SQL hash, refuses a query whose text changed (`INPUT_INVALID`, "the
- *   saved query changed since you chose it"), runs the full read path on the query's warehouse, and **only if that
- *   warehouse is already RUNNING** (`UNAVAILABLE`, "the warehouse is stopped, and this source never starts one"): this
- *   source never starts a warehouse, so it never bills for a start;
- * - it shapes the answer into the registry's `table` — at most 8 columns and 100 rows, cells cut at 200 characters —
- *   and a larger result is `TOO_LARGE`, never silently truncated;
+ * - `saved_read` accepts exactly one `id#sha256` selection in `scope.queries`; there is no caller override field,
+ *   the hash is required, and the query's current text must still match it (`INPUT_INVALID`, "the saved query changed
+ *   since you chose it"). It fetches that exact query, verifies its id and hash, runs the full read path on the query's
+ *   warehouse, and **only if that warehouse is already RUNNING** (`UNAVAILABLE`, "the warehouse is stopped, and this
+ *   source never starts one"): this source never starts a warehouse, so it never bills for a start;
+ * - it shapes the answer into the registry's `table` at most 8 columns and 100 rows, cells cut at 200 characters, and
+ *   a larger result is `TOO_LARGE`, never silently truncated;
  * - `saved_list` is the bind-time suggestion: the account's saved queries as `id#sha256` options, so the id a person
  *   confirms carries the exact SQL text it was chosen as.
  *
- * The contract's register asks each method's declared operations before it runs; the read path and the warehouse policy
- * are the same ones every other read uses.
+ * The contract's register asks each method's declared operations before it runs; the read path's table and function
+ * dependency reads are declared on the method and source, and the warehouse policy is the same one every read uses.
  */
 import { createHash } from "node:crypto"
 import { sourceError, sourceErrorOf } from "./errors.js"
 import { typedCell } from "../save/inline.js"
-import { chargeStatement } from "../../provider/guards/budget.js"
-import { sizeOf } from "../../provider/guards/warehouse.js"
+import { reserveStatement, settleStatement } from "../../provider/guards/budget.js"
 import { DatabricksError } from "../../domain/errors.js"
 import type { StatementAnswer, Warehouse } from "../../ports.js"
 import type { Deps } from "../deps.js"
@@ -32,8 +32,12 @@ export interface TableData {
 export interface SnapshotAnswer {
   readonly data: TableData
   readonly asOf: string
-  /** This read's own cost: the warehouse it ran on and its estimated $/hour. The source never starts one. */
-  readonly cost: { readonly units: readonly { readonly per: string; readonly count: number }[] }
+  /** Independently verified measured usage when available; an unverified cost is omitted, never estimated or zero. */
+  readonly cost?: {
+    readonly units?: readonly { readonly per: string; readonly count: number }[]
+    readonly usd?: number
+    readonly usd_micros?: number
+  }
   readonly trust: "untrusted"
 }
 
@@ -54,31 +58,43 @@ function cell(value: unknown): string | number | boolean | null {
 
 export interface SavedInput {
   readonly account: string
-  readonly query?: string
-  readonly sha?: string
-  /** The confirmed scope: `queries` holds the selected saved-query id, optionally `id#sha`. */
+  /** The confirmed scope: `queries` holds exactly one `id#sha256` selection. */
   readonly scope?: Readonly<Record<string, readonly string[]>>
 }
 
 /** `saved_read`: the snapshot, after the read path, on a warehouse that is already running. */
 export async function savedRead(deps: Deps, input: SavedInput, call: Call): Promise<SnapshotAnswer> {
-  const selected = input.query ?? input.scope?.["queries"]?.[0]
+  const scope = input.scope
+  const scopeKeys = scope === undefined ? [] : Object.keys(scope)
+  const queries = scope?.["queries"]
+  if (scopeKeys.length !== 1 || scopeKeys[0] !== "queries" || !Array.isArray(queries) || queries.length !== 1) {
+    throw sourceError(
+      "INPUT_INVALID",
+      "A saved read needs exactly one query in scope.queries, bound as id#sha256.",
+      "Choose one query from saved_list, confirm its scope.queries as [id#sha256], then read it.",
+    )
+  }
+  const selected = queries[0]!
   if (typeof selected !== "string" || selected.length === 0 || selected.length > 200) {
-    throw sourceError("INPUT_INVALID", "No saved query was chosen.", "Bind one of the queries saved_list offers, then read it.")
+    throw sourceError("INPUT_INVALID", "The saved query binding is not an id#sha256 selection.", "Choose the query again from saved_list.")
   }
-  const [queryId, boundSha] = selected.split("#", 2)
-  if (queryId === undefined || queryId.length === 0) throw sourceError("INPUT_INVALID", "No saved query was chosen.", "Bind one of the queries saved_list offers, then read it.")
-  const wantedSha = input.sha ?? boundSha
-  if (wantedSha !== undefined && !/^[0-9a-f]{64}$/u.test(wantedSha)) {
-    throw sourceError("INPUT_INVALID", "The saved query's sha256 is not a sha256.", "Choose the query again from saved_list.")
+  const match = /^([^#\s]{1,135})#([0-9a-f]{64})$/u.exec(selected)
+  if (match === null) {
+    throw sourceError("INPUT_INVALID", "The saved query binding must be id#sha256, with the exact 64-character sha256 of its SQL.", "Choose the query again from saved_list, and pass the id#sha256 it offers.")
   }
+  const queryId = match[1]!
+  const boundSha = match[2]!
   let query: Awaited<ReturnType<Deps["databricks"]["getQuery"]>>
   try {
-    query = await deps.databricks.getQuery(input.account, queryId!, call.signal)
+    query = await deps.databricks.getQuery(input.account, queryId, call.signal)
   } catch (error) {
     throw sourceErrorOf(error)
   }
-  if (wantedSha !== undefined && sha256(query.queryText) !== wantedSha) {
+  if (query.id !== queryId) {
+    throw sourceError("INPUT_INVALID", "Databricks answered another saved query than the bound one.", "Choose the query again from saved_list, then read it.")
+  }
+  const sql = query.queryText
+  if (sha256(sql) !== boundSha) {
     throw sourceError("INPUT_INVALID", "The saved query changed since you chose it.", "Choose the query again in the source's binding, and read it with its new sha256.")
   }
   if (query.warehouseId === undefined || query.warehouseId.length === 0) {
@@ -98,7 +114,7 @@ export async function savedRead(deps: Deps, input: SavedInput, call: Call): Prom
     prepared = await deps.reads.prepare(
       {
         account: input.account,
-        sql: query.queryText,
+        sql,
         warehouse: query.warehouseId,
         runningOnly: true,
         tool: "saved_read",
@@ -112,8 +128,19 @@ export async function savedRead(deps: Deps, input: SavedInput, call: Call): Prom
     // The read path's refusals (a missing sign-in, a fence, a policy) are the source contract's, not this plugin's.
     throw sourceErrorOf(error)
   }
-  let answer: StatementAnswer
+  let reservation: Awaited<ReturnType<typeof reserveStatement>>
+  try {
+    reservation = await reserveStatement(deps.ledger, deps.clock, deps.options, {
+      account: input.account,
+      sessionId: call.sessionID,
+      warehouse: prepared.warehouse,
+      maxDurationMs: (deps.options.maxRunSeconds + 60) * 1000,
+    })
+  } catch (error) {
+    throw sourceErrorOf(error)
+  }
   const startedAt = deps.clock.now()
+  let answer: StatementAnswer
   try {
     answer = await deps.databricks.submit(
       {
@@ -121,6 +148,8 @@ export async function savedRead(deps: Deps, input: SavedInput, call: Call): Prom
         operation: "sql.statements.query",
         statement: prepared.sent,
         warehouseId: prepared.warehouseId,
+        ...(prepared.catalog ? { catalog: prepared.catalog } : {}),
+        ...(prepared.schema ? { schema: prepared.schema } : {}),
         rowLimit: MAX_ROWS + 1,
         byteLimit: 1024 * 1024,
         disposition: "INLINE",
@@ -131,46 +160,52 @@ export async function savedRead(deps: Deps, input: SavedInput, call: Call): Prom
       },
       call.signal,
     )
-    if (answer.ambiguous) throw new DatabricksError("UNAVAILABLE", "The submit got no answer, so the statement may have run.", "Check databricks_history({}) before calling again.")
-    if (answer.state === "PENDING" || answer.state === "RUNNING") answer = await deps.databricks.waitForStatement(input.account, answer.statementId, { untilMs: deps.clock.now() + deps.options.maxRunSeconds * 1000 }, call.signal)
+    if (answer.ambiguous) throw new DatabricksError("UNAVAILABLE", "The submit got no answer, so the statement is uncertain and may have run.", "Do not retry automatically. Reconcile its actual usage in system.billing.usage against the kept local reservation; databricks_history({}) shows the statement.")
+    if (answer.state === "PENDING" || answer.state === "RUNNING") {
+      answer = await deps.databricks.waitForStatement(input.account, answer.statementId, { untilMs: deps.clock.now() + deps.options.maxRunSeconds * 1000 }, call.signal)
+      if (answer.state === "PENDING" || answer.state === "RUNNING") {
+        await deps.databricks.cancelStatement?.(input.account, answer.statementId, AbortSignal.timeout(10_000)).catch(() => undefined)
+      }
+    }
   } catch (error) {
     throw sourceErrorOf(error)
   }
-  // A terminal statement is charged to the spend ledger as every read's is (design §6.2: saved-source reads count the
-  // same way). The ledger never throws: the statement already ran.
-  if (answer.state === "SUCCEEDED" || answer.state === "FAILED" || answer.state === "CANCELED") {
-    const size = sizeOf(prepared.warehouse)
-    if (size) {
-      await chargeStatement(deps.ledger, deps.clock, deps.options, {
-        account: input.account,
-        sessionId: call.sessionID,
-        warehouseId: prepared.warehouseId,
-        statementId: answer.statementId,
-        size,
-        autoStopMinutes: prepared.warehouse.autoStopMins,
-        clusters: Math.max(1, prepared.warehouse.numClusters ?? prepared.warehouse.minNumClusters ?? 1),
-        durationMs: Math.max(0, deps.clock.now() - startedAt),
-      })
-    }
+  const durationMs = Math.max(0, deps.clock.now() - startedAt)
+  let settled: Awaited<ReturnType<typeof settleStatement>> | undefined
+  if (reservation && (answer.state === "SUCCEEDED" || answer.state === "FAILED" || answer.state === "CANCELED")) {
+    settled = await settleStatement(deps.ledger, deps.clock, deps.options, reservation, { statementId: answer.statementId, durationMs })
   }
   if (answer.state !== "SUCCEEDED") {
     if (answer.state === "FAILED") throw sourceError("UNAVAILABLE", "The saved query failed on its warehouse.", "Fix the query in Databricks; its error is in the SQL editor's history.")
     if (answer.state === "CANCELED") throw sourceError("UNAVAILABLE", "Databricks cancelled the saved query at its 50-second wait.", "Make the query cheaper, or run it in Databricks.")
     throw sourceError("UNAVAILABLE", "The saved query's result is no longer available.", "Run it again in Databricks, then read it.")
   }
+  const measured = settled?.reconciliation
   const columns = answer.manifest?.columns ?? []
   if (columns.length > MAX_COLUMNS) {
     throw sourceError("TOO_LARGE", `The saved query returns ${columns.length} columns, and this source reads at most ${MAX_COLUMNS}.`, "Change the query to return at most 8 columns.")
+  }
+  if (answer.manifest?.truncated === true) {
+    throw sourceError("TOO_LARGE", `Databricks truncated the saved query's result, and this source reads only a complete result of at most ${MAX_ROWS} rows.`, "Change the query to return at most 100 rows with no server-side truncation.")
+  }
+  const total = answer.manifest?.totalRowCount
+  if (total !== undefined && total > MAX_ROWS) {
+    throw sourceError("TOO_LARGE", `The saved query returns more than ${MAX_ROWS} rows, and this source reads at most ${MAX_ROWS}.`, "Change the query to return at most 100 rows.")
   }
   const rows: (readonly (string | null)[])[] = []
   const push = (values: readonly (readonly (string | null)[])[] | undefined) => {
     for (const row of values ?? []) rows.push(row)
   }
   push(answer.rows)
+  if (rows.length > MAX_ROWS) {
+    throw sourceError("TOO_LARGE", `The saved query returns more than ${MAX_ROWS} rows, and this source reads at most ${MAX_ROWS}.`, "Change the query to return at most 100 rows.")
+  }
   let next = answer.nextChunkIndex
   let guard = 0
-  while (next !== undefined && rows.length <= MAX_ROWS) {
-    if (++guard > 100) break
+  while (next !== undefined) {
+    if (++guard > 100) {
+      throw sourceError("TOO_LARGE", `The saved query's result has more chunks than this source reads, and it will not deliver a partial result.`, "Change the query to return at most 100 rows in fewer chunks.")
+    }
     let chunk: Awaited<ReturnType<Deps["databricks"]["getChunk"]>>
     try {
       chunk = await deps.databricks.getChunk(input.account, answer.statementId, next, call.signal)
@@ -178,11 +213,10 @@ export async function savedRead(deps: Deps, input: SavedInput, call: Call): Prom
       throw sourceErrorOf(error)
     }
     push(chunk.rows)
+    if (rows.length > MAX_ROWS) {
+      throw sourceError("TOO_LARGE", `The saved query returns more than ${MAX_ROWS} rows, and this source reads at most ${MAX_ROWS}.`, "Change the query to return at most 100 rows.")
+    }
     next = chunk.nextChunkIndex
-  }
-  const total = answer.manifest?.totalRowCount
-  if ((total !== undefined && total > MAX_ROWS) || rows.length > MAX_ROWS) {
-    throw sourceError("TOO_LARGE", `The saved query returns more than ${MAX_ROWS} rows, and this source reads at most ${MAX_ROWS}.`, "Change the query to return at most 100 rows.")
   }
   // The registry's table keys are `[A-Za-z0-9_-]{1,40}`; a Databricks column name may hold anything, so the key is a
   // sanitised, unique form of the name and the label is the name itself.
@@ -200,8 +234,16 @@ export async function savedRead(deps: Deps, input: SavedInput, call: Call): Prom
     columns: columns.map((column, index) => ({ key: keys[index]!, label: column.name.slice(0, 40) })),
     rows: rows.map((row) => Object.fromEntries(columns.map((column, index) => [keys[index]!, cell(typedCell(row[index] ?? null, column))]))),
   }
-  const cost = { units: [{ per: "statement", count: 1 }] }
-  return { data, asOf: new Date(deps.clock.now()).toISOString(), cost, trust: "untrusted" }
+  const dbu = measured?.state === "measured" ? measured.measuredDbuHours : undefined
+  const usd = measured?.state === "measured" ? measured.measuredUsdMicros : undefined
+  const cost =
+    dbu !== undefined || usd !== undefined
+      ? {
+          ...(dbu !== undefined && Number.isSafeInteger(dbu) ? { units: [{ per: "dbu", count: dbu }] } : {}),
+          ...(usd !== undefined ? { usd_micros: usd } : {}),
+        }
+      : undefined
+  return { data, asOf: new Date(deps.clock.now()).toISOString(), ...(cost === undefined ? {} : { cost }), trust: "untrusted" }
 }
 
 export interface SavedOption {

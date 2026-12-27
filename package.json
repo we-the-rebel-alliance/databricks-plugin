@@ -1,6 +1,6 @@
 {
   "name": "@we-the-rebel-alliance/databricks-plugin",
-  "version": "0.0.7",
+  "version": "0.0.0-beta",
   "private": true,
   "description": "Gives an agent Databricks data, SQL, jobs and saved-result reads, with plan-then-commit changes",
   "keywords": [
@@ -55,11 +55,11 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.9",
-    "@opencode/client": "2.6.4",
-    "@opencode/plugin": "2.6.4",
-    "@opencode/sdk": "2.6.4",
+    "@opencode/client": "2.6.7",
+    "@opencode/plugin": "2.6.7",
+    "@opencode/sdk": "2.6.7",
     "@types/node": "24.19.2",
-    "@we-the-rebel-alliance/plugin-contract": "git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.0.0-beta",
+    "@we-the-rebel-alliance/plugin-contract": "git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.0.0-beta.1",
     "antlr4ng": "3.0.16",
     "esbuild": "0.28.2",
     "typescript": "5.9.3",
@@ -71,7 +71,7 @@
     "cross-spawn": "7.1.2"
   },
   "capabilities": {
-    "version": 1,
+    "version": 2,
     "plugin": {
       "name": "databricks",
       "title": "Databricks",
@@ -96,10 +96,8 @@
         }
       ],
       "host": {
-        "opencode": ">=2.5.1 <2.7.0",
-        "tested": [
-          "2.6.4"
-        ]
+        "opencode": "2.6.7",
+        "tested": []
       }
     },
     "accounts": {
@@ -120,7 +118,8 @@
             "ask-changes",
             "read-only"
           ],
-          "description": "How much the plugin's methods may do: all, ask-changes or read-only."
+          "description": "How much the plugin's methods may do: all, ask-changes or read-only.",
+          "title": "Access level"
         },
         "accounts": {
           "type": "object",
@@ -134,7 +133,8 @@
               "host": {
                 "type": "string",
                 "maxLength": 2048,
-                "description": "The workspace URL, such as https://dbc-1234.cloud.databricks.com."
+                "description": "The workspace URL, such as https://dbc-1234.cloud.databricks.com.",
+                "title": "Workspace URL"
               },
               "mode": {
                 "default": "interactive",
@@ -145,32 +145,38 @@
                   "m2m",
                   "cli"
                 ],
-                "description": "How the account signs in: interactive, pat, m2m or cli."
+                "description": "How the account signs in: interactive, pat, m2m or cli.",
+                "title": "Sign-in mode"
               },
               "clientId": {
                 "type": "string",
                 "maxLength": 256,
-                "description": "The public OAuth client ID of the app connection."
+                "description": "The public OAuth client ID of the app connection.",
+                "title": "OAuth client ID"
               },
               "role": {
                 "type": "string",
                 "maxLength": 256,
-                "description": "The numeric group ID of the role to assume."
+                "description": "The numeric group ID of the role to assume.",
+                "title": "Role group ID"
               },
               "warehouse": {
                 "type": "string",
                 "maxLength": 64,
-                "description": "The default SQL warehouse id."
+                "description": "The default SQL warehouse id.",
+                "title": "Default warehouse"
               },
               "catalog": {
                 "type": "string",
                 "maxLength": 255,
-                "description": "The default Unity Catalog catalog."
+                "description": "The default Unity Catalog catalog.",
+                "title": "Default catalog"
               },
               "schema": {
                 "type": "string",
                 "maxLength": 255,
-                "description": "The default schema."
+                "description": "The default schema.",
+                "title": "Default schema"
               },
               "scopes": {
                 "default": "fine",
@@ -179,7 +185,8 @@
                   "fine",
                   "all-apis"
                 ],
-                "description": "Fine-grained scopes, or all-apis."
+                "description": "Fine-grained scopes, or all-apis.",
+                "title": "OAuth scopes"
               },
               "features": {
                 "default": [],
@@ -192,7 +199,8 @@
                     "files"
                   ]
                 },
-                "description": "Optional API families: jobs, workspace, files."
+                "description": "Optional API families: jobs, workspace, files.",
+                "title": "Optional API families"
               },
               "fence": {
                 "type": "object",
@@ -203,7 +211,9 @@
                       "type": "string",
                       "minLength": 1,
                       "maxLength": 767
-                    }
+                    },
+                    "title": "Allowed name patterns",
+                    "description": "Unity Catalog name patterns a read may touch."
                   },
                   "deny": {
                     "type": "array",
@@ -211,11 +221,14 @@
                       "type": "string",
                       "minLength": 1,
                       "maxLength": 767
-                    }
+                    },
+                    "title": "Denied name patterns",
+                    "description": "Unity Catalog name patterns a read may not touch."
                   }
                 },
                 "additionalProperties": false,
-                "description": "Catalogs and tables a read may not touch."
+                "description": "Catalogs and tables a read may not touch.",
+                "title": "Catalogue and table fence"
               },
               "inline": {
                 "type": "object",
@@ -226,55 +239,53 @@
                       "type": "string",
                       "minLength": 1,
                       "maxLength": 767
-                    }
+                    },
+                    "title": "Denied inline name patterns",
+                    "description": "Source tables whose rows are withheld from inline answers."
                   },
                   "piiTags": {
                     "type": "array",
                     "items": {
                       "type": "string",
                       "maxLength": 255
-                    }
+                    },
+                    "title": "PII tag keys",
+                    "description": "Unity Catalog tag keys that keep tagged rows out of inline answers."
                   }
                 },
                 "additionalProperties": false,
-                "description": "Rules that keep tagged or matched columns out of the conversation."
+                "description": "Rules that keep tagged or matched columns out of the conversation.",
+                "title": "Inline data rules"
               },
               "tokenEnv": {
                 "type": "string",
                 "pattern": "^[A-Z_][A-Z0-9_]*$",
-                "description": "The environment variable that holds a personal access token (mode pat)."
+                "description": "The environment variable that holds a personal access token (mode pat).",
+                "title": "Token environment variable"
               },
               "clientSecretEnv": {
                 "type": "string",
                 "pattern": "^[A-Z_][A-Z0-9_]*$",
-                "description": "The environment variable that holds the OAuth secret (mode m2m)."
+                "description": "The environment variable that holds the OAuth secret (mode m2m).",
+                "title": "Client secret environment variable"
               },
               "profile": {
                 "type": "string",
                 "maxLength": 128,
-                "description": "The Databricks CLI profile (mode cli)."
+                "description": "The Databricks CLI profile (mode cli).",
+                "title": "CLI profile"
               }
             },
             "additionalProperties": false
           },
-          "description": "One profile per account alias; each alias is one Databricks workspace."
-        },
-        "redirectUri": {
-          "type": "string",
-          "format": "uri",
-          "description": "The public OAuth redirect URI when OpenCode runs on another machine."
-        },
-        "callbackPort": {
-          "default": 8765,
-          "type": "integer",
-          "minimum": 1024,
-          "maximum": 65535,
-          "description": "The local port the OAuth callback listens on."
+          "description": "One profile per account alias; each alias is one Databricks workspace.",
+          "title": "Accounts"
         },
         "allowCustomHost": {
           "default": false,
           "type": "boolean",
-          "description": "Allow a workspace host that is not a Databricks domain, such as a private link."
+          "description": "Allow a workspace host that is not a Databricks domain, such as a private link.",
+          "title": "Allow a custom workspace host"
         },
         "maxStartSize": {
           "default": "Small",
@@ -290,14 +301,16 @@
             "3X-Large",
             "4X-Large"
           ],
-          "description": "The largest warehouse databricks.start may start."
+          "description": "The largest warehouse databricks.start may start.",
+          "title": "Largest warehouse to start"
         },
         "maxStartAutoStopMinutes": {
           "default": 15,
           "type": "integer",
           "minimum": 1,
           "maximum": 10080,
-          "description": "The longest auto-stop databricks.start may accept."
+          "description": "The longest auto-stop databricks.start may accept.",
+          "title": "Longest start auto-stop"
         },
         "maxRunSize": {
           "type": "string",
@@ -312,21 +325,24 @@
             "3X-Large",
             "4X-Large"
           ],
-          "description": "The largest warehouse a read may run on."
+          "description": "The largest warehouse a read may run on.",
+          "title": "Largest warehouse for reads"
         },
         "maxRunSeconds": {
           "default": 600,
           "type": "integer",
           "minimum": 51,
           "maximum": 172800,
-          "description": "How long a read may keep polling before it is cancelled."
+          "description": "How long a read may keep polling before it is cancelled.",
+          "title": "Read polling limit"
         },
         "wait": {
           "default": 50,
           "type": "integer",
           "minimum": 0,
           "maximum": 600,
-          "description": "Seconds a statement submit waits before it answers running."
+          "description": "Seconds a statement submit waits before it answers running.",
+          "title": "Statement wait"
         },
         "budget": {
           "type": "object",
@@ -337,14 +353,20 @@
                 "starts": {
                   "type": "integer",
                   "minimum": 0,
-                  "maximum": 9007199254740991
+                  "maximum": 9007199254740991,
+                  "title": "Maximum starts",
+                  "description": "Maximum warehouse starts."
                 },
                 "dbuHours": {
                   "type": "number",
-                  "minimum": 0
+                  "minimum": 0,
+                  "title": "Maximum DBU-hours",
+                  "description": "Maximum estimated DBU-hours."
                 }
               },
-              "additionalProperties": false
+              "additionalProperties": false,
+              "title": "Daily budget",
+              "description": "Limits that reset at local midnight."
             },
             "session": {
               "type": "object",
@@ -352,28 +374,37 @@
                 "starts": {
                   "type": "integer",
                   "minimum": 0,
-                  "maximum": 9007199254740991
+                  "maximum": 9007199254740991,
+                  "title": "Maximum starts",
+                  "description": "Maximum warehouse starts."
                 },
                 "dbuHours": {
                   "type": "number",
-                  "minimum": 0
+                  "minimum": 0,
+                  "title": "Maximum DBU-hours",
+                  "description": "Maximum estimated DBU-hours."
                 }
               },
-              "additionalProperties": false
+              "additionalProperties": false,
+              "title": "Session budget",
+              "description": "Limits for one OpenCode session."
             },
             "action": {
               "type": "string",
               "enum": [
                 "warn",
                 "refuse"
-              ]
+              ],
+              "title": "On limit",
+              "description": "Whether exceeding a limit warns or refuses the call."
             }
           },
           "required": [
             "action"
           ],
           "additionalProperties": false,
-          "description": "An optional daily or per-session start and DBU budget."
+          "description": "An optional local daily or per-session start and DBU budget; it is not host spend authority.",
+          "title": "Spend budget"
         },
         "usdPerDbu": {
           "default": {
@@ -385,15 +416,21 @@
           "properties": {
             "serverless": {
               "type": "number",
-              "minimum": 0
+              "title": "Serverless price",
+              "description": "Estimated price per DBU for serverless SQL warehouses; the configured value has no verified source or date.",
+              "exclusiveMinimum": 0
             },
             "pro": {
               "type": "number",
-              "minimum": 0
+              "title": "Pro price",
+              "description": "Estimated price per DBU for pro SQL warehouses; the configured value has no verified source or date.",
+              "exclusiveMinimum": 0
             },
             "classic": {
               "type": "number",
-              "minimum": 0
+              "title": "Classic price",
+              "description": "Estimated price per DBU for classic SQL warehouses; the configured value has no verified source or date.",
+              "exclusiveMinimum": 0
             }
           },
           "required": [
@@ -402,14 +439,16 @@
             "classic"
           ],
           "additionalProperties": false,
-          "description": "List-price dollars per DBU, by warehouse kind, for estimates."
+          "description": "Estimated dollars per DBU, by warehouse kind, for conditional cost bounds; the defaults and configured values have no verified source or date.",
+          "title": "USD per DBU"
         },
         "maxRows": {
           "default": 50,
           "type": "integer",
           "minimum": 1,
           "maximum": 500,
-          "description": "Rows a read returns inline."
+          "description": "Rows a read returns inline.",
+          "title": "Inline row limit"
         },
         "maxInlineBytes": {
           "default": "32KiB",
@@ -424,14 +463,16 @@
               "pattern": "^\\d+(?:KiB|MiB|GiB)?$"
             }
           ],
-          "description": "Bytes a read returns inline."
+          "description": "Bytes a read returns inline.",
+          "title": "Inline byte limit"
         },
         "maxSaveRows": {
           "default": 1000000,
           "type": "integer",
           "minimum": 1,
           "maximum": 10000000,
-          "description": "Rows databricks.save writes."
+          "description": "Rows databricks.save writes.",
+          "title": "Save row limit"
         },
         "maxSaveBytes": {
           "default": "256MiB",
@@ -446,13 +487,15 @@
               "pattern": "^\\d+(?:KiB|MiB|GiB)?$"
             }
           ],
-          "description": "Bytes databricks.save writes."
+          "description": "Bytes databricks.save writes.",
+          "title": "Save byte limit"
         },
         "resultsDir": {
           "default": ".databricks/results",
           "type": "string",
           "maxLength": 4096,
-          "description": "The only directory databricks.save writes under."
+          "description": "The only directory databricks.save writes under.",
+          "title": "Results directory"
         },
         "inlinePii": {
           "default": "warn",
@@ -461,21 +504,24 @@
             "warn",
             "save-only"
           ],
-          "description": "How a column tagged as PII is treated inline."
+          "description": "How a column tagged as PII is treated inline.",
+          "title": "Inline PII policy"
         },
         "dependencyDepth": {
           "default": 4,
           "type": "integer",
           "minimum": 1,
           "maximum": 10,
-          "description": "How deep a view's dependencies are resolved."
+          "description": "How deep a view's dependencies are resolved.",
+          "title": "Dependency depth"
         },
         "runTimeoutSeconds": {
           "default": 3600,
           "type": "integer",
           "minimum": 60,
           "maximum": 172800,
-          "description": "The timeout for a one-time notebook run."
+          "description": "The timeout for a one-time notebook run.",
+          "title": "Notebook run timeout"
         },
         "admin": {
           "default": {
@@ -486,20 +532,26 @@
           "properties": {
             "enabled": {
               "default": true,
-              "type": "boolean"
+              "type": "boolean",
+              "title": "Allow admin plans",
+              "description": "Allow administrative plans at all."
             },
             "requireReason": {
               "default": true,
-              "type": "boolean"
+              "type": "boolean",
+              "title": "Require a reason",
+              "description": "Require a reason on every administrative plan."
             }
           },
           "additionalProperties": false,
-          "description": "Whether admin plans are enabled, and whether they need a reason."
+          "description": "Whether admin plans are enabled, and whether they need a reason.",
+          "title": "Admin changes"
         },
         "allowUntestedHost": {
           "default": false,
           "type": "boolean",
-          "description": "Start outside the tested OpenCode range (2.6.4)."
+          "description": "Accepted and has no effect. Other OpenCode releases than 2.6.7 start and report untested status.",
+          "title": "Reserved host override"
         }
       },
       "additionalProperties": false
@@ -538,7 +590,8 @@
           "unity-catalog.functions.get",
           "sql.warehouses.get",
           "sql.statements.query"
-        ]
+        ],
+        "effect": "ask"
       },
       "warehouses": {
         "class": "read",
@@ -555,7 +608,8 @@
           "unity-catalog.functions.get",
           "sql.warehouses.get",
           "sql.statements.query"
-        ]
+        ],
+        "effect": "ask"
       },
       "query": {
         "class": "read",
@@ -565,14 +619,14 @@
           "unity-catalog.functions.get",
           "sql.warehouses.get",
           "sql.statements.query"
-        ]
+        ],
+        "effect": "ask"
       },
       "statement": {
         "class": "read",
         "accounts": "optional",
         "operations": [
-          "sql.statements.get",
-          "sql.statements.cancel"
+          "sql.statements.get"
         ]
       },
       "history": {
@@ -591,7 +645,8 @@
           "unity-catalog.functions.get",
           "sql.warehouses.get",
           "sql.statements.query"
-        ]
+        ],
+        "effect": "ask"
       },
       "jobs": {
         "class": "read",
@@ -726,8 +781,11 @@
           "sql.warehouses.get",
           "sql.statements.query",
           "sql.statements.get",
+          "unity-catalog.tables.get",
+          "unity-catalog.functions.get",
           "scim.me.get"
-        ]
+        ],
+        "effect": "ask"
       },
       "plan_save": {
         "class": "read",
@@ -757,6 +815,7 @@
           "sql.statements.query",
           "sql.statements.get"
         ],
+        "effect": "ask",
         "commits": "plan_save"
       },
       "write": {
@@ -774,6 +833,7 @@
           "sql.history.queries.list",
           "sql.statements.change"
         ],
+        "effect": "ask",
         "commits": "plan_write"
       },
       "delete": {
@@ -791,6 +851,7 @@
           "sql.history.queries.list",
           "sql.statements.change"
         ],
+        "effect": "ask",
         "commits": "plan_delete"
       },
       "share": {
@@ -808,6 +869,7 @@
           "sql.history.queries.list",
           "sql.statements.change"
         ],
+        "effect": "ask",
         "commits": "plan_share"
       },
       "export": {
@@ -825,6 +887,7 @@
           "sql.history.queries.list",
           "sql.statements.change"
         ],
+        "effect": "ask",
         "commits": "plan_export"
       },
       "run": {
@@ -845,6 +908,7 @@
           "jobs.jobs.runNow",
           "jobs.runs.submit"
         ],
+        "effect": "ask",
         "commits": "plan_run"
       },
       "admin": {
@@ -863,6 +927,7 @@
           "sql.statements.change",
           "sql.warehouses.edit"
         ],
+        "effect": "ask",
         "commits": "plan_admin"
       },
       "plan_cancel": {
@@ -904,7 +969,8 @@
           "sql.history.queries.list",
           "jobs.runs.get"
         ],
-        "commits": "plan_cancel"
+        "commits": "plan_cancel",
+        "effect": "ask"
       },
       "stop": {
         "class": "write",
@@ -915,7 +981,8 @@
           "sql.history.queries.list",
           "sql.warehouses.stop"
         ],
-        "commits": "plan_stop"
+        "commits": "plan_stop",
+        "effect": "ask"
       },
       "start": {
         "class": "write",
@@ -980,7 +1047,8 @@
           "*.cloud.databricks.com",
           "*.azuredatabricks.net",
           "*.gcp.databricks.com"
-        ]
+        ],
+        "category": "code"
       },
       {
         "id": "databricks.runs",
@@ -1003,7 +1071,7 @@
           "keys": [
             "jobs"
           ],
-          "describe": "Which jobs' finished runs to read; empty means every job you can see."
+          "describe": "Which jobs' finished runs to read across the workspace; empty means every job you can see. Kept personal because runs can mix identities."
         },
         "cadence": {
           "suggestMinutes": 5
@@ -1020,7 +1088,8 @@
           "*.cloud.databricks.com",
           "*.azuredatabricks.net",
           "*.gcp.databricks.com"
-        ]
+        ],
+        "category": "work"
       },
       {
         "id": "databricks.saved",
@@ -1037,6 +1106,8 @@
           "sql.warehouses.get",
           "sql.statements.query",
           "sql.statements.get",
+          "unity-catalog.tables.get",
+          "unity-catalog.functions.get",
           "scim.me.get"
         ],
         "scope": {
@@ -1054,26 +1125,24 @@
         "cadence": {
           "suggestMinutes": 60
         },
-        "signals": [
-          "bus"
-        ],
         "private": true,
         "cost": {
-          "class": "billed",
-          "units": [
-            {
-              "per": "dbu",
-              "usd": 0.7
-            }
-          ]
+          "class": "metered"
         },
-        "maxBytes": 262144
+        "maxBytes": 262144,
+        "category": "work"
       }
     ],
     "actions": [
       {
         "id": "databricks.write",
-        "effect": "irreversible",
+        "title": "Write data or schema",
+        "description": "Plan and commit one SQL change that writes data, schema or metadata on a running SQL warehouse; the statement bills and the commit asks every time.",
+        "reversible": false,
+        "effects": [
+          "spend",
+          "irreversible"
+        ],
         "preview": "plan_write",
         "commit": "write",
         "input": {
@@ -1315,6 +1384,11 @@
             "next": {
               "title": "Next step",
               "type": "string"
+            },
+            "url": {
+              "title": "Workspace link",
+              "type": "string",
+              "description": "The Databricks workspace link for the statement or run when the host is a declared workspace host."
             }
           },
           "required": [
@@ -1326,7 +1400,13 @@
       },
       {
         "id": "databricks.delete",
-        "effect": "irreversible",
+        "title": "Delete data or an object",
+        "description": "Plan and commit one destructive SQL change on a running SQL warehouse; the statement bills and the commit asks every time.",
+        "reversible": false,
+        "effects": [
+          "spend",
+          "irreversible"
+        ],
         "preview": "plan_delete",
         "commit": "delete",
         "input": {
@@ -1568,6 +1648,11 @@
             "next": {
               "title": "Next step",
               "type": "string"
+            },
+            "url": {
+              "title": "Workspace link",
+              "type": "string",
+              "description": "The Databricks workspace link for the statement or run when the host is a declared workspace host."
             }
           },
           "required": [
@@ -1579,7 +1664,14 @@
       },
       {
         "id": "databricks.share",
-        "effect": "notify",
+        "title": "Change access or governance",
+        "description": "Plan and commit one SQL change to grants, ownership, column masks, row filters or tags; the statement bills and the commit asks every time.",
+        "reversible": false,
+        "effects": [
+          "spend",
+          "notify",
+          "irreversible"
+        ],
         "preview": "plan_share",
         "commit": "share",
         "input": {
@@ -1821,6 +1913,11 @@
             "next": {
               "title": "Next step",
               "type": "string"
+            },
+            "url": {
+              "title": "Workspace link",
+              "type": "string",
+              "description": "The Databricks workspace link for the statement or run when the host is a declared workspace host."
             }
           },
           "required": [
@@ -1832,7 +1929,13 @@
       },
       {
         "id": "databricks.export",
-        "effect": "irreversible",
+        "title": "Export data",
+        "description": "Plan and commit one SQL export where data leaves the governed boundary; the statement bills and the commit asks every time.",
+        "reversible": false,
+        "effects": [
+          "spend",
+          "irreversible"
+        ],
         "preview": "plan_export",
         "commit": "export",
         "input": {
@@ -2074,6 +2177,11 @@
             "next": {
               "title": "Next step",
               "type": "string"
+            },
+            "url": {
+              "title": "Workspace link",
+              "type": "string",
+              "description": "The Databricks workspace link for the statement or run when the host is a declared workspace host."
             }
           },
           "required": [
@@ -2085,7 +2193,13 @@
       },
       {
         "id": "databricks.run",
-        "effect": "irreversible",
+        "title": "Run code or a job",
+        "description": "Plan and commit a SQL script, EXECUTE IMMEDIATE, CALL, job run or one-time notebook run whose effects and cost are unknown until it runs; the commit always asks before running.",
+        "reversible": false,
+        "effects": [
+          "spend",
+          "irreversible"
+        ],
         "preview": "plan_run",
         "commit": "run",
         "input": {
@@ -2327,6 +2441,11 @@
             "next": {
               "title": "Next step",
               "type": "string"
+            },
+            "url": {
+              "title": "Workspace link",
+              "type": "string",
+              "description": "The Databricks workspace link for the statement or run when the host is a declared workspace host."
             }
           },
           "required": [
@@ -2338,7 +2457,13 @@
       },
       {
         "id": "databricks.admin",
-        "effect": "irreversible",
+        "title": "Make an administrative change",
+        "description": "Plan and commit an administrative change to connections, credentials, storage locations or SQL warehouse settings; SQL admin statements bill and always ask, while a control-plane warehouse edit is free.",
+        "reversible": false,
+        "effects": [
+          "spend",
+          "irreversible"
+        ],
         "preview": "plan_admin",
         "commit": "admin",
         "input": {
@@ -2580,6 +2705,11 @@
             "next": {
               "title": "Next step",
               "type": "string"
+            },
+            "url": {
+              "title": "Workspace link",
+              "type": "string",
+              "description": "The Databricks workspace link for the statement or run when the host is a declared workspace host."
             }
           },
           "required": [
@@ -2591,7 +2721,13 @@
       },
       {
         "id": "databricks.save",
-        "effect": "irreversible",
+        "title": "Save a query result to a file",
+        "description": "Plan and commit a read that writes its full result to a local file under the results directory; the warehouse statement bills and the commit always asks.",
+        "reversible": false,
+        "effects": [
+          "spend",
+          "irreversible"
+        ],
         "preview": "plan_save",
         "commit": "save",
         "input": {
@@ -2776,7 +2912,7 @@
                 "usdPerHour": {
                   "title": "USD per hour",
                   "type": "number",
-                  "description": "The estimated list price while it runs."
+                  "description": "The estimated configured rate while it runs; source and date unverified."
                 }
               },
               "description": "The warehouse the read ran on and its estimated price per hour."
@@ -2834,7 +2970,12 @@
       },
       {
         "id": "databricks.cancel",
-        "effect": "irreversible",
+        "title": "Cancel a statement or run",
+        "description": "Plan and commit cancellation of a running SQL statement or job run started by this identity.",
+        "reversible": false,
+        "effects": [
+          "irreversible"
+        ],
         "preview": "plan_cancel",
         "commit": "cancel",
         "input": {
@@ -2939,11 +3080,36 @@
             "trust"
           ],
           "additionalProperties": true
+        },
+        "appliesTo": {
+          "sources": [
+            "databricks.queries",
+            "databricks.runs"
+          ],
+          "events": [
+            {
+              "kind": "x-databricks/query",
+              "input": {
+                "statementId": "ids.statementId"
+              }
+            },
+            {
+              "kind": "x-databricks/run",
+              "input": {
+                "runId": "ids.runId"
+              }
+            }
+          ]
         }
       },
       {
         "id": "databricks.stop",
-        "effect": "irreversible",
+        "title": "Stop a SQL warehouse",
+        "description": "Plan and commit stopping a SQL warehouse, refused while another identity's statement runs on it.",
+        "reversible": false,
+        "effects": [
+          "irreversible"
+        ],
         "preview": "plan_stop",
         "commit": "stop",
         "input": {
@@ -3030,7 +3196,7 @@
                     "usdPerHour": {
                       "title": "USD per hour",
                       "type": "number",
-                      "description": "The estimated list price while it runs."
+                      "description": "The estimated configured rate while it runs; source and date unverified."
                     }
                   },
                   "description": "The warehouse the plan read, with its state, size, auto-stop and price."
@@ -3060,11 +3226,29 @@
             "trust"
           ],
           "additionalProperties": true
+        },
+        "appliesTo": {
+          "sources": [
+            "databricks.queries"
+          ],
+          "events": [
+            {
+              "kind": "x-databricks/query",
+              "input": {
+                "warehouse": "ids.warehouseId"
+              }
+            }
+          ]
         }
       },
       {
         "id": "databricks.start",
-        "effect": "spend",
+        "title": "Start a SQL warehouse",
+        "description": "Plan and commit starting a stopped SQL warehouse; it bills at estimated rates until it auto-stops and always asks before starting.",
+        "reversible": false,
+        "effects": [
+          "spend"
+        ],
         "preview": "plan_start",
         "commit": "start",
         "input": {
@@ -3158,7 +3342,7 @@
                     "usdPerHour": {
                       "title": "USD per hour",
                       "type": "number",
-                      "description": "The estimated list price while it runs."
+                      "description": "The estimated configured rate while it runs; source and date unverified."
                     }
                   },
                   "description": "The warehouse the plan read, with its state, size, auto-stop and price."
@@ -3177,7 +3361,7 @@
             "usdPerHour": {
               "title": "USD per hour",
               "type": "number",
-              "description": "The estimated list price while it runs."
+              "description": "The estimated configured rate while it runs; source and date unverified."
             },
             "next": {
               "title": "Next step",
@@ -3198,6 +3382,19 @@
             "trust"
           ],
           "additionalProperties": true
+        },
+        "appliesTo": {
+          "sources": [
+            "databricks.queries"
+          ],
+          "events": [
+            {
+              "kind": "x-databricks/query",
+              "input": {
+                "warehouse": "ids.warehouseId"
+              }
+            }
+          ]
         }
       }
     ],

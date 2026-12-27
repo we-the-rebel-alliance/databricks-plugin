@@ -27,13 +27,21 @@ flowchart TB
 - no session statement, no second statement after a semicolon, no `IDENTIFIER(...)`;
 - a table or function the path cannot resolve is refused, never guessed;
 - a warehouse that is stopped is refused; a start is a separate method;
-- rows are inline only under the account's inline rules; otherwise `save` writes them to a file.
+- rows are inline only under the account's inline rules; otherwise `save` writes them to a file;
+- a free preview sends no statement and defers a path-sensitive `current_path()` check to paid execution;
+- on stock OpenCode paid dispatch asks fresh every time with required metadata and an unknown-price cost in vendor
+  units, never zero USD, while configured option limits still refuse before dispatch.
 
 ## Caches and state
 
 The dependency cache is in memory, with a short TTL; it holds catalogue metadata, never rows. The identity record a
-`probe` writes is a user id and host in the state directory, mode 0600, with no token. Plans live in the contract's
-register for 15 minutes. Nothing else is stored.
+`probe` writes is a user id and host in the state directory, mode 0600, with no token. `register` stores plans and their
+results in `opencode/plugin-data/databricks/execution.sqlite` under `$XDG_DATA_HOME` (or `~/.local/share`), readable
+only by your account: a plan can be committed for 15 minutes (also after a restart), an unused one can stay for seven
+more days, finished ones go after seven days, and uncertain ones stay so nothing is sent twice. The local spend ledger
+keeps estimate reservations in DBU-hours; a finished statement settles from measured usage or its elapsed execution
+time, and without either the reservation stays with a zero-quantity uncertainty marker. The action-grant store keeps one
+durable record per consumed `jti` in host storage and shares its in-flight lock across store instances.
 
 ## Databricks' MCP servers
 
@@ -51,5 +59,9 @@ Databricks MCP server to build this plugin on, and it declares no `mcp:` rows.
 
 ## OpenCode APIs
 
-The plugin uses only `@opencode/plugin` 2.6.4: the plugin context, `ctx.integration`, `ctx.storage`, `ctx.agent`,
+The plugin uses only `@opencode/plugin` 2.6.7: the plugin context, `ctx.integration`, `ctx.storage`, `ctx.agent`,
 `ctx.tool`, `ctx.rpc` and `ctx.permission`, through the contract's modules. It does not import a private host module.
+
+The provider adapter is exercised only with the local fake workspace HTTP API in `test/unit/fake-databricks.ts`; no
+test reaches a real workspace, credential or model. Query and job statements carry their workspace link when the host is
+one of the declared Databricks hosts.

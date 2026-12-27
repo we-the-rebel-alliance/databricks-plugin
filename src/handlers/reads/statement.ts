@@ -7,21 +7,15 @@
  *   `nextChunkIndex` at the top level, and the statement's columns come from the statement.
  * - `wait` waits through `DatabricksPort.waitForStatement`, which polls at most once a second because the GET may lag up
  *   to 5 s behind a submit [6]; the first terminal state ends it.
- * - A statement this process has seen running for longer than `maxRunSeconds` is cancelled here (design §6.2, advisory:
- *   a closed laptop leaves the warehouse's `STATEMENT_TIMEOUT` as the backstop).
- * - This tool sends no statement and asserts no table: it reads a statement the identity already owns.
+ * - Reading a statement never cancels it; to stop a running statement, plan a cancel with `databricks_plan_cancel` and
+ *   commit it with `databricks_cancel`.
  */
 import { DatabricksError } from "../../domain/errors.js"
 import type { ChunkAnswer, StatementAnswer } from "../../ports.js"
 import type { Handler } from "../types.js"
 import { accountOf, statementRef } from "./context.js"
 import { shapeRows } from "./values.js"
-
-/**
- * When this process first saw each running statement, for `maxRunSeconds`. A statement above the wait is `CONTINUE`, so
- * the plugin's own cancel is what stops it while this process runs. Module-wide and advisory: this process's memory only.
- */
-const firstSeen = new Map<string, number>()
+import { statementUrl } from "../../provider/workspace-links.js"
 
 const expired = (statementId: string): DatabricksError =>
   new DatabricksError("RESULTS_EXPIRED", `The statement ${statementId.slice(0, 120)} is gone: Databricks keeps results 12 hours after it finishes.`, "Run it again; an identical query may be served from the result cache.")
@@ -29,9 +23,6 @@ const expired = (statementId: string): DatabricksError =>
 const statement: Handler<"statement"> = async (input, call, deps) => {
   const account = accountOf(input, deps)
   const wait = input.wait ?? 0
-  const key = `${account}|${input.statementId}`
-  const seen = firstSeen.get(key) ?? deps.clock.now()
-  firstSeen.set(key, seen)
   let answer: StatementAnswer
   try {
     answer = await deps.databricks.getStatement(account, input.statementId, call.signal)
@@ -43,12 +34,6 @@ const statement: Handler<"statement"> = async (input, call, deps) => {
     throw error
   }
   const running = answer.state === "PENDING" || answer.state === "RUNNING"
-  if (running && deps.clock.now() - seen > deps.options.maxRunSeconds * 1000) {
-    await deps.databricks.cancelStatement(account, input.statementId, call.signal)
-    firstSeen.delete(key)
-    throw new DatabricksError("RUN_TIMEOUT", `The statement ran longer than maxRunSeconds (${deps.options.maxRunSeconds} seconds), so this process cancelled it.`, "Narrow the query, or raise maxRunSeconds; a closed laptop leaves the warehouse's STATEMENT_TIMEOUT as the backstop.")
-  }
-  if (!running) firstSeen.delete(key)
   // A chunk is fetched only when the caller asks for one: a first call answers the statement as it is.
   const rows = input.chunk === undefined || running ? answer.rows : undefined
   let chunk: ChunkAnswer | undefined
@@ -65,16 +50,20 @@ const statement: Handler<"statement"> = async (input, call, deps) => {
   const columns = (answer.manifest?.columns ?? []).map((column) => ({ name: column.name, type: column.typeText || column.typeName }))
   const shaped = shapeRows(chunk?.rows ?? rows, answer.manifest?.columns)
   const nextChunk = chunk ? chunk.nextChunkIndex : answer.nextChunkIndex
+  const url = statementUrl(deps.auth.account(account).host, input.statementId)
+  const safeId = input.statementId.replace(/[^A-Za-z0-9_-]/gu, "").slice(0, 128)
+  const cancelNext = safeId ? `databricks_plan_cancel({ statementId: ${JSON.stringify(safeId)} })` : "databricks_plan_cancel({ statementId })"
   return {
     state: running ? ("running" as const) : answer.state === "CANCELED" ? ("cancelled" as const) : ("ok" as const),
     trust: "untrusted",
     statementId: input.statementId,
+    ...(url ? { url } : {}),
     status: answer.state,
     ...(columns.length ? { columns } : {}),
     ...(shaped.rows.length ? { rows: shaped.rows } : {}),
     ...(input.chunk === undefined ? {} : { chunk: input.chunk }),
     ...(nextChunk === undefined ? {} : { nextChunk }),
-    ...(running ? { next: statementRef(input.statementId) } : {}),
+    ...(running ? { next: `Still running. Read again with ${statementRef(input.statementId)}, or plan a cancel with ${cancelNext} and commit with databricks_cancel.` } : {}),
   }
 }
 

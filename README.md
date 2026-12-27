@@ -35,36 +35,40 @@ plugin-contract · REST · OpenMono docs
 
 <!-- header:end -->
 
-Databricks for OpenCode, for data engineers, analysts and platform teams: browse the Databricks catalogue, run one read-only
-statement at a time, read SQL warehouses, Query History, jobs and saved queries, and change any of them only through a
-plan and a commit. Each account alias is one workspace and one OpenCode integration, so two workspaces never share a
-credential, a permission rule or a cursor.
+Databricks for OpenCode, for data engineers, analysts and platform teams: browse the Databricks catalogue, preview one
+read-only statement at a time, read SQL warehouses, Query History, jobs and saved queries, and change any of them only
+through a plan and a commit. Free metadata reads and previews stay available; paid operations ask fresh every time on
+stock OpenCode, with an honest unknown-price cost in vendor units and no zero USD placeholder. Each account alias is one
+workspace and one OpenCode integration, so two workspaces never share a credential, a permission rule or a cursor.
 
 ## What it does
 
 - Browse catalogues, schemas, tables, functions and volumes, and read one table's columns, comment, owner
-  and lineage.
-- Run one read-only SQL statement or explain it first, with every table and function resolved before the statement
-  reaches a warehouse.
+  and lineage for free. A table sample or lineage query is paid and asks fresh every time on stock OpenCode.
+- Preview one read-only SQL statement or EXPLAIN with resolved targets and a finite conditional USD estimate in whole
+  microdollars; on stock OpenCode the plan cost is the unknown-price shape in vendor units and the paid call asks fresh
+  every time. A hosted or signed-grant authority keeps an exact USD bound.
 - Read SQL warehouses, statements, Query History, jobs and runs, workspace objects and saved queries.
-- Plan then commit every change: writes, deletes, shares, exports, job and notebook runs, admin changes, saved files,
-  cancelled statements and runs, and warehouse stops and starts.
+- Plan and commit changes: writes, deletes, shares, exports, job and notebook runs, admin changes, saved files,
+  cancelled statements and runs, and warehouse stops and starts. Paid commits ask fresh every time on stock OpenCode;
+  free control-plane commits remain available. Configured option limits such as `budget`, `maxRows`, `maxStartSize`,
+  `maxRunSize`, `maxRunSeconds`, `maxSaveRows` and `maxSaveBytes` still refuse when exceeded.
 - Read new statements and finished job runs as events for automations, with a cursor that survives a restart.
 - Keep several workspaces apart as account aliases, one OpenCode integration each.
 
 ## Contract
 
-- **For:** data engineers, analysts and platform teams who work in Databricks through OpenCode: browse the Databricks catalogue, run one read-only statement at a time, read SQL warehouses, Query History, jobs and saved queries, and plan then commit writes, deletes, shares, exports, job and notebook runs, admin changes, saves, cancellations and warehouse stops and starts, with one integration per account alias.
+- **For:** data engineers, analysts and platform teams who work in Databricks through OpenCode: browse the Databricks catalogue, preview one read-only statement at a time with a finite conditional cost estimate, read SQL warehouses, Query History, jobs and saved queries, and plan then commit writes, deletes, shares, exports, job and notebook runs, admin changes, saves, cancellations and warehouse stops and starts, with one integration per account alias. Paid statements and starts ask fresh every time on stock OpenCode with an unknown-price cost in vendor units; free metadata reads, previews and uncharged control-plane paths stay available, and configured option limits still refuse when exceeded.
 - **Not for:** hosting the agent, storing credentials, deploying the service or defining the shared contract or conformance kit. OpenCode holds the host and its credential store, `deploy` runs our managed service, `plugin-contract` holds the shared contract and conformance kit, and another vendor's plugin holds its data. It is not for provisioning Databricks workspaces or account administration; the Databricks account console holds those.
-- **Publishes:** each GitHub Release at tag `v<version>`: the npm tarball `we-the-rebel-alliance-databricks-plugin-<version>.tgz` with the committed `dist/index.js` bundle (plugin-contract v0, manifest version 1, OpenCode plugin API 2.6.4), `conformance.json` from `plugin-kit check --json`, and `SHA256SUMS` over both. There is no npm publish; the docs site is published from `master`.
-- **Consumes:** `@we-the-rebel-alliance/plugin-contract` v0.0.0-beta, pinned in `package.json` to tag `v0.0.0-beta` over `git+https://` and in `package-lock.json` to commit `06404083bb6a9f201e05c95410afefcbee0ca570`; `@opencode/plugin` 2.6.4, pinned in `package.json` and `package-lock.json` and tested on the host range `>=2.5.1 <2.7.0`; the Databricks REST API 2.0, 2.1 and 2.2 at each account's workspace, the vendor's versioned API, with no Databricks MCP server; and the Apache Spark v4.3.0 grammar, pinned in `grammar/spark/PIN.json` to commit `98bc0212c94705434471627068f41e374ccab143` and two file SHA-256 digests.
+- **Publishes:** each GitHub Release on the beta line `v0.0.N-beta` for package version `0.0.N-beta`, currently `v0.0.0-beta` for `0.0.0-beta`: the npm tarball `we-the-rebel-alliance-databricks-plugin-0.0.0-beta.tgz` with the committed `dist/index.js` bundle (plugin-contract v2, manifest version 2, OpenCode plugin API 2.6.7), `conformance.json` from `plugin-kit check --json`, and `SHA256SUMS` over both. There is no npm publish; the docs site is published from `master`.
+- **Consumes:** `@we-the-rebel-alliance/plugin-contract` v0.0.0-beta.1, at commit `db6f0b6c3d407022e0ec8527df9063589a33fc10`; `@opencode/plugin` 2.6.7, pinned in `package.json` and `package-lock.json`, targeting OpenCode `2.6.7` with `tested` empty and other releases starting with untested status; the Databricks REST API 2.0, 2.1 and 2.2 at each account's workspace, the vendor's versioned API, with no Databricks MCP server; and the Apache Spark v4.3.0 grammar, pinned in `grammar/spark/PIN.json` to commit `98bc0212c94705434471627068f41e374ccab143` and two file SHA-256 digests.
 - **Run by:** the OpenCode hosts that install the release tag: our managed OpenCode host and a person's own OpenCode. `deploy` does not run or pin it.
 
 ### Connection display
 
 Hosts can load `./package.json` and `./presentation.v1.json` from the installed package without starting the plugin.
 Use `./icon.svg`, `./icon-128.png` or `./icon-256.png` for the plugin. Supply your own product name, logo and theme through
-[the presentation API](https://github.com/we-the-rebel-alliance/plugin-contract/blob/v0.0.0-beta/docs/reference/presentation.md).
+[the presentation API](https://github.com/we-the-rebel-alliance/plugin-contract/blob/v0.0.0-beta.1/docs/reference/presentation.md).
 The host chooses an available account method and verifies the selected account after approval.
 Show only the scopes the current connection requests, then the scopes the provider actually grants.
 
@@ -72,28 +76,41 @@ Show only the scopes the current connection requests, then the scopes the provid
 
 - **A fenced read path.** Exactly one statement; every table and function is resolved with free catalogue reads,
   and session statements, `IDENTIFIER(...)` and unverifiable functions are refused.
-- **Plan then commit.** Every non-read method has a plan that previews the targets, the warehouse and the estimated
-  cost; the commit takes only the plan id and runs once.
-- **No hidden warehouse.** A read or a plan never starts a warehouse; `plan_start` previews a start and `start` commits
-  it, and it always asks.
+- **Plan then commit.** Every non-read method has a plan that previews the resolved targets, the warehouse, the units,
+  a finite conditional USD estimate or the stock-OpenCode unknown-price cost in vendor units, and what remains unknown;
+  the commit takes only the plan id and runs once.
+- **No hidden spend, fresh forced questions.** Free metadata reads and previews stay available. A read or a plan never
+  starts a warehouse; `plan_start` previews the least estimate and conditional bound for a start, and `start` commits it.
+  On stock OpenCode every paid operation, including SQL reads, the saved source read, SQL and job commits and a
+  stopped-warehouse start, asks fresh every time with metadata `required: true` and the input, and no saved answer; its
+  plan cost is `{ kind: "unknown", unit: "DBU" }` (or `seconds`, `rows`, `bytes` as fits) and never `usd_micros: 0`.
+  Configured rates have no verified source or date, configured option limits still refuse when exceeded, local budgets
+  are not host authority, and a finished statement settles its reservation from elapsed execution time; an uncertain
+  outcome keeps the reservation without inviting a retry.
+- **What works on stock OpenCode.** Metadata reads, previews, reads, query, explain, profile, table samples and lineage,
+  saved reads, saves, SQL and job commits, cancels, stops and starts work under the person's OpenCode permission rules
+  and the fresh forced questions above.
 - **Three access levels.** `all`, `ask-changes` and `read-only` set the ceiling for every generated permission rule.
 - **One integration per alias.** `databricks` is the default account; `databricks-work` and `databricks-personal` are
   others.
 - **Metadata-only events.** Statements and finished job runs arrive as events, ordered by end time and id, so a
   same-timestamp event is never skipped across a page.
-- **Caps and PII rules.** Rows are inline under the account's rules; `plan_save` previews a file and `save` writes
-  larger results as CSV, JSONL, Parquet or Arrow.
+- **Caps and PII rules.** Rows are inline under the account's rules; `plan_save` previews a file without sending a
+  statement and `save` writes larger results as CSV, JSONL, Parquet or Arrow after the forced confirmation and within
+  `maxSaveRows` and `maxSaveBytes`.
 - **No runtime dependencies.** The committed bundle carries the contract and the SQL parser.
 
 ## 30-second start
 
 ```sh
-opencode plugin add github:we-the-rebel-alliance/databricks-plugin#v0.0.7
+opencode plugin add github:we-the-rebel-alliance/databricks-plugin#v0.0.0-beta
 opencode auth login databricks
 ```
 
-OpenCode 2.6.4 is the tested host. The sign-in asks for the workspace URL and the public client ID of the app connection
-an account admin creates once. Then ask the agent to list your warehouses or read a table.
+`v0.0.0-beta` is a beta release for OpenCode 2.6.7.
+The host-owned sign-in asks for the workspace URL and the public client ID of the app connection an account admin
+creates once, shows the scopes requested at review and reports the scopes Databricks actually grants after verification.
+Then ask the agent to list your warehouses or read a table.
 
 ## Documentation
 
@@ -118,7 +135,7 @@ The declaration below is generated from the manifest.
 | `warehouses` | read | optional | `sql.warehouses.list` |
 | `explain` | read | optional | `unity-catalog.tables.get`, `unity-catalog.functions.get`, `sql.warehouses.get`, `sql.statements.query` |
 | `query` | read | optional | `unity-catalog.tables.get`, `unity-catalog.functions.get`, `sql.warehouses.get`, `sql.statements.query` |
-| `statement` | read | optional | `sql.statements.get`, `sql.statements.cancel` |
+| `statement` | read | optional | `sql.statements.get` |
 | `history` | read | optional | `scim.me.get`, `sql.history.queries.list` |
 | `profile` | read | optional | `unity-catalog.tables.get`, `unity-catalog.functions.get`, `sql.warehouses.get`, `sql.statements.query` |
 | `jobs` | read | optional | `jobs.jobs.list`, `jobs.runs.list`, `jobs.runs.get`, `jobs.runs.output.get` |
@@ -130,7 +147,7 @@ The declaration below is generated from the manifest.
 | `plan_run` | read | optional | `unity-catalog.tables.get`, `unity-catalog.schemas.list`, `unity-catalog.tables.list`, `unity-catalog.functions.list`, `unity-catalog.volumes.list`, `unity-catalog.registered-models.list`, `sql.warehouses.get`, `jobs.jobs.get`, `workspace.objects.list` |
 | `plan_admin` | read | optional | `unity-catalog.tables.get`, `unity-catalog.schemas.list`, `unity-catalog.tables.list`, `unity-catalog.functions.list`, `unity-catalog.volumes.list`, `unity-catalog.registered-models.list`, `sql.warehouses.get`, `jobs.jobs.get`, `workspace.objects.list` |
 | `events_list` | read | optional | `sql.history.queries.list`, `scim.me.get`, `jobs.runs.list`, `jobs.runs.get` |
-| `saved_read` | read | optional | `sql.queries.get`, `sql.warehouses.get`, `sql.statements.query`, `sql.statements.get`, `scim.me.get` |
+| `saved_read` | read | optional | `sql.queries.get`, `sql.warehouses.get`, `sql.statements.query`, `sql.statements.get`, `unity-catalog.tables.get`, `unity-catalog.functions.get`, `scim.me.get` |
 | `plan_save` | read | optional | `unity-catalog.tables.get`, `unity-catalog.schemas.list`, `unity-catalog.tables.list`, `unity-catalog.functions.list`, `unity-catalog.volumes.list`, `unity-catalog.registered-models.list`, `sql.warehouses.get`, `jobs.jobs.get`, `workspace.objects.list`, `sql.statements.query`, `sql.statements.get` |
 | `save` | export | optional | `unity-catalog.tables.get`, `unity-catalog.functions.get`, `sql.warehouses.get`, `sql.statements.query`, `sql.statements.get` |
 | `write` | write | optional | `unity-catalog.tables.get`, `unity-catalog.tables.list`, `unity-catalog.schemas.list`, `unity-catalog.functions.list`, `unity-catalog.functions.get`, `unity-catalog.volumes.list`, `unity-catalog.registered-models.list`, `sql.warehouses.get`, `sql.history.queries.list`, `sql.statements.change` |
@@ -150,23 +167,23 @@ The declaration below is generated from the manifest.
 
 ### Sources
 
-| Source | Kind | Reads or output | Method | Cost |
-|---|---|---|---|---|
-| `databricks.queries` | events | `x-databricks/query` | `events_list` | free |
-| `databricks.runs` | events | `x-databricks/run` | `events_list` | free |
-| `databricks.saved` | snapshot | `table` | `saved_read` | billed |
+| Source | Kind | Reads or output | Method | Category | Private | Operations | Cost |
+|---|---|---|---|---|---|---|---|
+| `databricks.queries` | events | `x-databricks/query` | `events_list` | code | true | `sql.history.queries.list`, `scim.me.get` | free |
+| `databricks.runs` | events | `x-databricks/run` | `events_list` | work | true | `jobs.runs.list`, `jobs.runs.get`, `scim.me.get` | free |
+| `databricks.saved` | snapshot | `table` | `saved_read` | work | true | `sql.queries.get`, `sql.warehouses.get`, `sql.statements.query`, `sql.statements.get`, `unity-catalog.tables.get`, `unity-catalog.functions.get`, `scim.me.get` | metered |
 
 ### Actions
 
-| Action | Effect | Preview | Commit |
+| Action | Effects | Preview | Commit |
 |---|---|---|---|
-| `databricks.write` | irreversible | `plan_write` | `write` |
-| `databricks.delete` | irreversible | `plan_delete` | `delete` |
-| `databricks.share` | notify | `plan_share` | `share` |
-| `databricks.export` | irreversible | `plan_export` | `export` |
-| `databricks.run` | irreversible | `plan_run` | `run` |
-| `databricks.admin` | irreversible | `plan_admin` | `admin` |
-| `databricks.save` | irreversible | `plan_save` | `save` |
+| `databricks.write` | spend, irreversible | `plan_write` | `write` |
+| `databricks.delete` | spend, irreversible | `plan_delete` | `delete` |
+| `databricks.share` | spend, notify, irreversible | `plan_share` | `share` |
+| `databricks.export` | spend, irreversible | `plan_export` | `export` |
+| `databricks.run` | spend, irreversible | `plan_run` | `run` |
+| `databricks.admin` | spend, irreversible | `plan_admin` | `admin` |
+| `databricks.save` | spend, irreversible | `plan_save` | `save` |
 | `databricks.cancel` | irreversible | `plan_cancel` | `cancel` |
 | `databricks.stop` | irreversible | `plan_stop` | `stop` |
 | `databricks.start` | spend | `plan_start` | `start` |
@@ -217,14 +234,14 @@ python3 -m venv .venv && .venv/bin/pip install -r docs/requirements.txt
 packed entry. CI calls the organisation's reusable plugin CI in a job named `plugin`, which runs the code gate, builds
 this site, lints the workflows and installs the pushed commit in OpenCode; jobs named `pack`, `brand` and `docs` add the
 packed tarball test, the brand guard and the site build. The required `ci` check needs all four and fails unless all four
-pass. See [CONTRIBUTING.md](CONTRIBUTING.md) for the tests and the manifest-first rule.
+pass. See [CONTRIBUTING.md](CONTRIBUTING.md) for the tests and the manifest-first rule. Local tests use synthetic fakes
+only.
 
 ## Release
 
-A release is an annotated tag `v<version>` on `master`, cut with `npx plugin-kit release <version>`. CI's release
-workflow checks that the tag names the package's version and publishes the GitHub Release with the tarball,
-`SHA256SUMS` and the conformance report. Nothing is published to npm. See
-[docs/development/release.md](docs/development/release.md).
+An annotated tag `v<version>` on a green commit of `master` starts `release.yml`. The release workflow checks the tag
+and publishes the GitHub Release with the tarball, `SHA256SUMS` and the conformance report. Nothing is published to npm.
+See [docs/development/release.md](docs/development/release.md).
 
 ## Licence
 

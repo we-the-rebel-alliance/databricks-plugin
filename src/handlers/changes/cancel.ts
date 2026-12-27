@@ -78,7 +78,7 @@ export async function checkCancel(deps: Deps, account: string, input: { readonly
 }
 
 /** `databricks_cancel`: commit a `plan_cancel`; the register has checked the plan and its single use. */
-const cancel: Handler<"cancel"> = async (input, call, deps) => {
+const cancel: Handler<"cancel"> = async (_input, call, deps) => {
   const plan = storedControl<{ readonly kind: "statement" | "run"; readonly id: string }>(call, "cancel")
   const account = accountOf({ account: plan.account }, deps)
   const target = await checkCancel(

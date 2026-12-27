@@ -1,0 +1,37 @@
+{
+  "name": "wrong-account-callback",
+  "kind": "connection",
+  "brand": null,
+  "stage": "connected",
+  "account": "work",
+  "scopes": ["sql"],
+  "target": {
+    "host": "https://dbc-work.cloud.databricks.com",
+    "subject": "ana.silva@work.example",
+    "workspace": "work",
+    "provider": "databricks",
+    "alias": "work",
+    "attempt": "attempt-1"
+  },
+  "observation": {
+    "target": {
+      "host": "https://dbc-personal.cloud.databricks.com",
+      "subject": "ana.silva@personal.example",
+      "workspace": "personal",
+      "provider": "databricks",
+      "alias": "personal",
+      "attempt": "attempt-1"
+    },
+    "state": "ready",
+    "grantedScopes": ["sql"]
+  },
+  "expected": {
+    "stage": "failed",
+    "title": "Connection failed",
+    "provider": "Databricks",
+    "body": "Return to the app to review the account and try again.",
+    "access": [],
+    "contains": ["Connection failed"],
+    "excludes": ["Connected", "ana.silva@personal.example", "personal", "Granted access"]
+  }
+}

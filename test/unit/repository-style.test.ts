@@ -122,7 +122,7 @@ describe("the repository style", () => {
     expect({ page, digest: page.includes(entry.integrity!) }).toEqual({ page, digest: true })
   })
 
-  test("the README and the contract page name the pin, the host range and the tested release the manifest carries", () => {
+  test("the README and the contract page name the pin, the exact host and the empty tested list the manifest carries", () => {
     const pkg = JSON.parse(read("package.json")) as {
       devDependencies: Record<string, string>
       capabilities: { plugin: { host: { opencode: string; tested: string[] } } }
@@ -132,12 +132,13 @@ describe("the repository style", () => {
     const tag = pin.split("#")[1]!
     const commit = lock.packages["node_modules/@we-the-rebel-alliance/plugin-contract"]!.resolved!.split("#")[1]!
     const host = pkg.capabilities.plugin.host
+    expect(host.tested).toEqual([])
     for (const file of ["README.md", CONTRACT_PAGE]) {
       const page = read(file)
       expect({ file, tag: page.includes(tag) }).toEqual({ file, tag: true })
       expect({ file, commit: page.includes(commit) }).toEqual({ file, commit: true })
       expect({ file, range: page.includes(host.opencode) }).toEqual({ file, range: true })
-      expect({ file, tested: page.includes(host.tested[0]!) }).toEqual({ file, tested: true })
+      expect({ file, tested: page.includes("`tested`") }).toEqual({ file, tested: true })
     }
   })
 
@@ -199,7 +200,7 @@ describe("the repository style", () => {
     expect(plugin).toContain("uses: we-the-rebel-alliance/.github/.github/workflows/reusable-plugin-ci.yml@master")
     expect(plugin).toContain("runner: boxd-public")
     expect(plugin).toContain("install: true")
-    expect(plugin).toContain('opencode-version: "2.6.4"')
+    expect(plugin).toContain('opencode-version: "2.6.7"')
 
     const pack = job(workflow, "pack")
     expect(pack).toContain("runs-on: boxd-public")

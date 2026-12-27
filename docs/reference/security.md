@@ -12,22 +12,58 @@ Databricks host, or a host the person explicitly allows) and the token is minted
 ## Scopes
 
 An interactive sign-in requests the fine-grained scopes for the features the account enables (`sql`,
-`unity-catalog`, `query-history`, `jobs`, `workspace`, `files`), or `all-apis` when the app connection is made that way.
-A missing scope is `SCOPE_MISSING` before any request. Databricks scopes are per API family, never per read and write,
-so a scope never makes a token read-only. The access level and the permission rules do that.
+`unity-catalog`, `query-history`, `jobs`, `workspace`, `files`), or `all-apis` when the app connection is made
+that way. Databricks decides which scopes it grants; the plugin checks the granted scopes stored from the token answer
+and reports them from `probe`, never treating the requested scopes as granted. A token answer that omits the scope list
+stores an empty granted list, so nothing is assumed. A missing granted scope is `SCOPE_MISSING` before any request.
+Databricks scopes are per API family, never per read and write, so a scope never makes a token read-only. The access
+level and the permission rules do that.
 
 ## Source reads
 
-The four source reads (`events_list`, `saved_read`, `probe` and `saved_list`) are gated by the contract's method action
-(`databricks.events_list`, `databricks.saved_read`, `databricks.probe`, `databricks.saved_list`). The plugin asserts no
-permission-only action: plugin-contract v0 has none. A deny stops the call in the contract's gate, before any provider
-request. A source event carries metadata only, and the plugin screens event text for secrets.
+The three sources are explicitly classified: `databricks.queries` (events, `code`), `databricks.runs` (events,
+`work`) and `databricks.saved` (snapshot, `work`). All three stay `private: true` because query history, workspace job
+runs and saved query results can contain personal or mixed data. The source reads (`events_list`, `saved_read`,
+`probe` and `saved_list`) assert only their declared operations and scope keys, including the read path's table and
+function dependency reads for `saved_read`. A saved read binds exactly one `id#sha256` in `scope.queries`, with no
+caller query or sha override, and runs only that hashed SQL. A deny stops the call in the contract's gate, before any
+provider request. A source event carries metadata only, carries a workspace link only on a declared Databricks host,
+and is screened for secrets. Owner identifiers use truthful address or provider subjects without a synthetic host,
+role or issuer segment.
+
+`databricks.saved` declares `cost: { class: "metered" }` with no price unit because its rate depends on the warehouse
+kind and no verified source or date is recorded. A completed page carries only independently verified measured usage:
+whole DBU counts when available and billed USD microdollars. No unpriced call or database unit is converted to dollars
+and no zero placeholder is reported.
+
+Every read that can submit a billed statement carries `effect: ask`; every commit that can spend (`save`, `write`,
+`delete`, `share`, `export`, `run`, `admin`, `start`) also carries `effect: ask`. Previews resolve their targets and
+report units, a finite conditional upper bound in whole USD microdollars, unverified price provenance and what remains
+unknown. A free preview sends no statement: `plan_save` defers a path-sensitive read's `current_path()` check to paid
+execution, and runs it when confirmed. Auto-stop 0 or another unknown bound yields null bounds and an explicit gap, never
+a zero-dollar price. On stock OpenCode paid operations ask fresh every time with an unknown-price cost in vendor units;
+a configured rate, plugin budget option or manifest label is never treated as a host ceiling. The local ledger records
+estimated reservations and settles elapsed execution time when a statement finishes; billed usage is reconciled in
+`system.billing.usage`. Job and notebook submits are never replayed automatically after an ambiguous answer.
 
 ## Plan and commit
 
-A write is planned first. The plan writes nothing; it previews the targets, the warehouse and the cost. The commit
-takes the plan id only, re-checks what the preview showed, and runs once. A commit over RPC needs an OpenCode ask or a
-host-signed action grant; an allow rule alone is not a confirmation.
+A write is planned first. The plan writes nothing; it previews the resolved targets, warehouse, units, finite
+conditional USD bound and unknown gaps. The commit takes the plan id only, re-checks what the preview showed, and runs
+once. Every action carries explicit `effects`: `write`, `delete`, `share`, `export`, `run`, `admin`, `save` and `start`
+declare `spend`; `write`, `delete`, `share`, `export`, `admin`, `save`, `cancel` and `stop` are irreversible; `share`
+also declares `notify`; `run` can spend at job compute rates; `start` spends at warehouse rates. A commit over RPC needs
+an OpenCode ask or a host-signed action grant; an allow rule alone is not a confirmation. A declined or unconfirmed
+export never dispatches. On stock OpenCode a paid commit asks fresh every time with required metadata and an
+unknown-price cost in vendor units, never zero USD; free control-plane commits and a no-op start on a running warehouse
+remain available.
+
+`register` stores each preview and its result in `opencode/plugin-data/databricks/execution.sqlite` inside your data
+folder (`$XDG_DATA_HOME`, otherwise `~/.local/share`), readable only by your account; it holds the whole preview, with
+SQL text and names and whatever the question shortens, and no sign-in token or key. A plan can be committed for 15
+minutes, also after a restart, and the commit asks as always. An uncommitted preview is deleted at the next preview
+after its 15 minutes, but a restart or a late commit attempt can keep it for seven more days, finished ones after seven
+days, and uncertain ones stay so nothing is sent twice.
 
 Each class has its own plan method (`databricks.plan_write`, `databricks.plan_delete`, `databricks.plan_share`,
 `databricks.plan_export`, `databricks.plan_run`, `databricks.plan_admin`), and each control action has one too

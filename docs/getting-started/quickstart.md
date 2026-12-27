@@ -1,12 +1,14 @@
 # Quick start
 
-This path starts from nothing and ends with the agent reading a table and planning one change. It assumes
-[Installation](installation.md) is done.
+This path starts from nothing and ends with the agent reading table metadata and planning one bounded change. It
+assumes [Installation](installation.md) is done. Free metadata reads and previews are available; paid SQL reads,
+saves, job commits and stopped-warehouse starts ask fresh every time on stock OpenCode with an
+unknown-price cost in vendor units, never zero USD; configured option limits still refuse when exceeded.
 
 ## 1. Install and sign in
 
 ```sh
-opencode plugin add github:we-the-rebel-alliance/databricks-plugin#v0.0.7
+opencode plugin add github:we-the-rebel-alliance/databricks-plugin#v0.0.0-beta
 opencode auth login databricks
 ```
 
@@ -18,8 +20,8 @@ Ask the agent:
 Which Databricks accounts are signed in?
 ```
 
-`status` answers with every alias and its state, and `probe` names the credential behind the alias. Neither call reads a
-table.
+`status` answers with every alias and its state, and `probe` names the owner behind the alias and the scopes its sign-in
+actually holds, which may be fewer than the scopes requested at sign-in. Neither call reads a table.
 
 ## 3. List the warehouses
 
@@ -36,22 +38,23 @@ List my Databricks SQL warehouses.
 List the tables in main.default.
 ```
 
-`catalog` reads the Databricks catalogue with free control-plane calls. `table` then reads one table's columns, comment, owner and
-optional lineage:
+`catalog` reads the Databricks catalogue with free control-plane calls. `table` then reads one table's columns, comment,
+owner and dependencies for free. A sample or lineage query is paid and asks fresh on stock OpenCode:
 
 ```json
-{ "name": "main.default.my_table", "sample": 5 }
+{ "name": "main.default.my_table" }
 ```
 
-## 5. Run one read
+## 5. Preview a read
 
-Ask:
+Paid SQL reads ask fresh every time on stock OpenCode with an unknown-price cost in vendor units, never zero USD. A
+plan preview still resolves the read and shows its targets, units and finite conditional cost bound:
 
 ```text
-Show me the ten newest rows in main.default.my_table.
+Plan saving a saved query result for main.default.my_table as CSV.
 ```
 
-The agent calls `query` with one statement:
+The agent calls `plan_save` with one statement:
 
 ```json
 {
@@ -60,9 +63,10 @@ The agent calls `query` with one statement:
 }
 ```
 
-The read path resolves `main.default.my_table` before it runs, refuses a second statement after a semicolon, and
-returns at most 50 rows and 32 KiB inline by default. Ask it to explain the statement first with `explain`; that
-validates the same read without running it.
+No statement is sent. The preview resolves `main.default.my_table`, refuses a second statement after a semicolon,
+defers any `current_path()` path check to paid execution and answers the bounded cost with its unknown gaps. A paid
+`query`, `explain` or `save` commit then asks fresh and runs; a local `budget` with action `refuse` still throws\n`BUDGET_EXCEEDED` when the next charge would exceed its ceiling and the configured option limits still refuse
+available; run the statement in Databricks directly in the meantime.
 
 A value is a named parameter, never text joined into the statement:
 
@@ -81,14 +85,10 @@ Ask:
 Add the comment "daily orders" to main.default.my_table.
 ```
 
-The agent calls `plan_write` with the statement. The plan writes nothing: it shows the targets, the warehouse and the
-estimated cost, and answers a `planId`. The commit then takes only that id:
-
-```json
-{ "planId": "<the plan id>" }
-```
-
-A commit over RPC needs an OpenCode ask or a host-signed action grant. An allow rule alone is not a confirmation.
+The agent calls `plan_write` with the statement. The plan writes nothing: it shows the targets, the warehouse, the
+units, a finite conditional USD upper bound and what remains unknown, and answers a `planId`. A paid SQL or job commit
+asks fresh on stock OpenCode and bills until it auto-stops; a free control-plane warehouse edit still commits. A
+commit over RPC needs an OpenCode ask or a host-signed action grant. An allow rule alone is not a confirmation.
 
 ## 7. Add a second workspace
 
@@ -98,7 +98,7 @@ Add an alias, then sign in to its own integration:
 {
   "plugins": [
     {
-      "package": "github:we-the-rebel-alliance/databricks-plugin#v0.0.7",
+      "package": "github:we-the-rebel-alliance/databricks-plugin#v0.0.0-beta",
       "options": { "accounts": { "work": {}, "personal": {} } }
     }
   ]

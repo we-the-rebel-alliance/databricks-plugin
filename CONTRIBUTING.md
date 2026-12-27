@@ -1,7 +1,7 @@
 # Contributing
 
 This repository is the Databricks plugin on
-[plugin-contract](https://github.com/we-the-rebel-alliance/plugin-contract) v0. The contract is
+[plugin-contract](https://github.com/we-the-rebel-alliance/plugin-contract) v2 beta. The contract is
 [docs/contract.md](https://github.com/we-the-rebel-alliance/plugin-contract/blob/master/docs/contract.md), the bar for
 every plugin repository is
 [docs/plugin-standard.md](https://github.com/we-the-rebel-alliance/plugin-contract/blob/master/docs/plugin-standard.md),
@@ -24,7 +24,7 @@ npm run check
 | `npm run typecheck` | the sources and tests typecheck under strict settings |
 | `npm run bundle` | `dist/index.js` is built from `src/index.ts` with esbuild |
 | `npm run test:unit` | the method table, the declared actions, access rules, schemas, the read path, both events sources, the warehouse start, the host version every page states and the dev dependency set |
-| `npm run test:host` | every packaged skill is registered on the real OpenCode 2.6.4 host |
+| `npm run test:host` | every packaged skill is registered on the embedded OpenCode 2.6.7 host |
 | `npm run test:pack` | the tarball holds `package.json`, `dist/index.js`, the skills, the assets, `README.md` and `LICENSE`, and it host-loads |
 | `npm run check:brand` | no file or path names a product brand |
 | `plugin-kit check` | conformance T0 and T1, the doc file set, the forbidden patterns and no bundled kit |
@@ -42,8 +42,8 @@ run `npm run bundle` and commit the result, and CI fails when the committed bund
 ## The contract pin
 
 `package.json` pins the contract to
-`git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.0.0-beta`. Move the pin to the contract's next release
-tag; never follow a branch. `v0.0.0-beta` is commit `06404083bb6a9f201e05c95410afefcbee0ca570`. Never copy a contract module into this repository. The committed `package-lock.json`
+`git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.0.0-beta.1`. Move the pin to the contract's next release
+tag; never follow a branch. `v0.0.0-beta.1` is commit `db6f0b6c3d407022e0ec8527df9063589a33fc10`. Never copy a contract module into this repository. The committed `package-lock.json`
 records the contract over `git+https`, so a fresh `npm ci` needs no SSH key.
 
 ## Pull requests

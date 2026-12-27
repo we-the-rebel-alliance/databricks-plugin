@@ -19,7 +19,7 @@ generated table in the repository README and in [Capabilities](../capabilities.m
 | Code | What to do |
 |---|---|
 | `INPUT_INVALID` | Fix the input against the method's schema. The message names the reason: a name that cannot be qualified, a second statement, a stopped warehouse, an expired plan, or a save path outside `resultsDir`. |
-| `HOST_UNTESTED` | Install OpenCode 2.6.4. Leave `allowUntestedHost` at `false` outside one migration. |
+| `HOST_UNTESTED` | OpenCode 2.6.7 is the targeted beta host; other releases start and `status` reports them as untested. Only a missing host function refuses. `allowUntestedHost` is accepted and has no effect. |
 | `OPTIONS_INVALID` | The options do not match their schema. See [Configuration](../configuration.md). |
 | `SCHEMA_VIOLATION` | An answer did not keep the contract's shape, or a bundled skill file is malformed. The error names the file. |
 
@@ -30,10 +30,10 @@ generated table in the repository README and in [Capabilities](../capabilities.m
 | `CURSOR_INVALID` | Read again without the cursor, or pass the cursor with the account and source that issued it. |
 | `CURSOR_EXPIRED` | Databricks no longer keeps the history the cursor names. Read again without it. |
 | `RATE_LIMITED` | Wait for the time the message names, then make the same call. |
-| `BUDGET_EXCEEDED` | Raise the account's budget, or run a smaller query. |
+| `BUDGET_EXCEEDED` | A paid operation would exceed a configured local refuse budget or another configured option limit. Nothing was sent; use a free metadata or preview path, or raise the limit. |
 | `SOURCE_DISABLED` | Turn the source or the action back on for the person. |
 | `TOO_LARGE` | Read a smaller window, or use `save` for a result larger than the inline caps. |
-| `UNAVAILABLE` | Retry once, then call `status`; Databricks or the network may be unreachable. |
+| `UNAVAILABLE` | Once a paid call may have reached Databricks, its outcome and usage are uncertain: do not retry automatically, reconcile `system.billing.usage`, then call `status` if needed. |
 
 ## Permissions, plans and grants
 
