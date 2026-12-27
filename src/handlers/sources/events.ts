@@ -696,6 +696,18 @@ function queryItem(query: HistoryQuery): Item {
   }
 }
 
+function queryUserId(identity: IdentityRecord | undefined): number {
+  const raw = identity?.userId ?? ""
+  if (!/^\d+$/u.test(raw)) {
+    throw sourceError("UNAVAILABLE", "Query History filters by a numeric user id, and this identity's id is not numeric.", "Use the Databricks SQL editor's query history, or sign in as a user.")
+  }
+  const userId = Number(raw)
+  if (!Number.isSafeInteger(userId) || userId <= 0) {
+    throw sourceError("UNAVAILABLE", "Query History filters by a safe positive numeric user id, and this identity's id is out of range.", "Use the Databricks SQL editor's query history, or sign in as a user.")
+  }
+  return userId
+}
+
 const queries: Adapter = {
   source: "queries",
   retentionMs: QUERY_RETENTION_MS,
@@ -712,6 +724,7 @@ const queries: Adapter = {
   maxTracked: 400,
   owner: (context) => ownerOf({ id: context.identity!.userId, userName: context.identity!.userName, ...(context.identity!.displayName ? { displayName: context.identity!.displayName } : {}) }, context.deps.auth.account(context.account).host),
   async walk(context, from, to, capPages) {
+    const userId = queryUserId(context.identity)
     const warehouses = listOf(context.scope?.warehouses)
     const wanted = new Set(warehouses)
     const items: Item[] = []
@@ -729,7 +742,7 @@ const queries: Adapter = {
         context.deps.databricks.history(
           context.account,
           {
-            userIds: [Number(context.identity!.userId)],
+            userIds: [userId],
             ...(warehouses.length > 0 ? { warehouseIds: warehouses } : {}),
             startMs: from,
             endMs: to,
@@ -755,6 +768,8 @@ const queries: Adapter = {
   },
   keyOf: (item) => refOf(item.id, item.start),
   async recheck(context, keys) {
+    if (keys.length === 0) return { items: [], truncated: false }
+    const userId = queryUserId(context.identity)
     const found: Item[] = []
     let truncated = false
     /** Every page of one Query History filter, up to `REF_PAGES`; past that, `truncated`. */
@@ -779,14 +794,14 @@ const queries: Adapter = {
     for (const key of keys) {
       const ref = parseRef(key)
       if (ref === undefined) continue
-      const rows = await allPages({ userIds: [Number(context.identity!.userId)], startMs: ref.second * 1000, endMs: ref.second * 1000 + 999, maxResults: 1000, includeMetrics: false })
+      const rows = await allPages({ userIds: [userId], startMs: ref.second * 1000, endMs: ref.second * 1000 + 999, maxResults: 1000, includeMetrics: false })
       for (const query of rows) if (refOf(query.queryId, query.queryStartTimeMs) === key) found.push(queryItem(query))
     }
     // Ids (a cursor written before references): the `statement_ids` filter over the widest range the API takes.
     const ids = keys.filter((key) => parseRef(key) === undefined)
     if (ids.length > 0) {
       const wanted = new Set(ids)
-      const rows = await allPages({ userIds: [Number(context.identity!.userId)], statementIds: ids, startMs: context.now - QUERY_RETENTION_MS + 60_000, endMs: context.now, maxResults: 1000, includeMetrics: false })
+      const rows = await allPages({ userIds: [userId], statementIds: ids, startMs: context.now - QUERY_RETENTION_MS + 60_000, endMs: context.now, maxResults: 1000, includeMetrics: false })
       for (const query of rows) if (wanted.has(query.queryId)) found.push(queryItem(query))
     }
     return { items: found, truncated }
@@ -849,36 +864,39 @@ const runs: Adapter = {
   owner: (context) => workspaceOwner(context.deps.auth.account(context.account).host, context.account),
   async walk(context, from, to, capPages) {
     const jobs = jobsOf(context.scope)
-    const targets: (number | undefined)[] = jobs.length > 0 ? jobs : [undefined]
+    const targets: (number | undefined)[] = jobs.length > 0 ? [...new Set(jobs)] : [undefined]
+    const queue: { readonly jobId: number | undefined; readonly pageToken?: string }[] = targets.map((jobId) => ({ jobId }))
     const items: Item[] = []
     let oldest: number | undefined
     let calls = 0
     let truncated = false
-    for (const jobId of targets) {
-      let pageToken: string | undefined
-      for (;;) {
-        if (calls >= capPages) {
-          truncated = true
-          break
-        }
-        const cursor = pageToken
-        const answer = await provider(() =>
-          context.deps.databricks.listRuns(
-            context.account,
-            { ...(jobId === undefined ? {} : { jobId }), startTimeFrom: from, startTimeTo: to, limit: 25, ...(cursor === undefined ? {} : { pageToken: cursor }) },
-            context.call.signal,
-          ),
-        )
-        calls += 1
-        for (const run of answer.items) {
-          if (run.startTime < from || run.startTime > to) continue
-          items.push(runItem(run))
-          if (oldest === undefined || run.startTime < oldest) oldest = run.startTime
-        }
-        pageToken = answer.nextPageToken
-        if (pageToken === undefined) break
+    while (queue.length > 0) {
+      if (calls >= capPages) {
+        truncated = true
+        break
       }
-      if (truncated) break
+      const current = queue.shift()
+      if (current === undefined) break
+      const answer = await provider(() =>
+        context.deps.databricks.listRuns(
+          context.account,
+          {
+            ...(current.jobId === undefined ? {} : { jobId: current.jobId }),
+            startTimeFrom: from,
+            startTimeTo: to,
+            limit: 25,
+            ...(current.pageToken === undefined ? {} : { pageToken: current.pageToken }),
+          },
+          context.call.signal,
+        ),
+      )
+      calls += 1
+      for (const run of answer.items) {
+        if (run.startTime < from || run.startTime > to) continue
+        items.push(runItem(run))
+        if (oldest === undefined || run.startTime < oldest) oldest = run.startTime
+      }
+      if (answer.nextPageToken !== undefined) queue.push({ jobId: current.jobId, pageToken: answer.nextPageToken })
     }
     return { items, truncated, ...(oldest === undefined ? {} : { oldest }), calls }
   },

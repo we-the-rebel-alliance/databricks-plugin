@@ -1,6 +1,6 @@
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
-// @we-the-rebel-alliance/databricks-plugin 0.0.0-beta.2. Built by scripts/build.mjs; do not edit.
+// @we-the-rebel-alliance/databricks-plugin 0.0.0-beta.3. Built by scripts/build.mjs; do not edit.
 // Bundles yaml 2.9.1 (ISC); see NOTICE.
 var __create = Object.create;
 var __defProp = Object.defineProperty;
@@ -36915,7 +36915,7 @@ async function createAuth(input) {
 // package.json
 var package_default = {
   name: "@we-the-rebel-alliance/databricks-plugin",
-  version: "0.0.0-beta.2",
+  version: "0.0.0-beta.3",
   private: true,
   description: "Gives an agent Databricks data, SQL, jobs and saved-result reads, with plan-then-commit changes",
   keywords: [
@@ -40516,7 +40516,7 @@ var OptionsSchema = strictObject2({
   admin: strictObject2({ enabled: boolean4().default(true), requireReason: boolean4().default(true) }).default({ enabled: true, requireReason: true }),
   allowUntestedHost: boolean4().default(false)
 });
-var EXAMPLE = `"plugins": [{ "package": "github:we-the-rebel-alliance/databricks-plugin#v0.0.0-beta.2", "options": { "access": "ask-changes" } }]`;
+var EXAMPLE = `"plugins": [{ "package": "github:we-the-rebel-alliance/databricks-plugin#v0.0.0-beta.3", "options": { "access": "ask-changes" } }]`;
 function bytesOf(value) {
   if (typeof value === "number") return value;
   const match = /^(\d+)(KiB|MiB|GiB)?$/u.exec(value);
@@ -41161,12 +41161,83 @@ function providerErrorOf(body, token) {
     trust: "untrusted"
   };
 }
+var MAX_RETRY_AFTER_SEC = Math.floor(Number.MAX_SAFE_INTEGER / 1e3);
+var HTTP_MONTHS = {
+  Jan: 0,
+  Feb: 1,
+  Mar: 2,
+  Apr: 3,
+  May: 4,
+  Jun: 5,
+  Jul: 6,
+  Aug: 7,
+  Sep: 8,
+  Oct: 9,
+  Nov: 10,
+  Dec: 11
+};
+var IMF_DATE = /^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun), (\d{2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{4}) (\d{2}):(\d{2}):(\d{2}) GMT$/u;
+var RFC850_DATE = /^(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday), (\d{2})-(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)-(\d{2}) (\d{2}):(\d{2}):(\d{2}) GMT$/u;
+var ASCTIME_DATE = /^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (?: (\d)|(\d{2})) (\d{2}):(\d{2}):(\d{2}) (\d{4})$/u;
+function parseHttpDateUtc(value, now) {
+  let day;
+  let monthName;
+  let year;
+  let hour;
+  let minute;
+  let second;
+  const imf = IMF_DATE.exec(value);
+  if (imf) {
+    day = Number(imf[1]);
+    monthName = imf[2];
+    year = Number(imf[3]);
+    hour = Number(imf[4]);
+    minute = Number(imf[5]);
+    second = Number(imf[6]);
+  } else {
+    const rfc850 = RFC850_DATE.exec(value);
+    if (rfc850) {
+      day = Number(rfc850[1]);
+      monthName = rfc850[2];
+      const shortYear = Number(rfc850[3]);
+      const currentYear = new Date(now).getUTCFullYear();
+      year = Math.floor(currentYear / 100) * 100 + shortYear;
+      if (year - currentYear > 50) year -= 100;
+      else if (currentYear - year > 50) year += 100;
+      hour = Number(rfc850[4]);
+      minute = Number(rfc850[5]);
+      second = Number(rfc850[6]);
+    } else {
+      const asctime = ASCTIME_DATE.exec(value);
+      if (!asctime) return void 0;
+      monthName = asctime[1];
+      day = Number(asctime[2] ?? asctime[3]);
+      hour = Number(asctime[4]);
+      minute = Number(asctime[5]);
+      second = Number(asctime[6]);
+      year = Number(asctime[7]);
+    }
+  }
+  const month = HTTP_MONTHS[monthName];
+  if (month === void 0 || day < 1 || hour > 23 || minute > 59 || second > 59) return void 0;
+  const ms = Date.UTC(year, month, day, hour, minute, second);
+  const parsed = new Date(ms);
+  if (parsed.getUTCFullYear() !== year || parsed.getUTCMonth() !== month || parsed.getUTCDate() !== day || parsed.getUTCHours() !== hour || parsed.getUTCMinutes() !== minute || parsed.getUTCSeconds() !== second) {
+    return void 0;
+  }
+  return ms;
+}
 function retryAfterSec(header, now = Date.now()) {
   if (!header) return void 0;
-  const seconds = Number(header);
-  if (Number.isFinite(seconds) && seconds >= 0) return Math.ceil(seconds);
-  const date6 = Date.parse(header);
-  return Number.isFinite(date6) ? Math.max(0, Math.ceil((date6 - now) / 1e3)) : void 0;
+  const trimmed = header.trim();
+  if (trimmed === "") return void 0;
+  if (/^\d+$/u.test(trimmed)) {
+    const seconds = Number(trimmed);
+    return Number.isFinite(seconds) ? Math.min(seconds, MAX_RETRY_AFTER_SEC) : MAX_RETRY_AFTER_SEC;
+  }
+  const date6 = parseHttpDateUtc(trimmed, now);
+  if (date6 === void 0) return void 0;
+  return Math.min(MAX_RETRY_AFTER_SEC, Math.max(0, Math.ceil((date6 - now) / 1e3)));
 }
 function statusError(status, body, token, retryAfter, askingForMs) {
   const providerError = providerErrorOf(body, token);
@@ -201609,6 +201680,17 @@ function queryItem(query2) {
     }
   };
 }
+function queryUserId(identity) {
+  const raw = identity?.userId ?? "";
+  if (!/^\d+$/u.test(raw)) {
+    throw sourceError("UNAVAILABLE", "Query History filters by a numeric user id, and this identity's id is not numeric.", "Use the Databricks SQL editor's query history, or sign in as a user.");
+  }
+  const userId = Number(raw);
+  if (!Number.isSafeInteger(userId) || userId <= 0) {
+    throw sourceError("UNAVAILABLE", "Query History filters by a safe positive numeric user id, and this identity's id is out of range.", "Use the Databricks SQL editor's query history, or sign in as a user.");
+  }
+  return userId;
+}
 var queries = {
   source: "queries",
   retentionMs: QUERY_RETENTION_MS,
@@ -201625,6 +201707,7 @@ var queries = {
   maxTracked: 400,
   owner: (context) => ownerOf2({ id: context.identity.userId, userName: context.identity.userName, ...context.identity.displayName ? { displayName: context.identity.displayName } : {} }, context.deps.auth.account(context.account).host),
   async walk(context, from, to, capPages) {
+    const userId = queryUserId(context.identity);
     const warehouses2 = listOf2(context.scope?.warehouses);
     const wanted = new Set(warehouses2);
     const items = [];
@@ -201642,7 +201725,7 @@ var queries = {
         () => context.deps.databricks.history(
           context.account,
           {
-            userIds: [Number(context.identity.userId)],
+            userIds: [userId],
             ...warehouses2.length > 0 ? { warehouseIds: warehouses2 } : {},
             startMs: from,
             endMs: to,
@@ -201668,6 +201751,8 @@ var queries = {
   },
   keyOf: (item2) => refOf(item2.id, item2.start),
   async recheck(context, keys) {
+    if (keys.length === 0) return { items: [], truncated: false };
+    const userId = queryUserId(context.identity);
     const found = [];
     let truncated = false;
     const allPages = async (filter) => {
@@ -201689,13 +201774,13 @@ var queries = {
     for (const key of keys) {
       const ref = parseRef(key);
       if (ref === void 0) continue;
-      const rows = await allPages({ userIds: [Number(context.identity.userId)], startMs: ref.second * 1e3, endMs: ref.second * 1e3 + 999, maxResults: 1e3, includeMetrics: false });
+      const rows = await allPages({ userIds: [userId], startMs: ref.second * 1e3, endMs: ref.second * 1e3 + 999, maxResults: 1e3, includeMetrics: false });
       for (const query2 of rows) if (refOf(query2.queryId, query2.queryStartTimeMs) === key) found.push(queryItem(query2));
     }
     const ids = keys.filter((key) => parseRef(key) === void 0);
     if (ids.length > 0) {
       const wanted = new Set(ids);
-      const rows = await allPages({ userIds: [Number(context.identity.userId)], statementIds: ids, startMs: context.now - QUERY_RETENTION_MS + 6e4, endMs: context.now, maxResults: 1e3, includeMetrics: false });
+      const rows = await allPages({ userIds: [userId], statementIds: ids, startMs: context.now - QUERY_RETENTION_MS + 6e4, endMs: context.now, maxResults: 1e3, includeMetrics: false });
       for (const query2 of rows) if (wanted.has(query2.queryId)) found.push(queryItem(query2));
     }
     return { items: found, truncated };
@@ -201747,36 +201832,39 @@ var runs = {
   owner: (context) => workspaceOwner(context.deps.auth.account(context.account).host, context.account),
   async walk(context, from, to, capPages) {
     const jobs2 = jobsOf(context.scope);
-    const targets = jobs2.length > 0 ? jobs2 : [void 0];
+    const targets = jobs2.length > 0 ? [...new Set(jobs2)] : [void 0];
+    const queue = targets.map((jobId) => ({ jobId }));
     const items = [];
     let oldest;
     let calls = 0;
     let truncated = false;
-    for (const jobId of targets) {
-      let pageToken;
-      for (; ; ) {
-        if (calls >= capPages) {
-          truncated = true;
-          break;
-        }
-        const cursor = pageToken;
-        const answer = await provider(
-          () => context.deps.databricks.listRuns(
-            context.account,
-            { ...jobId === void 0 ? {} : { jobId }, startTimeFrom: from, startTimeTo: to, limit: 25, ...cursor === void 0 ? {} : { pageToken: cursor } },
-            context.call.signal
-          )
-        );
-        calls += 1;
-        for (const run of answer.items) {
-          if (run.startTime < from || run.startTime > to) continue;
-          items.push(runItem(run));
-          if (oldest === void 0 || run.startTime < oldest) oldest = run.startTime;
-        }
-        pageToken = answer.nextPageToken;
-        if (pageToken === void 0) break;
+    while (queue.length > 0) {
+      if (calls >= capPages) {
+        truncated = true;
+        break;
       }
-      if (truncated) break;
+      const current = queue.shift();
+      if (current === void 0) break;
+      const answer = await provider(
+        () => context.deps.databricks.listRuns(
+          context.account,
+          {
+            ...current.jobId === void 0 ? {} : { jobId: current.jobId },
+            startTimeFrom: from,
+            startTimeTo: to,
+            limit: 25,
+            ...current.pageToken === void 0 ? {} : { pageToken: current.pageToken }
+          },
+          context.call.signal
+        )
+      );
+      calls += 1;
+      for (const run of answer.items) {
+        if (run.startTime < from || run.startTime > to) continue;
+        items.push(runItem(run));
+        if (oldest === void 0 || run.startTime < oldest) oldest = run.startTime;
+      }
+      if (answer.nextPageToken !== void 0) queue.push({ jobId: current.jobId, pageToken: answer.nextPageToken });
     }
     return { items, truncated, ...oldest === void 0 ? {} : { oldest }, calls };
   },
