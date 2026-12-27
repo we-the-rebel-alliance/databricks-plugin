@@ -38,4 +38,22 @@ describe("the cursor's listing line", () => {
     expect(decoded.ok).toBe(false)
     if (!decoded.ok) expect(decoded.code).toBe("CURSOR_INVALID")
   })
+
+  it("stays within the cursor bound when bound to host and owner id", () => {
+    const bound = bindingOf("queries", "work", undefined, { host: "https://dbc-1.cloud.databricks.com", ownerId: "mailto:ana@example.com\u000042" })
+    const cursor = encodeState(bound, {
+      e: now,
+      l: now,
+      k: external,
+      z: "a".repeat(Z_CHARS),
+      n: now,
+      m: now,
+      d: 1,
+      t: now,
+      r: { at: now, hold: 60_000 },
+      h: { hold: 60_000, seen: now },
+    })
+    expect(cursor.length).toBeLessThanOrEqual(MAX_CURSOR_LENGTH)
+    expect(decodeState(bound, cursor).ok).toBe(true)
+  })
 })

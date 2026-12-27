@@ -15,7 +15,7 @@ import { UNMEASURED_GUIDANCE, type BillingReconciliation } from "../reconcile.js
 import type { Warning } from "./dependencies.js"
 import { sizeOf } from "./warehouse.js"
 
-/** Per-ledger last statement timestamp keyed by `<account>|<warehouseId>` for idle-cover estimation. */
+/** Per-ledger last statement timestamp keyed by JSON tuple `[account, host, warehouseId]` for idle-cover estimation. */
 const lastStatementByLedger = new WeakMap<LedgerPort, Map<string, number>>()
 
 function lastStatementMap(ledger: LedgerPort): Map<string, number> {
@@ -40,6 +40,8 @@ const gigabytes = (value: number) => (Number.isFinite(value) ? String(Math.round
 
 export interface StartCharge {
   readonly account: string
+  readonly host?: string
+  readonly userId?: string
   readonly sessionId?: string
   readonly warehouseId: string
   readonly dbuHours: number
@@ -53,7 +55,18 @@ function overWarning(budget: Budget | undefined, exceeded: string | undefined): 
 
 /** Charges a start before it happens; a `refuse` budget that this start would exceed throws and nothing is started. */
 export async function chargeStart(ledger: LedgerPort, options: Options, charge: StartCharge): Promise<{ readonly warning?: Warning }> {
-  const result = await ledger.charge({ account: charge.account, ...(charge.sessionId ? { sessionId: charge.sessionId } : {}), warehouseId: charge.warehouseId, kind: "start", dbuHours: charge.dbuHours }, budgetOf(options))
+  const result = await ledger.charge(
+    {
+      account: charge.account,
+      ...(charge.host ? { host: charge.host } : {}),
+      ...(charge.userId ? { userId: charge.userId } : {}),
+      ...(charge.sessionId ? { sessionId: charge.sessionId } : {}),
+      warehouseId: charge.warehouseId,
+      kind: "start",
+      dbuHours: charge.dbuHours,
+    },
+    budgetOf(options),
+  )
   const warning = overWarning(budgetOf(options), result.exceeded)
   if (result.recorded) return { ...(warning ? { warning } : {}) }
   const limit = result.exceeded ?? "the budget"
@@ -103,6 +116,8 @@ export function statementBoundDbuHours(warehouse: Warehouse, maxDurationMs: numb
 export interface StatementReservation {
   readonly reservationId: string
   readonly account: string
+  readonly host?: string
+  readonly userId?: string
   readonly sessionId?: string
   readonly warehouseId: string
   readonly reservedDbuHours: number
@@ -169,7 +184,7 @@ export async function reserveStatement(
   ledger: LedgerPort,
   clock: Clock,
   options: Options,
-  input: { readonly account: string; readonly sessionId?: string; readonly warehouse: Warehouse; readonly maxDurationMs: number | undefined },
+  input: { readonly account: string; readonly host?: string; readonly userId?: string; readonly sessionId?: string; readonly warehouse: Warehouse; readonly maxDurationMs: number | undefined },
 ): Promise<StatementReservation | undefined> {
   const budget = budgetOf(options)
   const reservedDbuHours = capsDbuHours(budget)
@@ -188,6 +203,8 @@ export async function reserveStatement(
   const reservationId = clock.uuid()
   const charge = {
     account: input.account,
+    ...(input.host ? { host: input.host } : {}),
+    ...(input.userId ? { userId: input.userId } : {}),
     ...(input.sessionId ? { sessionId: input.sessionId } : {}),
     warehouseId: input.warehouse.id,
     kind: "reservation" as const,
@@ -229,6 +246,8 @@ export async function reserveStatement(
   return {
     reservationId,
     account: input.account,
+    ...(input.host ? { host: input.host } : {}),
+    ...(input.userId ? { userId: input.userId } : {}),
     ...(input.sessionId ? { sessionId: input.sessionId } : {}),
     warehouseId: input.warehouse.id,
     reservedDbuHours,
@@ -264,6 +283,8 @@ export async function settleStatement(
     if (ledger.settle) {
       const settlement: StatementSettlement = {
         account: reservation.account,
+        ...(reservation.host ? { host: reservation.host } : {}),
+        ...(reservation.userId ? { userId: reservation.userId } : {}),
         ...(reservation.sessionId ? { sessionId: reservation.sessionId } : {}),
         warehouseId: reservation.warehouseId,
         reservationId: reservation.reservationId,
@@ -287,7 +308,7 @@ export async function settleStatement(
     reservation.autoStopMinutes !== undefined &&
     reservation.autoStopMinutes > 0
   ) {
-    const key = `${reservation.account}|${reservation.warehouseId}`
+    const key = JSON.stringify([reservation.account, reservation.host ?? "", reservation.warehouseId])
     const last = lastStatementMap(ledger)
     const now = clock.now()
     const previous = last.get(key)
@@ -303,6 +324,8 @@ export async function settleStatement(
     if (ledger.settle) {
       const settlement: StatementSettlement = {
         account: reservation.account,
+        ...(reservation.host ? { host: reservation.host } : {}),
+        ...(reservation.userId ? { userId: reservation.userId } : {}),
         ...(reservation.sessionId ? { sessionId: reservation.sessionId } : {}),
         warehouseId: reservation.warehouseId,
         reservationId: reservation.reservationId,
@@ -340,6 +363,8 @@ export async function settleStatement(
   await ledger.charge(
     {
       account: reservation.account,
+      ...(reservation.host ? { host: reservation.host } : {}),
+      ...(reservation.userId ? { userId: reservation.userId } : {}),
       ...(reservation.sessionId ? { sessionId: reservation.sessionId } : {}),
       warehouseId: reservation.warehouseId,
       kind: "uncertain",

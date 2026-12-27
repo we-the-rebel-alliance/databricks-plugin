@@ -21,7 +21,7 @@
  */
 import { DatabricksError } from "../domain/errors.js"
 import { isHostHeld, readSignIn, signInMetadata, type SignIn } from "./credential.js"
-import { parseWorkspaceHost } from "./host.js"
+import { normalizeHost, parseWorkspaceHost } from "./host.js"
 import { requestToken } from "./token.js"
 import type { HostCredential } from "./types.js"
 
@@ -34,18 +34,50 @@ export interface LatestCredential {
 }
 
 export interface RefreshState {
-  /** The newest credential this process has seen per account, with what it replaced. */
+  /** The newest credential this process has seen per account and workspace host, with what it replaced. */
   readonly latest: Map<string, LatestCredential>
-  /** One chain per account, so two refreshes never race on a single-use token. */
+  /** One chain per account and workspace host, so two refreshes never race on a single-use token. */
   readonly chains: Map<string, Promise<HostCredential>>
 }
 
 export const refreshState = (): RefreshState => ({ latest: new Map(), chains: new Map() })
 
-/** What makes two credentials the same sign-in: the workspace, the client and the bound role. */
-function bindingOf(credential: HostCredential): string | undefined {
+/** Cache key scoping refresh state to both the account alias and normalised workspace host. */
+export const refreshKey = (alias: string, host: string): string => JSON.stringify([alias, normalizeHost(host)])
+
+/** Drop every cached refresh entry belonging to `alias` across all workspace hosts. */
+export function deleteRefreshAlias(state: RefreshState, alias: string): void {
+  for (const key of state.latest.keys()) {
+    if (key === alias) {
+      state.latest.delete(key)
+      continue
+    }
+    try {
+      const parsed = JSON.parse(key) as unknown
+      if (Array.isArray(parsed) && parsed[0] === alias) state.latest.delete(key)
+    } catch {
+      // Leave unrelated keys untouched.
+    }
+  }
+}
+
+/** Canonical binding string for a parsed sign-in record: normalised host, client, role, identity and requested scopes. */
+export function bindingOfSignIn(stored: SignIn): string {
+  return JSON.stringify([
+    normalizeHost(stored.host),
+    stored.clientId,
+    stored.roleGroupId ?? "",
+    stored.userId ?? "",
+    stored.userName ?? "",
+    stored.scopes,
+    [...new Set(stored.requestedScopes)].sort(),
+  ])
+}
+
+/** What makes two credentials the same sign-in: normalised host, client, role, identity and requested scopes. */
+export function bindingOf(credential: HostCredential): string | undefined {
   const stored = readSignIn(credential.metadata)
-  return stored ? `${stored.host}\u0000${stored.clientId}\u0000${stored.roleGroupId ?? ""}` : undefined
+  return stored ? bindingOfSignIn(stored) : undefined
 }
 
 export const sameSignIn = (left: HostCredential, right: HostCredential): boolean => {
@@ -62,6 +94,8 @@ export interface RefreshInput {
   readonly allowCustomHost?: boolean
   readonly signal?: AbortSignal
   readonly state: RefreshState
+  /** Optional freshness predicate; when false, the completed refresh does not populate `state.latest`. */
+  readonly isCurrent?: () => boolean
   /** Tests point this at a local endpoint; production leaves it to the workspace. */
   readonly tokenEndpoint?: string
 }
@@ -90,10 +124,14 @@ export async function refreshSignIn(input: RefreshInput): Promise<HostCredential
   // The endpoint comes from the stored workspace, validated again here: a refresh must never post a token to a host
   // this plugin would not accept from the options (review LOW 3).
   const host = parseWorkspaceHost(stored.host, input.allowCustomHost ?? false).host
+  const key = refreshKey(alias, host)
   const generation = stored.generation ?? 0
 
   const run = async (): Promise<HostCredential> => {
-    const latest = state.latest.get(alias)
+    if (input.isCurrent !== undefined && !input.isCurrent()) {
+      throw new DatabricksError("AUTH_REQUIRED", "This sign-in was revoked or replaced.", "Sign in again.")
+    }
+    const latest = state.latest.get(key)
     if (latest) {
       // The caller brings the token this process consumed: it gets the rotation's answer without another request.
       if (latest.rotatedFrom === credential.refresh && latest.generation === generation && sameSignIn(latest.credential, credential)) return latest.credential
@@ -119,6 +157,8 @@ export async function refreshSignIn(input: RefreshInput): Promise<HostCredential
       grantedScopes: token.scopes ?? stored.grantedScopes,
       ...(stored.roleGroupId !== undefined ? { roleGroupId: stored.roleGroupId } : {}),
       ...(stored.generation !== undefined ? { generation: stored.generation } : {}),
+      ...(stored.userId !== undefined ? { userId: stored.userId } : {}),
+      ...(stored.userName !== undefined ? { userName: stored.userName } : {}),
     })
     const renewed: HostCredential = {
       ...credential,
@@ -127,16 +167,25 @@ export async function refreshSignIn(input: RefreshInput): Promise<HostCredential
       expires: Math.floor(input.now() + token.expiresIn * 1000),
       metadata,
     }
-    state.latest.set(alias, { credential: renewed, generation, rotatedFrom: credential.refresh })
+    const stillCurrent = input.isCurrent === undefined || input.isCurrent()
+    const current = state.latest.get(key)
+    if (
+      stillCurrent &&
+      (!current ||
+        generation > current.generation ||
+        (generation === current.generation && sameSignIn(current.credential, renewed)))
+    ) {
+      state.latest.set(key, { credential: renewed, generation, rotatedFrom: credential.refresh })
+    }
     return renewed
   }
 
-  const prior = state.chains.get(alias)
+  const prior = state.chains.get(key)
   const chained = prior ? prior.catch(() => undefined).then(run) : run()
-  state.chains.set(alias, chained)
+  state.chains.set(key, chained)
   try {
     return await chained
   } finally {
-    if (state.chains.get(alias) === chained) state.chains.delete(alias)
+    if (state.chains.get(key) === chained) state.chains.delete(key)
   }
 }

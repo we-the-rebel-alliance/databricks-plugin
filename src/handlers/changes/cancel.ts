@@ -51,7 +51,9 @@ export async function checkCancel(deps: Deps, account: string, input: { readonly
   if ((input.statementId === undefined) === (input.runId === undefined)) {
     throw new DatabricksError("INPUT_INVALID", "A cancel plan takes exactly one of statementId and runId.", "Pass the statementId of a statement, or the runId of a job run.")
   }
+  const epoch = deps.auth.identityEpoch?.(account)
   const me = await deps.databricks.me(account, signal)
+  await deps.auth.recordIdentity?.(account, { host: deps.auth.account(account).host, userId: me.id, userName: me.userName }, epoch)
   const mine = Number(me.id)
   if (input.statementId !== undefined) {
     const statementId = input.statementId

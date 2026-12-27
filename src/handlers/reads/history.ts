@@ -37,7 +37,9 @@ export function sinceToMs(since: string | undefined, now: number): number {
 const history: Handler<"history"> = async (input, call, deps) => {
   const account = accountOf(input, deps)
   const limit = input.limit ?? 25
+  const epoch = deps.auth.identityEpoch?.(account)
   const me = await deps.databricks.me(account, call.signal)
+  await deps.auth.recordIdentity?.(account, { host: deps.auth.account(account).host, userId: me.id, userName: me.userName }, epoch)
   const userId = Number(me.id)
   if (!Number.isSafeInteger(userId)) {
     throw new DatabricksError("UNAVAILABLE", "Query History filters by a numeric user id, and this identity's id is not numeric.", "Use the Databricks SQL editor's query history, or sign in as a user.")

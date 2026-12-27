@@ -44,12 +44,13 @@
  * holds literals and secrets and a run's state message can hold data.
  */
 import { eventsListResult, fitPage, makeEvent, parseEventsListInput, screenEvents, startTime, type EventsListResult, type RefusedEvent, type Scope, type SourceEvent } from "@we-the-rebel-alliance/plugin-contract/events"
+import { summaryUserId } from "../../auth/host.js"
 import { DatabricksError } from "../../domain/errors.js"
 import type { HistoryQuery, RunInfo } from "../../ports.js"
 import type { Deps } from "../deps.js"
 import type { Call } from "../types.js"
 import { after, bindingOf, decodeState, encodeState, fits, iso, packIds, parseRef, refOf, unpackIds, type CursorState, type Tracked } from "./cursor.js"
-import { sourceError, sourceErrorOf } from "./errors.js"
+import { sourceAccountOf, sourceError, sourceErrorOf } from "./errors.js"
 import { addressOf, hostName, ownerOf, providerSubject, workspaceOwner, type Owner } from "./owner.js"
 import { recordsOf, type IdentityRecord } from "./records.js"
 import { runUrl, statementUrl } from "../../provider/workspace-links.js"
@@ -174,27 +175,49 @@ export interface PageRequest {
 /** The account a source's `events_list` is for, checked against the plugin's accounts. */
 function accountOf(deps: Deps, requested: string | undefined): string {
   const names = Object.keys(deps.options.accounts ?? {})
-  if (requested === undefined) return names[0] ?? "default"
+  const chosen = sourceAccountOf(deps.options.accounts, requested, deps.auth)
   try {
-    deps.auth.account(requested)
-    return requested
+    deps.auth.account(chosen)
+    return chosen
   } catch {
-    throw sourceError("ACCOUNT_MISMATCH", `This plugin is not signed in to "${requested}".`, `Pass the account probe answers (${names.join(", ") || "default"}), or sign in with /connect.`)
+    throw sourceError(
+      "ACCOUNT_MISMATCH",
+      `This plugin is not signed in to "${chosen}".`,
+      names.length > 0 ? `Pass the account probe answers (${names.join(", ")}), or sign in with /connect.` : "Sign in with /connect, or configure an account under options.accounts.",
+    )
   }
 }
 
 /** The identity `probe` recorded for `account`, or (model tool only) one read now. */
 async function identityFor(deps: Deps, account: string, request: PageRequest): Promise<IdentityRecord> {
-  const host = deps.auth.account(account).host
+  const accountMeta = deps.auth.account(account)
+  const host = accountMeta.host
   const records = recordsOf(deps)
   const known = records.get(account, host)
-  if (known) return known
+  const hasSummary = typeof deps.auth.summary === "function"
+  const expectedUserId = summaryUserId(deps.auth, account, host, accountMeta.role?.groupId, accountMeta.mode)
+  const verifiedMatch = expectedUserId !== undefined ? known?.userId === expectedUserId : !hasSummary
+  if (known && verifiedMatch) return known
   if (request.mode !== "tool") {
-    throw sourceError("UNAVAILABLE", "This source lists only your own statements, and no probe has named you on this account yet.", "Probe this source first (a consumer does at bind), then read it again.")
+    throw sourceError(
+      "UNAVAILABLE",
+      known
+        ? "The cached probe identity does not match the active sign-in for this account."
+        : "This source lists only your own statements, and no probe has named you on this account yet.",
+      "Probe this source first (a consumer does at bind), then read it again.",
+    )
   }
   try {
+    const epoch = deps.auth.identityEpoch?.(account)
     const me = await deps.databricks.me(account, request.call.signal)
+    if (epoch !== undefined && deps.auth.identityEpoch?.(account) !== epoch) {
+      throw sourceError("UNAVAILABLE", "The account sign-in changed while verifying identity.", "Retry the read for the active sign-in.")
+    }
     const record: IdentityRecord = { userId: me.id, userName: me.userName, ...(me.displayName ? { displayName: me.displayName } : {}), at: deps.clock.now() }
+    await deps.auth.recordIdentity?.(account, { host, userId: me.id, userName: me.userName }, epoch)
+    if (epoch !== undefined && deps.auth.identityEpoch?.(account) !== epoch) {
+      throw sourceError("UNAVAILABLE", "The account sign-in changed while verifying identity.", "Retry the read for the active sign-in.")
+    }
     records.put(account, host, record)
     return record
   } catch (error) {
@@ -224,19 +247,25 @@ export async function eventsPage(deps: Deps, request: PageRequest): Promise<Even
   const value = parsed.value
   const account = accountOf(deps, value.account)
   const scope = value.scope as Scope | undefined
-  const binding = bindingOf(request.source, account, scope)
   const limit = Math.max(1, Math.min(value.limit ?? 100, adapter.limitMax))
+  // Resolve host, identity and owner before decoding the cursor so a switched workspace or user invalidates it.
+  const workspaceHost = deps.auth.account(account).host
+  const identity = request.source === "queries" ? await identityFor(deps, account, request) : undefined
+  const now = deps.clock.now()
+  const context: Context = { deps, account, call: request.call, host: hostName(workspaceHost), now, ...(scope ? { scope } : {}), ...(identity ? { identity } : {}), ...(request.notes ? { notes: request.notes } : {}) }
+  const owner = adapter.owner(context)
+  const binding = bindingOf(request.source, account, scope, {
+    host: workspaceHost,
+    ownerId: owner.id,
+    ...(request.source === "queries" && identity?.userId !== undefined ? { userId: identity.userId } : {}),
+  })
   // The contract's method gate has already asserted this method's action; this page now starts the provider work.
   let state: CursorState | undefined
   if (value.cursor !== undefined) {
     const decoded = decodeState(binding, value.cursor)
-    if (!decoded.ok) throw sourceError(decoded.code, decoded.what, "Start again with since, or pass the cursor with the source, account and scope it was issued for.")
+    if (!decoded.ok) throw sourceError(decoded.code, decoded.what, "Start again with since, or pass the cursor with the source, account, workspace, owner and scope it was issued for.")
     state = decoded.state
   }
-  const identity = request.source === "queries" ? await identityFor(deps, account, request) : undefined
-  const now = deps.clock.now()
-  const context: Context = { deps, account, call: request.call, host: hostName(deps.auth.account(account).host), now, ...(scope ? { scope } : {}), ...(identity ? { identity } : {}), ...(request.notes ? { notes: request.notes } : {}) }
-  const owner = adapter.owner(context)
   const page = (events: readonly SourceEvent[], next: CursorState, more: boolean, extras: { gap?: EventsListResult["gap"]; refused?: readonly RefusedEvent[] } = {}) =>
     pageResult({ source: request.source, account, owner, events, cursor: encodeState(binding, next), more, ...extras, ...(scope ? { scope: canonical(scope) } : {}) })
 

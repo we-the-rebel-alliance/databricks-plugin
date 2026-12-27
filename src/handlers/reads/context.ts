@@ -13,6 +13,7 @@
  */
 import type { PreparedRead, StatementParameter, StatementRequest, StatementAnswer } from "../../ports.js"
 import type { PreparedReadEx } from "../../provider/guards/read.js"
+import { summaryUserId } from "../../auth/host.js"
 import { DatabricksError, WARNINGS } from "../../domain/errors.js"
 import type { Deps } from "../deps.js"
 import type { Call } from "../types.js"
@@ -23,10 +24,32 @@ import { usdOfMicros } from "../../provider/cost.js"
 import { sessionToken } from "../../provider/guards/path.js"
 import type { Warning } from "../../provider/guards/dependencies.js"
 
-/** The account a call runs for: its `account` input, or the first configured account, or `default` (as the registry). */
+/** The account a call runs for: its explicit `account` input, or the sole configured or active account. */
 export function accountOf(input: { readonly account?: string }, deps: Deps): string {
-  if (input.account) return input.account
-  return Object.keys(deps.options.accounts ?? {})[0] ?? "default"
+  if (input.account !== undefined && input.account !== "") return input.account
+  const names = Object.keys(deps.options.accounts ?? {})
+  if (names.length === 1) return names[0]!
+  if (names.length > 1) {
+    throw new DatabricksError(
+      "INPUT_INVALID",
+      `${names.length} Databricks accounts are configured and the call names none.`,
+      `Pass account, one of: ${names.join(", ")}.`,
+    )
+  }
+  const known = deps.auth?.accounts?.() ?? []
+  if (known.length === 1 && known[0]) return known[0].alias
+  if (known.length > 1) {
+    throw new DatabricksError(
+      "INPUT_INVALID",
+      `${known.length} Databricks accounts are available and the call names none.`,
+      `Pass account, one of: ${known.map((entry) => entry.alias).join(", ")}.`,
+    )
+  }
+  throw new DatabricksError(
+    "AUTH_REQUIRED",
+    "No Databricks account is configured for this call.",
+    "Configure an account under options.accounts, or pass account explicitly.",
+  )
 }
 
 /** One parameter as the contract allows it (a named `:marker`), before it becomes a Statement Execution parameter. */
@@ -133,8 +156,12 @@ export async function submitRead(deps: Deps, input: SubmitInput): Promise<Submit
     queryTags: queryTags(input.tool, input.call, input.tags),
   }
   const maxDurationMs = statementMaxDurationMs(input.wait, input.prepared.warehouse)
+  const accountMeta = deps.auth.account(input.account)
+  const userId = summaryUserId(deps.auth, input.account, accountMeta.host, accountMeta.role?.groupId, accountMeta.mode)
   const reservation = await reserveStatement(deps.ledger, deps.clock, deps.options, {
     account: input.account,
+    host: accountMeta.host,
+    ...(userId !== undefined ? { userId } : {}),
     sessionId: input.call.sessionID,
     warehouse: input.prepared.warehouse,
     maxDurationMs,

@@ -52,6 +52,12 @@ export interface AuthPort {
   account(alias?: string): AccountInfo
   /** A current token for `account` that carries every scope in `scopes`, or AUTH_REQUIRED / AUTH_SCOPE_MISSING. */
   token(account: string, scopes: readonly string[], signal: AbortSignal): Promise<Token>
+  /** Cached non-secret sign-in summary (including verified `userId` when known). */
+  summary?(alias: string): { readonly host: string; readonly roleGroupId?: string; readonly userId?: string; readonly userName?: string } | undefined
+  /** Current revocation epoch for `alias`, captured before a SCIM Me read so stale writes are dropped. */
+  identityEpoch?(alias: string): number
+  /** Persist a verified lasting provider identity beside the account alias and workspace host. */
+  recordIdentity?(alias: string, identity: { readonly host: string; readonly userId: string; readonly userName?: string }, expectedEpoch?: number): Promise<void>
 }
 
 // ── Databricks REST (package B) ──────────────────────────────────────────
@@ -419,6 +425,10 @@ export interface Budget {
 export interface Charge {
   readonly at: string
   readonly account: string
+  /** Workspace host this charge ran against, when known. */
+  readonly host?: string
+  /** Verified lasting provider identity id (SCIM Me `id`), when known. */
+  readonly userId?: string
   readonly sessionId?: string
   readonly warehouseId: string
   readonly kind: "start" | "statement" | "saved-read" | "reservation" | "settlement" | "uncertain"
@@ -446,6 +456,10 @@ export interface StatementReservationResult {
 
 export interface StatementSettlement {
   readonly account: string
+  /** Workspace host this settlement applies to, when known. */
+  readonly host?: string
+  /** Verified lasting provider identity id (SCIM Me `id`), when known. */
+  readonly userId?: string
   readonly sessionId?: string
   readonly warehouseId: string
   readonly reservationId: string

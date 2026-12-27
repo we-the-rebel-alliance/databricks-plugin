@@ -76,3 +76,32 @@ export function parseWorkspaceHost(raw: string, allowCustomHost: boolean): Works
   }
   return { host: url.port ? `https://${hostname}:${url.port}` : `https://${hostname}`, cloud: "custom" }
 }
+
+/** Normalise a workspace URL for binding comparisons (lowercased origin, no trailing slash). */
+export function normalizeHost(raw: string): string {
+  try {
+    return parseWorkspaceHost(raw, true).host
+  } catch {
+    return raw.trim().replace(/\/+$/u, "").toLowerCase()
+  }
+}
+
+/** Return `summary.userId` only when the summary's host (and role group) matches the active binding. */
+export function summaryUserId(
+  auth: { readonly summary?: (alias: string) => { readonly host: string; readonly roleGroupId?: string; readonly userId?: string } | undefined } | undefined,
+  alias: string,
+  host: string,
+  roleGroupId?: string,
+  mode?: "interactive" | "pat" | "m2m" | "cli",
+): string | undefined {
+  const summary = auth?.summary?.(alias)
+  if (!summary?.userId) return undefined
+  if (!summary.host || !host) return undefined
+  if (normalizeHost(summary.host) !== normalizeHost(host)) return undefined
+  if (mode === "m2m" || mode === "cli") {
+    if (summary.roleGroupId !== undefined && summary.roleGroupId !== roleGroupId) return undefined
+  } else if (summary.roleGroupId !== roleGroupId) {
+    return undefined
+  }
+  return summary.userId
+}

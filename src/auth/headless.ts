@@ -20,7 +20,7 @@ import { spawn } from "node:child_process"
 import { DatabricksError } from "../domain/errors.js"
 import { shortReason } from "../provider/redact.js"
 import type { AccountSettings } from "./accounts.js"
-import { parseWorkspaceHost } from "./host.js"
+import { normalizeHost, parseWorkspaceHost } from "./host.js"
 import { requestToken } from "./token.js"
 import type { Token } from "../ports.js"
 
@@ -50,10 +50,10 @@ export function tokenCache(): TokenCache {
       entries.set(key, minted)
     },
     deleteAlias(alias) {
-      const m2mPrefix = `m2m:${alias}:`
-      const cliKey = `cli:${alias}`
+      const m2mPrefix = `m2m:${alias}\u0000`
+      const cliPrefix = `cli:${alias}\u0000`
       for (const key of entries.keys()) {
-        if (key === cliKey || key.startsWith(m2mPrefix)) entries.delete(key)
+        if (key.startsWith(m2mPrefix) || key.startsWith(cliPrefix)) entries.delete(key)
       }
     },
   }
@@ -111,7 +111,7 @@ export async function m2mToken(input: M2mInput): Promise<MintedToken> {
   const scope = m2mScope(input.scopes)
   // Fine-grained M2M scopes are not live-tested yet (L2): the request asks for the scopes this call needs, and a scoped
   // secret narrower than that answers invalid_scope, mapped to AUTH_SCOPE_MISSING with the fix.
-  const key = `m2m:${alias}:${scope}`
+  const key = `m2m:${alias}\u0000${JSON.stringify([endpoint, clientId, settings.role ?? "", scope])}`
   const cached = input.cache.get(key, input.now())
   if (cached) return cached
   const token = await requestToken({
@@ -195,6 +195,8 @@ export interface CliInput {
   readonly now: () => number
   readonly signal: AbortSignal
   readonly cache: TokenCache
+  /** Normalised workspace host for cache scoping; defaults to `settings.host`. */
+  readonly host?: string
   readonly run?: CliRunner
   /** Tests run a fake `databricks`; production looks it up on PATH. */
   readonly command?: string
@@ -220,7 +222,10 @@ export async function cliToken(input: CliInput): Promise<MintedToken> {
   const { alias, settings } = input
   const profile = settings.profile
   if (!profile) throw new DatabricksError("AUTH_REQUIRED", `Account ${alias} uses mode cli but names no profile.`, `Set accounts.${alias}.profile to a profile \`databricks auth login\` created.`)
-  const cached = input.cache.get(`cli:${alias}`, input.now())
+  const hostKey = normalizeHost(input.host ?? settings.host ?? "")
+  const configFile = input.env.DATABRICKS_CONFIG_FILE ?? ""
+  const key = `cli:${alias}\u0000${JSON.stringify([hostKey, profile, configFile])}`
+  const cached = input.cache.get(key, input.now())
   if (cached) return cached
   const runner = input.run ?? runDatabricksCli
   const result = await runner({
@@ -258,6 +263,6 @@ export async function cliToken(input: CliInput): Promise<MintedToken> {
   if (Number.isNaN(expiry)) throw new DatabricksError("AUTH_REQUIRED", `The Databricks CLI returned no usable expiry for profile ${profile}.`, "Update the Databricks CLI, then run databricks auth login again.")
   if (expiry <= input.now()) throw new DatabricksError("AUTH_REQUIRED", `The Databricks CLI's cached token for profile ${profile} has expired.`, `Run databricks auth login --profile ${profile} again.`)
   const minted: MintedToken = { accessToken: access, expiresAt: expiry, scopes: ["all-apis"] }
-  input.cache.set(`cli:${alias}`, minted)
+  input.cache.set(key, minted)
   return minted
 }

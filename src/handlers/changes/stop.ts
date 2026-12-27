@@ -45,7 +45,9 @@ export interface StopCheck {
 export async function checkStop(deps: Deps, account: string, warehouseId: string, signal: AbortSignal): Promise<StopCheck> {
   const warehouse = await deps.databricks.getWarehouse(account, warehouseId, signal)
   if (warehouse.state === "STOPPED") return { warehouse, alreadyStopped: true, foreign: 0 }
+  const epoch = deps.auth.identityEpoch?.(account)
   const me = await deps.databricks.me(account, signal)
+  await deps.auth.recordIdentity?.(account, { host: deps.auth.account(account).host, userId: me.id, userName: me.userName }, epoch)
   const mine = Number(me.id)
   let page: Awaited<ReturnType<Deps["databricks"]["history"]>>
   try {

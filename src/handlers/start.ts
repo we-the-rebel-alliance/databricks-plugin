@@ -7,6 +7,7 @@
  * A start happens only when the policy still allows it, and it is charged to the spend ledger before Databricks is
  * asked, so a `refuse` budget stops it here.
  */
+import { summaryUserId } from "../auth/host.js"
 import { startBoundDbuHours } from "../provider/cost.js"
 import { DatabricksError } from "../domain/errors.js"
 import { chargeStart } from "../provider/guards/budget.js"
@@ -84,8 +85,12 @@ const start: Handler<"start"> = async (_input, call, deps) => {
       "Set finite cluster bounds and a finite auto-stop on the warehouse, or use another warehouse.",
     )
   }
+  const accountMeta = deps.auth.account(account)
+  const userId = summaryUserId(deps.auth, account, accountMeta.host, accountMeta.role?.groupId, accountMeta.mode)
   const charged = await chargeStart(deps.ledger, deps.options, {
     account,
+    host: accountMeta.host,
+    ...(userId !== undefined ? { userId } : {}),
     sessionId: call.sessionID,
     warehouseId: warehouse.id,
     // The upper bound uses the hard maximum cluster count the warehouse may scale to, never the active snapshot.

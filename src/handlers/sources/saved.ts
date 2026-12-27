@@ -14,8 +14,9 @@
  * The contract's register asks each method's declared operations before it runs; the read path's table and function
  * dependency reads are declared on the method and source, and the warehouse policy is the same one every read uses.
  */
+import { summaryUserId } from "../../auth/host.js"
 import { createHash } from "node:crypto"
-import { sourceError, sourceErrorOf } from "./errors.js"
+import { sourceAccountOf, sourceError, sourceErrorOf } from "./errors.js"
 import { typedCell } from "../save/inline.js"
 import { reserveStatement, settleStatement } from "../../provider/guards/budget.js"
 import { DatabricksError } from "../../domain/errors.js"
@@ -130,8 +131,12 @@ export async function savedRead(deps: Deps, input: SavedInput, call: Call): Prom
   }
   let reservation: Awaited<ReturnType<typeof reserveStatement>>
   try {
+    const accountMeta = deps.auth.account(input.account)
+    const userId = summaryUserId(deps.auth, input.account, accountMeta.host, accountMeta.role?.groupId, accountMeta.mode)
     reservation = await reserveStatement(deps.ledger, deps.clock, deps.options, {
       account: input.account,
+      host: accountMeta.host,
+      ...(userId !== undefined ? { userId } : {}),
       sessionId: call.sessionID,
       warehouse: prepared.warehouse,
       maxDurationMs: (deps.options.maxRunSeconds + 60) * 1000,
@@ -254,7 +259,7 @@ export interface SavedOption {
 
 /** `saved_list` (the snapshot's `scope.suggest`): the account's saved queries as `id#sha256` options. */
 export async function savedList(deps: Deps, input: { readonly account?: string; readonly source?: string }, call: Call): Promise<{ options: SavedOption[] }> {
-  const account = input.account ?? Object.keys(deps.options.accounts ?? {})[0] ?? "default"
+  const account = sourceAccountOf(deps.options.accounts, input.account, deps.auth)
   try {
     deps.auth.account(account)
   } catch {

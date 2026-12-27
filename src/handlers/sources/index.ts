@@ -4,6 +4,7 @@
  * and the answer schema; these handlers own only the provider work.
  */
 import type { Handler } from "../types.js"
+import { sourceAccountOf } from "./errors.js"
 import { eventsPage, type PageRequest } from "./events.js"
 import { savedRead } from "./saved.js"
 
@@ -12,7 +13,7 @@ export { default as savedList } from "../saved_list.js"
 
 /** `events_list`: the two event sources, as the contract's page. */
 const eventsList: Handler<"events_list"> = async (input, call, deps) => {
-  const account = input.account ?? Object.keys(deps.options.accounts ?? {})[0] ?? "default"
+  const account = sourceAccountOf(deps.options.accounts, input.account, deps.auth)
   const request: PageRequest = {
     account,
     source: (input.source ?? "queries") as PageRequest["source"],
@@ -28,7 +29,7 @@ const eventsList: Handler<"events_list"> = async (input, call, deps) => {
 
 /** `saved_read`: the snapshot, which never starts a warehouse. */
 const savedReadHandler: Handler<"saved_read"> = async (input, call, deps) => {
-  const account = input.account ?? Object.keys(deps.options.accounts ?? {})[0] ?? "default"
+  const account = sourceAccountOf(deps.options.accounts, input.account, deps.auth)
   return savedRead(deps, { account, ...(input.scope === undefined ? {} : { scope: input.scope }) }, call)
 }
 

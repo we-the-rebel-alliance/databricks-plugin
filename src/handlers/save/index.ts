@@ -25,6 +25,7 @@ import { createHash } from "node:crypto"
 import { closeSync, existsSync, mkdirSync, renameSync, rmSync, statSync, writeSync } from "node:fs"
 import { dirname } from "node:path"
 import { reserveStatement, settleStatement } from "../../provider/guards/budget.js"
+import { summaryUserId } from "../../auth/host.js"
 import { DatabricksError, WARNINGS } from "../../domain/errors.js"
 import { bytesOf } from "../../options.js"
 import type { ExternalLink, ResultColumn, StatementAnswer, StatementRequest } from "../../ports.js"
@@ -200,8 +201,12 @@ async function submitAndWait(deps: Deps, input: SubmitInput): Promise<Attempt> {
     onWaitTimeout: "CONTINUE",
     queryTags: queryTags("save", input.call, { oc_save: input.inline ? "inline" : "links" }),
   }
+  const accountMeta = deps.auth.account(input.account)
+  const userId = summaryUserId(deps.auth, input.account, accountMeta.host, accountMeta.role?.groupId, accountMeta.mode)
   const reservation = await reserveStatement(deps.ledger, deps.clock, deps.options, {
     account: input.account,
+    host: accountMeta.host,
+    ...(userId !== undefined ? { userId } : {}),
     sessionId: input.call.sessionID,
     warehouse: input.prepared.warehouse,
     maxDurationMs: (deps.options.maxRunSeconds + 60) * 1000,

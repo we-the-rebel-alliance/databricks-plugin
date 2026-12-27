@@ -30,6 +30,7 @@
  * **TOCTOU**, said plainly: a warehouse that stops between the check and the submit is restarted by Databricks [18]; the
  * guard's own view of the warehouse can be one round trip stale.
  */
+import { summaryUserId } from "../../auth/host.js"
 import { DatabricksError } from "../../domain/errors.js"
 import { sizeRank } from "../cost.js"
 import type { Options } from "../../options.js"
@@ -150,10 +151,15 @@ export async function prepareRead(deps: GuardDeps, request: ReadRequest, signal:
   const schema = request.schema ?? account.schema ?? configured?.schema
   const warehouseId = request.warehouse ?? account.warehouse ?? configured?.warehouse
   if (!warehouseId) throw new DatabricksError("WAREHOUSE_REQUIRED", "This account has no default warehouse and the call named none.", "Call databricks_warehouses({}) to choose one, then pass warehouse.")
+  const roleGroupId = account.role?.groupId
+  const userId = summaryUserId(deps.auth, account.alias, account.host, roleGroupId, account.mode)
   const resolved = await resolveRead(
     {
       ports: { options: deps.options, databricks: deps.databricks, now: deps.clock.now },
       account: account.alias,
+      host: account.host,
+      ...(roleGroupId !== undefined ? { roleGroupId } : {}),
+      ...(userId !== undefined ? { userId } : {}),
       ...(catalog ? { catalog } : {}),
       ...(schema ? { schema } : {}),
       analysis,
@@ -171,7 +177,18 @@ export async function prepareRead(deps: GuardDeps, request: ReadRequest, signal:
   const pathSensitive = analysis.pathSensitive.length > 0 || resolved.pathSensitive.length > 0
   const pathCheckDeferred = pathSensitive && request.preview === true
   if (pathSensitive && !pathCheckDeferred) {
-    await assertPathSafe({ databricks: deps.databricks, now: deps.clock.now }, { account: account.alias, warehouseId: ensured.warehouse.id, sessionID: request.sessionID }, signal)
+    await assertPathSafe(
+      { databricks: deps.databricks, now: deps.clock.now },
+      {
+        account: account.alias,
+        host: account.host,
+        ...(roleGroupId !== undefined ? { roleGroupId } : {}),
+        ...(userId !== undefined ? { userId } : {}),
+        warehouseId: ensured.warehouse.id,
+        sessionID: request.sessionID,
+      },
+      signal,
+    )
   }
   const warnings = dedupe([...resolved.warnings, ...warehouseWarnings])
   return {

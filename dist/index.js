@@ -1,6 +1,6 @@
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
-// @we-the-rebel-alliance/databricks-plugin 0.0.0-beta.3. Built by scripts/build.mjs; do not edit.
+// @we-the-rebel-alliance/databricks-plugin 0.0.0-beta.4. Built by scripts/build.mjs; do not edit.
 // Bundles yaml 2.9.1 (ISC); see NOTICE.
 var __create = Object.create;
 var __defProp = Object.defineProperty;
@@ -28848,12 +28848,30 @@ function parseWorkspaceHost(raw, allowCustomHost) {
   }
   return { host: url2.port ? `https://${hostname4}:${url2.port}` : `https://${hostname4}`, cloud: "custom" };
 }
+function normalizeHost(raw) {
+  try {
+    return parseWorkspaceHost(raw, true).host;
+  } catch {
+    return raw.trim().replace(/\/+$/u, "").toLowerCase();
+  }
+}
+function summaryUserId(auth, alias, host2, roleGroupId, mode) {
+  const summary = auth?.summary?.(alias);
+  if (!summary?.userId) return void 0;
+  if (!summary.host || !host2) return void 0;
+  if (normalizeHost(summary.host) !== normalizeHost(host2)) return void 0;
+  if (mode === "m2m" || mode === "cli") {
+    if (summary.roleGroupId !== void 0 && summary.roleGroupId !== roleGroupId) return void 0;
+  } else if (summary.roleGroupId !== roleGroupId) {
+    return void 0;
+  }
+  return summary.userId;
+}
 
 // src/auth/accounts.ts
-var DEFAULT_ALIAS2 = "default";
 function accountSettings(options) {
   const configured = options.accounts;
-  if (!configured) return [{ alias: DEFAULT_ALIAS2, mode: "interactive", features: [], scopes: "fine" }];
+  if (!configured) return [];
   return Object.entries(configured).map(([alias, account]) => ({
     alias,
     mode: account.mode,
@@ -28872,7 +28890,8 @@ function accountSettings(options) {
 }
 function settingsOf(options, alias) {
   const all = accountSettings(options);
-  return alias === void 0 ? all[0] : all.find((account) => account.alias === alias);
+  if (alias === void 0) return all.length === 1 ? all[0] : void 0;
+  return all.find((account) => account.alias === alias);
 }
 var option = (alias, key) => `accounts.${alias}.${key}`;
 function invalidOption(alias, key, why, next) {
@@ -35406,7 +35425,11 @@ var SignIn = object2({
   grantedScopes: array2(string4().min(1).max(64)).max(64),
   roleGroupId: string4().regex(/^\d{1,40}$/u).optional(),
   /** When this sign-in was made: a later sign-in has a larger value, and an older one can never replace it (review M1). */
-  generation: number4().int().nonnegative().optional()
+  generation: number4().int().nonnegative().optional(),
+  /** Lasting provider identity id (SCIM Me `id`), stored beside the alias when verified. */
+  userId: string4().min(1).max(256).optional(),
+  /** Verified provider subject / user name (SCIM Me `userName`), when known. */
+  userName: string4().min(1).max(320).optional()
 });
 var HOST_HELD_REFRESH = "host-owns-refresh";
 function isHostHeld(credential) {
@@ -35421,7 +35444,9 @@ function signInMetadata(input) {
     requestedScopes: [...input.requestedScopes],
     grantedScopes: [...input.grantedScopes],
     ...input.roleGroupId !== void 0 ? { roleGroupId: input.roleGroupId } : {},
-    ...input.generation !== void 0 ? { generation: input.generation } : {}
+    ...input.generation !== void 0 ? { generation: input.generation } : {},
+    ...input.userId !== void 0 ? { userId: input.userId } : {},
+    ...input.userName !== void 0 ? { userName: input.userName } : {}
   };
   return record6;
 }
@@ -36035,7 +36060,7 @@ function authorizeUrl(input) {
   return url2.toString();
 }
 function instructions(input) {
-  return `Sign in to ${DISPLAY_NAME}${input.alias === "default" ? "" : ` (${input.alias})`} at ${input.host}. This sign-in requests these scopes: ${input.scopes.join(", ")}. Databricks decides which scopes it grants; the connection reports the granted scopes after verification. If the browser cannot open ${input.redirect.uri}, copy the full address from its address bar and paste it into the sign-in prompt. Changes to an app connection can take 30 minutes.`;
+  return `Sign in to ${DISPLAY_NAME} (${input.alias}) at ${input.host}. This sign-in requests these scopes: ${input.scopes.join(", ")}. Databricks decides which scopes it grants; the connection reports the granted scopes after verification. If the browser cannot open ${input.redirect.uri}, copy the full address from its address bar and paste it into the sign-in prompt. Changes to an app connection can take 30 minutes.`;
 }
 async function authorizeDatabricks(input) {
   const pkce = createPkce();
@@ -36222,10 +36247,10 @@ function tokenCache() {
       entries.set(key, minted);
     },
     deleteAlias(alias) {
-      const m2mPrefix = `m2m:${alias}:`;
-      const cliKey = `cli:${alias}`;
+      const m2mPrefix = `m2m:${alias}\0`;
+      const cliPrefix = `cli:${alias}\0`;
       for (const key of entries.keys()) {
-        if (key === cliKey || key.startsWith(m2mPrefix)) entries.delete(key);
+        if (key.startsWith(m2mPrefix) || key.startsWith(cliPrefix)) entries.delete(key);
       }
     }
   };
@@ -36258,7 +36283,7 @@ async function m2mToken(input) {
   if (!host2) throw new DatabricksError("AUTH_CLIENT_INVALID", `Account ${alias} uses mode m2m but names no workspace host.`, `Set accounts.${alias}.host to the workspace URL.`);
   const endpoint = parseWorkspaceHost(host2, input.allowCustomHost ?? false).host;
   const scope2 = m2mScope(input.scopes);
-  const key = `m2m:${alias}:${scope2}`;
+  const key = `m2m:${alias}\0${JSON.stringify([endpoint, clientId, settings.role ?? "", scope2])}`;
   const cached3 = input.cache.get(key, input.now());
   if (cached3) return cached3;
   const token = await requestToken({
@@ -36334,7 +36359,10 @@ async function cliToken(input) {
   const { alias, settings } = input;
   const profile2 = settings.profile;
   if (!profile2) throw new DatabricksError("AUTH_REQUIRED", `Account ${alias} uses mode cli but names no profile.`, `Set accounts.${alias}.profile to a profile \`databricks auth login\` created.`);
-  const cached3 = input.cache.get(`cli:${alias}`, input.now());
+  const hostKey = normalizeHost(input.host ?? settings.host ?? "");
+  const configFile = input.env.DATABRICKS_CONFIG_FILE ?? "";
+  const key = `cli:${alias}\0${JSON.stringify([hostKey, profile2, configFile])}`;
+  const cached3 = input.cache.get(key, input.now());
   if (cached3) return cached3;
   const runner = input.run ?? runDatabricksCli;
   const result = await runner({
@@ -36370,7 +36398,7 @@ async function cliToken(input) {
   if (Number.isNaN(expiry)) throw new DatabricksError("AUTH_REQUIRED", `The Databricks CLI returned no usable expiry for profile ${profile2}.`, "Update the Databricks CLI, then run databricks auth login again.");
   if (expiry <= input.now()) throw new DatabricksError("AUTH_REQUIRED", `The Databricks CLI's cached token for profile ${profile2} has expired.`, `Run databricks auth login --profile ${profile2} again.`);
   const minted = { accessToken: access, expiresAt: expiry, scopes: ["all-apis"] };
-  input.cache.set(`cli:${alias}`, minted);
+  input.cache.set(key, minted);
   return minted;
 }
 
@@ -36417,9 +36445,34 @@ async function readHostCredential(store, alias, signal, now = Date.now) {
 
 // src/auth/refresh.ts
 var refreshState = () => ({ latest: /* @__PURE__ */ new Map(), chains: /* @__PURE__ */ new Map() });
+var refreshKey = (alias, host2) => JSON.stringify([alias, normalizeHost(host2)]);
+function deleteRefreshAlias(state, alias) {
+  for (const key of state.latest.keys()) {
+    if (key === alias) {
+      state.latest.delete(key);
+      continue;
+    }
+    try {
+      const parsed = JSON.parse(key);
+      if (Array.isArray(parsed) && parsed[0] === alias) state.latest.delete(key);
+    } catch {
+    }
+  }
+}
+function bindingOfSignIn(stored2) {
+  return JSON.stringify([
+    normalizeHost(stored2.host),
+    stored2.clientId,
+    stored2.roleGroupId ?? "",
+    stored2.userId ?? "",
+    stored2.userName ?? "",
+    stored2.scopes,
+    [...new Set(stored2.requestedScopes)].sort()
+  ]);
+}
 function bindingOf(credential) {
   const stored2 = readSignIn(credential.metadata);
-  return stored2 ? `${stored2.host}\0${stored2.clientId}\0${stored2.roleGroupId ?? ""}` : void 0;
+  return stored2 ? bindingOfSignIn(stored2) : void 0;
 }
 var sameSignIn = (left, right) => {
   const binding = bindingOf(left);
@@ -36438,9 +36491,13 @@ async function refreshSignIn(input) {
   if (!stored2) throw cannotRenew(alias, name, "The stored sign-in has no workspace record");
   if (!credential.refresh) throw cannotRenew(alias, name, "The stored sign-in has no refresh token");
   const host2 = parseWorkspaceHost(stored2.host, input.allowCustomHost ?? false).host;
+  const key = refreshKey(alias, host2);
   const generation = stored2.generation ?? 0;
   const run = async () => {
-    const latest = state.latest.get(alias);
+    if (input.isCurrent !== void 0 && !input.isCurrent()) {
+      throw new DatabricksError("AUTH_REQUIRED", "This sign-in was revoked or replaced.", "Sign in again.");
+    }
+    const latest = state.latest.get(key);
     if (latest) {
       if (latest.rotatedFrom === credential.refresh && latest.generation === generation && sameSignIn(latest.credential, credential)) return latest.credential;
       if (latest.generation > generation) return latest.credential;
@@ -36463,7 +36520,9 @@ async function refreshSignIn(input) {
       requestedScopes: stored2.requestedScopes,
       grantedScopes: token.scopes ?? stored2.grantedScopes,
       ...stored2.roleGroupId !== void 0 ? { roleGroupId: stored2.roleGroupId } : {},
-      ...stored2.generation !== void 0 ? { generation: stored2.generation } : {}
+      ...stored2.generation !== void 0 ? { generation: stored2.generation } : {},
+      ...stored2.userId !== void 0 ? { userId: stored2.userId } : {},
+      ...stored2.userName !== void 0 ? { userName: stored2.userName } : {}
     });
     const renewed = {
       ...credential,
@@ -36472,16 +36531,20 @@ async function refreshSignIn(input) {
       expires: Math.floor(input.now() + token.expiresIn * 1e3),
       metadata
     };
-    state.latest.set(alias, { credential: renewed, generation, rotatedFrom: credential.refresh });
+    const stillCurrent = input.isCurrent === void 0 || input.isCurrent();
+    const current = state.latest.get(key);
+    if (stillCurrent && (!current || generation > current.generation || generation === current.generation && sameSignIn(current.credential, renewed))) {
+      state.latest.set(key, { credential: renewed, generation, rotatedFrom: credential.refresh });
+    }
     return renewed;
   };
-  const prior = state.chains.get(alias);
+  const prior = state.chains.get(key);
   const chained = prior ? prior.catch(() => void 0).then(run) : run();
-  state.chains.set(alias, chained);
+  state.chains.set(key, chained);
   try {
     return await chained;
   } finally {
-    if (state.chains.get(alias) === chained) state.chains.delete(alias);
+    if (state.chains.get(key) === chained) state.chains.delete(key);
   }
 }
 
@@ -36490,23 +36553,41 @@ var SIGN_INS_KEY = "sign-ins";
 function isRecord6(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
+function cleanString(value, maxLength) {
+  if (typeof value !== "string") return void 0;
+  const clean2 = value.replace(new RegExp("\\p{Cc}+", "gu"), "").trim();
+  return clean2.length > 0 && clean2.length <= maxLength ? clean2 : void 0;
+}
 function read(value) {
   if (!isRecord6(value) || value["version"] !== 1 || !isRecord6(value["accounts"])) return {};
   const accounts = {};
   for (const [alias, entry] of Object.entries(value["accounts"])) {
     if (!isRecord6(entry) || typeof entry["host"] !== "string" || entry["host"] === "") continue;
     const role = typeof entry["roleGroupId"] === "string" && /^\d{1,40}$/u.test(entry["roleGroupId"]) ? entry["roleGroupId"] : void 0;
-    accounts[alias] = { host: entry["host"], ...role !== void 0 ? { roleGroupId: role } : {} };
+    const userId = cleanString(entry["userId"], 256);
+    const userName = cleanString(entry["userName"], 320);
+    accounts[alias] = {
+      host: entry["host"],
+      ...role !== void 0 ? { roleGroupId: role } : {},
+      ...userId !== void 0 ? { userId } : {},
+      ...userName !== void 0 ? { userName } : {}
+    };
   }
   return accounts;
 }
 var SignInSummaries = class {
   accounts = {};
   storage;
+  queue = Promise.resolve();
   constructor(storage) {
     this.storage = storage;
   }
-  /** Load the stored summary, dropping any entry that names a host this plugin would refuse. */
+  enqueue(work) {
+    const next = this.queue.then(work, work);
+    this.queue = next.then(() => void 0, () => void 0);
+    return next;
+  }
+  /** Load the stored summary, normalising hosts and dropping any entry that names a host this plugin would refuse. */
   async load() {
     if (!this.storage) return;
     let value;
@@ -36519,38 +36600,85 @@ var SignInSummaries = class {
     const valid = {};
     for (const [alias, summary] of Object.entries(parsed)) {
       try {
-        parseWorkspaceHost(summary.host, true);
-        valid[alias] = summary;
+        const normalized = parseWorkspaceHost(summary.host, true).host;
+        valid[alias] = { ...summary, host: normalized };
       } catch {
       }
     }
     this.accounts = valid;
   }
   get(alias) {
-    return this.accounts[alias];
+    return Object.hasOwn(this.accounts, alias) ? this.accounts[alias] : void 0;
   }
-  /** Record what a sign-in or a token call proved, and persist it when it changed. */
-  async remember(alias, summary) {
-    const before = this.accounts[alias];
-    if (before?.host === summary.host && before.roleGroupId === summary.roleGroupId) return;
-    this.accounts = { ...this.accounts, [alias]: summary };
+  async writeSummary(alias, summary, preserveIdentity) {
+    const before = Object.hasOwn(this.accounts, alias) ? this.accounts[alias] : void 0;
+    const host2 = normalizeHost(summary.host);
+    const beforeHost = before !== void 0 ? normalizeHost(before.host) : void 0;
+    const sameBinding = preserveIdentity && before !== void 0 && beforeHost === host2 && before.roleGroupId === summary.roleGroupId;
+    const incomingUserId = cleanString(summary.userId, 256);
+    const userId = incomingUserId ?? (sameBinding ? before.userId : void 0);
+    const incomingUserName = cleanString(summary.userName, 320);
+    const userName = incomingUserName ?? (sameBinding && userId !== void 0 && before.userId === userId ? before.userName : void 0);
+    const next = {
+      host: host2,
+      ...summary.roleGroupId !== void 0 ? { roleGroupId: summary.roleGroupId } : {},
+      ...userId !== void 0 ? { userId } : {},
+      ...userName !== void 0 ? { userName } : {}
+    };
+    if (before?.host === next.host && before.roleGroupId === next.roleGroupId && before.userId === next.userId && before.userName === next.userName) return;
+    this.accounts = { ...this.accounts, [alias]: next };
     if (!this.storage) return;
     const value = { version: 1, accounts: this.accounts };
     try {
       await this.storage.set(SIGN_INS_KEY, value);
     } catch {
     }
+  }
+  /**
+   * Record what a sign-in, token call, or verified SCIM Me read proved, and persist it in strict call order.
+   *
+   * Fresh sign-ins pass `preserveIdentity: false` so a previous user's `userId`/`userName` are cleared even on the
+   * same workspace host and role group. Non-identity refreshes pass `preserveIdentity: true` to retain the bound
+   * identity while updating host/role. A changed `userId` without a new valid `userName` clears any stale `userName`.
+   */
+  async remember(alias, summary, options) {
+    await this.enqueue(async () => {
+      if (options?.isCurrent !== void 0 && !options.isCurrent()) return;
+      await this.writeSummary(alias, summary, options?.preserveIdentity === true);
+    });
+  }
+  /** Attach a verified lasting provider identity to the stored summary for this alias and host. */
+  async rememberIdentity(alias, identity, options) {
+    await this.enqueue(async () => {
+      if (options?.isCurrent !== void 0 && !options.isCurrent()) return;
+      const before = Object.hasOwn(this.accounts, alias) ? this.accounts[alias] : void 0;
+      const host2 = normalizeHost(identity.host);
+      const roleGroupId = identity.roleGroupId ?? (before !== void 0 && normalizeHost(before.host) === host2 ? before.roleGroupId : void 0);
+      await this.writeSummary(
+        alias,
+        {
+          host: host2,
+          ...roleGroupId !== void 0 ? { roleGroupId } : {},
+          userId: identity.userId,
+          ...identity.userName !== void 0 ? { userName: identity.userName } : {}
+        },
+        false
+      );
+    });
   }
   /** Forget one alias's persisted workspace summary without touching any other alias. */
   async forget(alias) {
-    if (!Object.hasOwn(this.accounts, alias)) return;
-    this.accounts = Object.fromEntries(Object.entries(this.accounts).filter(([key]) => key !== alias));
-    if (!this.storage) return;
-    const value = { version: 1, accounts: this.accounts };
-    try {
-      await this.storage.set(SIGN_INS_KEY, value);
-    } catch {
-    }
+    await this.enqueue(async () => {
+      if (Object.hasOwn(this.accounts, alias)) {
+        this.accounts = Object.fromEntries(Object.entries(this.accounts).filter(([key]) => key !== alias));
+      }
+      if (!this.storage) return;
+      const value = { version: 1, accounts: this.accounts };
+      try {
+        await this.storage.set(SIGN_INS_KEY, value);
+      } catch {
+      }
+    });
   }
 };
 
@@ -36562,6 +36690,8 @@ var AuthCore = class {
   input;
   cache = tokenCache();
   revocationEpoch = /* @__PURE__ */ new Map();
+  revokeCount = /* @__PURE__ */ new Map();
+  latestGeneration = /* @__PURE__ */ new Map();
   constructor(input) {
     this.input = input;
   }
@@ -36571,17 +36701,51 @@ var AuthCore = class {
   summary(alias) {
     return this.input.summaries.get(alias);
   }
-  /** Clear only this alias's cached token state and persisted workspace summary without touching any other alias. */
+  /** Current revocation epoch for `alias`; callers capture this before `me()` and pass it to `recordIdentity()`. */
+  identityEpoch(alias) {
+    return this.revocationEpoch.get(alias) ?? 0;
+  }
+  /** Record a verified lasting provider identity (`id` / `userName`) beside the alias and normalised workspace host. */
+  async recordIdentity(alias, identity, expectedEpoch) {
+    const current = this.revocationEpoch.get(alias) ?? 0;
+    if (expectedEpoch !== void 0 && expectedEpoch !== current) return;
+    const host2 = safeHost2(identity.host, this.input.options.allowCustomHost) ?? normalizeHost(identity.host);
+    const configured = this.allSettings().find((account) => account.alias === alias);
+    const roleGroupId = configured !== void 0 && configured.mode !== "interactive" ? configured.role : void 0;
+    await this.input.summaries.rememberIdentity(
+      alias,
+      {
+        host: host2,
+        userId: identity.userId,
+        ...identity.userName !== void 0 ? { userName: identity.userName } : {},
+        ...roleGroupId !== void 0 ? { roleGroupId } : {}
+      },
+      { isCurrent: () => (this.revocationEpoch.get(alias) ?? 0) === current }
+    );
+  }
+  /** Clear only this alias's cached token state, probe records, and persisted workspace summary. */
   async revoke(alias, _credential) {
     this.revocationEpoch.set(alias, (this.revocationEpoch.get(alias) ?? 0) + 1);
-    this.refreshes.latest.delete(alias);
+    this.revokeCount.set(alias, (this.revokeCount.get(alias) ?? 0) + 1);
+    const prev = this.latestGeneration.get(alias);
+    const floor = Math.max(prev?.generation ?? Number.NEGATIVE_INFINITY, this.input.now());
+    this.latestGeneration.set(alias, {
+      generation: floor,
+      revoked: true,
+      ...prev?.binding !== void 0 ? { binding: prev.binding } : {}
+    });
+    deleteRefreshAlias(this.refreshes, alias);
     this.cache.deleteAlias(alias);
+    try {
+      this.input.onRevoke?.(alias);
+    } catch {
+    }
     await this.input.summaries.forget(alias);
   }
   /** The account as far as a display goes: only one whose workspace is known (from the options or the summary). */
   accounts() {
     const infos = [];
-    for (const settings of accountSettings(this.input.options)) {
+    for (const settings of this.allSettings()) {
       const summary = this.input.summaries.get(settings.alias);
       try {
         const info = accountInfo(settings, summary?.host, this.input.options.allowCustomHost, summary?.roleGroupId);
@@ -36644,6 +36808,7 @@ var AuthCore = class {
             now: this.input.now,
             signal,
             cache: this.cache,
+            host: host2,
             ...this.input.runCli !== void 0 ? { run: this.input.runCli } : {},
             ...this.input.cliCommand !== void 0 ? { command: this.input.cliCommand } : {}
           }),
@@ -36656,43 +36821,123 @@ var AuthCore = class {
   }
   /** The host's refresh callback: one serialized renewal, and the rotated credential it returns for the host to store. */
   async refresh(alias, credential, signal) {
+    const stored2 = readSignIn(credential.metadata);
+    const prev = this.latestGeneration.get(alias);
+    if (stored2 !== void 0 && prev !== void 0) {
+      const gen = stored2.generation ?? 0;
+      const binding = bindingOfSignIn(stored2);
+      const stale = prev.revoked ? gen <= prev.generation : gen < prev.generation || gen === prev.generation && prev.binding !== void 0 && prev.binding !== binding;
+      if (stale) {
+        throw new DatabricksError("AUTH_REQUIRED", "This sign-in was revoked or replaced.", "Sign in again.");
+      }
+    }
     const epoch = this.revocationEpoch.get(alias) ?? 0;
+    const isCurrent = () => (this.revocationEpoch.get(alias) ?? 0) === epoch;
     const renewed = await refreshSignIn({
       alias,
-      name: `${DISPLAY_NAME}${alias === "default" ? "" : ` (${alias})`}`,
+      name: `${DISPLAY_NAME} (${alias})`,
       credential,
       fetch: this.input.fetch,
       now: this.input.now,
       allowCustomHost: this.input.options.allowCustomHost,
       state: this.refreshes,
+      isCurrent,
       ...signal !== void 0 ? { signal } : {},
       ...this.input.tokenEndpoint !== void 0 ? { tokenEndpoint: this.input.tokenEndpoint } : {}
     });
-    if ((this.revocationEpoch.get(alias) ?? 0) === epoch) {
-      await this.remember(alias, renewed, "read");
-    } else {
-      this.refreshes.latest.delete(alias);
+    if (!isCurrent() || !await this.remember(alias, renewed, "read", epoch)) {
+      throw new DatabricksError("AUTH_REQUIRED", "This sign-in was revoked or replaced.", "Sign in again.");
     }
     return renewed;
   }
-  /** Record a completed sign-in or a resolved token's triple. */
-  async remember(alias, credential, kind = "read") {
+  /** Record a completed sign-in or a resolved token's triple. Returns false when rejected as superseded or revoked. */
+  async remember(alias, credential, kind = "read", expectedEpoch) {
+    const currentEpoch = this.revocationEpoch.get(alias) ?? 0;
+    if (expectedEpoch !== void 0 && currentEpoch !== expectedEpoch) return false;
     const stored2 = readSignIn(credential.metadata);
-    if (!stored2) return;
+    if (!stored2) return false;
     const generation = stored2.generation ?? 0;
-    const latest = this.refreshes.latest.get(alias);
-    if (!latest || generation > latest.generation || kind === "sign-in" && generation >= latest.generation) {
-      this.refreshes.latest.set(alias, { credential, generation });
+    const host2 = safeHost2(stored2.host, this.input.options.allowCustomHost) ?? normalizeHost(stored2.host);
+    const key = refreshKey(alias, host2);
+    const latest = this.refreshes.latest.get(key);
+    const prev = this.latestGeneration.get(alias);
+    const binding = bindingOfSignIn(stored2);
+    const isOwnRotation = kind === "read" && latest?.credential === credential;
+    let isNewer;
+    if (kind === "sign-in" && expectedEpoch !== void 0) {
+      isNewer = true;
+    } else if (isOwnRotation) {
+      isNewer = prev === void 0 || !prev.revoked && (generation > prev.generation || generation === prev.generation && (prev.binding === void 0 || prev.binding === binding));
+    } else {
+      const latestFloor = latest?.generation ?? Number.NEGATIVE_INFINITY;
+      const aliasFloor = prev?.generation ?? Number.NEGATIVE_INFINITY;
+      const floor = Math.max(latestFloor, aliasFloor);
+      isNewer = prev?.revoked ? generation > floor : generation > floor || kind === "sign-in" && generation >= floor;
     }
-    await this.input.summaries.remember(alias, { host: stored2.host, ...stored2.roleGroupId !== void 0 ? { roleGroupId: stored2.roleGroupId } : {} });
+    if (!isNewer) return false;
+    const existingSummary = this.input.summaries.get(alias);
+    const replacedSignIn = kind === "sign-in" || prev !== void 0 && (generation > prev.generation || prev.binding !== void 0 && prev.binding !== binding) || existingSummary !== void 0 && (normalizeHost(existingSummary.host) !== host2 || existingSummary.roleGroupId !== stored2.roleGroupId || stored2.userId !== void 0 && existingSummary.userId !== void 0 && existingSummary.userId !== stored2.userId);
+    if (replacedSignIn) {
+      this.revocationEpoch.set(alias, (this.revocationEpoch.get(alias) ?? 0) + 1);
+      if (isOwnRotation) {
+        const current = this.refreshes.latest.get(key);
+        deleteRefreshAlias(this.refreshes, alias);
+        if (current !== void 0) this.refreshes.latest.set(key, current);
+      } else {
+        deleteRefreshAlias(this.refreshes, alias);
+      }
+    }
+    const epoch = this.revocationEpoch.get(alias) ?? 0;
+    this.latestGeneration.set(alias, { generation, revoked: false, binding });
+    if (!isOwnRotation) {
+      this.refreshes.latest.set(key, { credential, generation });
+    }
+    if (replacedSignIn) {
+      try {
+        this.input.onRevoke?.(alias);
+      } catch {
+      }
+    }
+    await this.input.summaries.remember(
+      alias,
+      {
+        host: host2,
+        ...stored2.roleGroupId !== void 0 ? { roleGroupId: stored2.roleGroupId } : {},
+        ...stored2.userId !== void 0 ? { userId: stored2.userId } : {},
+        ...stored2.userName !== void 0 ? { userName: stored2.userName } : {}
+      },
+      {
+        preserveIdentity: !replacedSignIn,
+        isCurrent: () => (this.revocationEpoch.get(alias) ?? 0) === epoch
+      }
+    );
+    return (this.revocationEpoch.get(alias) ?? 0) === epoch;
   }
   enforcementFor(info) {
     return info.mode === "m2m" ? "service-principal" : info.role !== void 0 ? "role-requested" : "identity";
   }
+  allSettings() {
+    const configured = accountSettings(this.input.options);
+    if (configured.length > 0) return configured;
+    return this.input.fallbackAccounts ?? [];
+  }
   settings(alias) {
-    const settings = settingsOf(this.input.options, alias);
+    const all = this.allSettings();
+    if (alias === void 0) {
+      const sole = all.length === 1 ? all[0] : void 0;
+      if (sole !== void 0) return sole;
+      if (all.length > 1) {
+        throw new DatabricksError("AUTH_REQUIRED", `${all.length} Databricks accounts are configured and the call names none.`, `Use one of the configured accounts: ${all.map((account) => account.alias).join(", ")}.`);
+      }
+      throw new DatabricksError("AUTH_REQUIRED", "No Databricks account is configured.", "Configure an account under options.accounts, or run /connect.");
+    }
+    const settings = all.find((account) => account.alias === alias);
     if (!settings) {
-      throw new DatabricksError("AUTH_REQUIRED", `No Databricks account is named ${alias}.`, `Use one of the configured accounts: ${accountSettings(this.input.options).map((account) => account.alias).join(", ")}.`);
+      throw new DatabricksError(
+        "AUTH_REQUIRED",
+        `No Databricks account is named ${alias}.`,
+        all.length > 0 ? `Use one of the configured accounts: ${all.map((account) => account.alias).join(", ")}.` : "Configure an account under options.accounts, or run /connect."
+      );
     }
     return settings;
   }
@@ -36704,6 +36949,7 @@ var AuthCore = class {
   }
   async interactive(settings, scopes, signal) {
     const epoch = this.revocationEpoch.get(settings.alias) ?? 0;
+    const revokes = this.revokeCount.get(settings.alias) ?? 0;
     let credential;
     try {
       credential = await this.input.credentials.read(settings.alias, signal);
@@ -36716,8 +36962,26 @@ var AuthCore = class {
     const stored2 = readSignIn(credential.metadata);
     if (!stored2) throw new DatabricksError("AUTH_REQUIRED", `The stored Databricks sign-in for ${settings.alias} has no workspace record.`, signInAgain(settings.alias));
     const host2 = this.binding(settings, stored2);
-    if ((this.revocationEpoch.get(settings.alias) ?? 0) === epoch) {
-      await this.remember(settings.alias, credential, "read");
+    const gen = stored2.generation ?? 0;
+    const binding = bindingOfSignIn(stored2);
+    const prev = this.latestGeneration.get(settings.alias);
+    const matchesActive = prev !== void 0 && !prev.revoked && prev.generation === gen && prev.binding === binding;
+    if ((this.revokeCount.get(settings.alias) ?? 0) !== revokes || (this.revocationEpoch.get(settings.alias) ?? 0) !== epoch && !matchesActive) {
+      throw new DatabricksError("AUTH_REQUIRED", "This sign-in was revoked or replaced.", "Sign in again.");
+    }
+    if (prev !== void 0) {
+      const stale = prev.revoked ? gen <= prev.generation : gen < prev.generation || gen === prev.generation && prev.binding !== void 0 && prev.binding !== binding;
+      if (stale) {
+        throw new DatabricksError("AUTH_REQUIRED", "This sign-in was revoked or replaced.", "Sign in again.");
+      }
+    }
+    const accepted = await this.remember(settings.alias, credential, "read", epoch);
+    const afterEpoch = this.revocationEpoch.get(settings.alias) ?? 0;
+    const afterRevokes = this.revokeCount.get(settings.alias) ?? 0;
+    const afterPrev = this.latestGeneration.get(settings.alias);
+    const stillMatchesActive = afterPrev !== void 0 && !afterPrev.revoked && afterPrev.generation === gen && afterPrev.binding === binding;
+    if (!accepted && (afterRevokes !== revokes || afterPrev?.revoked || afterEpoch !== epoch && !stillMatchesActive)) {
+      throw new DatabricksError("AUTH_REQUIRED", "This sign-in was revoked or replaced.", "Sign in again.");
     }
     return this.checked({ accessToken: credential.access, expiresAt: credential.expires, scopes: stored2.grantedScopes }, scopes, settings, host2, stored2);
   }
@@ -36779,6 +37043,14 @@ async function createAuth(input) {
   const fetch2 = input.fetch ?? globalThis.fetch;
   const now = input.now ?? Date.now;
   const env = input.env ?? process.env;
+  const configuredAccounts = accountSettings(input.options);
+  const fallbackAccounts = (() => {
+    if (configuredAccounts.length > 0) return [];
+    const plan = accountsOf(input.manifest, input.options);
+    if (!plan.ok) return [];
+    return plan.value.accounts.map((account) => ({ alias: account.alias, mode: "interactive", features: [], scopes: "fine" }));
+  })();
+  const lookupSettings = (alias) => settingsOf(input.options, alias) ?? fallbackAccounts.find((account) => account.alias === alias);
   const core = new AuthCore({
     options: input.options,
     credentials: { read: (alias, signal) => readHostCredential(context.integration.connection, alias, signal) },
@@ -36786,6 +37058,8 @@ async function createAuth(input) {
     env,
     now,
     fetch: fetch2,
+    ...fallbackAccounts.length > 0 ? { fallbackAccounts } : {},
+    ...input.onRevoke !== void 0 ? { onRevoke: input.onRevoke } : {},
     ...input.runCli !== void 0 ? { runCli: input.runCli } : {},
     ...input.cliCommand !== void 0 ? { cliCommand: input.cliCommand } : {},
     ...input.tokenEndpoint !== void 0 ? { tokenEndpoint: input.tokenEndpoint } : {}
@@ -36795,13 +37069,14 @@ async function createAuth(input) {
     manifest: input.manifest,
     options: input.options,
     auth: (account) => {
-      const settings = settingsOf(input.options, account.alias);
+      const settings = lookupSettings(account.alias);
       if (settings === void 0 || settings.mode !== "interactive") return [];
       return [
         {
           integrationID: "",
           method: { id: OAUTH_METHOD_ID, type: "oauth", label: "Sign in with Databricks", form: signInForm(settings) },
           authorize: async (answer) => {
+            const authEpoch = core.identityEpoch(settings.alias);
             const parsed = readSignInAnswer(answer, settings, input.options.allowCustomHost);
             const authorization = await authorizeDatabricks({
               alias: settings.alias,
@@ -36823,7 +37098,12 @@ async function createAuth(input) {
               expiresAt: authorization.expiresAt,
               mode: "auto",
               callback: authorization.callback.then(async (credential) => {
-                await core.remember(settings.alias, credential, "sign-in");
+                if (core.identityEpoch(settings.alias) !== authEpoch) {
+                  throw new DatabricksError("AUTH_REQUIRED", "This sign-in was superseded or revoked.", "Use the latest sign-in, or sign in again.");
+                }
+                if (!await core.remember(settings.alias, credential, "sign-in", authEpoch)) {
+                  throw new DatabricksError("AUTH_REQUIRED", "This sign-in was superseded or revoked.", "Use the latest sign-in, or sign in again.");
+                }
                 return credential;
               }),
               submit: authorization.submit
@@ -36835,7 +37115,7 @@ async function createAuth(input) {
       ];
     }
   });
-  const interactiveAliases = accountSettings(input.options).filter((account) => account.mode === "interactive").map((account) => account.alias);
+  const interactiveAliases = (configuredAccounts.length > 0 ? configuredAccounts : fallbackAccounts).filter((account) => account.mode === "interactive").map((account) => account.alias);
   const lastConnections = /* @__PURE__ */ new Map();
   const checkAlias = async (alias) => {
     const conn = await context.integration?.connection?.active(integrationIdFor(alias)).catch(() => void 0);
@@ -36915,7 +37195,7 @@ async function createAuth(input) {
 // package.json
 var package_default = {
   name: "@we-the-rebel-alliance/databricks-plugin",
-  version: "0.0.0-beta.3",
+  version: "0.0.0-beta.4",
   private: true,
   description: "Gives an agent Databricks data, SQL, jobs and saved-result reads, with plan-then-commit changes",
   keywords: [
@@ -40516,7 +40796,7 @@ var OptionsSchema = strictObject2({
   admin: strictObject2({ enabled: boolean4().default(true), requireReason: boolean4().default(true) }).default({ enabled: true, requireReason: true }),
   allowUntestedHost: boolean4().default(false)
 });
-var EXAMPLE = `"plugins": [{ "package": "github:we-the-rebel-alliance/databricks-plugin#v0.0.0-beta.3", "options": { "access": "ask-changes" } }]`;
+var EXAMPLE = `"plugins": [{ "package": "github:we-the-rebel-alliance/databricks-plugin#v0.0.0-beta.4", "options": { "access": "ask-changes" } }]`;
 function bytesOf(value) {
   if (typeof value === "number") return value;
   const match = /^(\d+)(KiB|MiB|GiB)?$/u.exec(value);
@@ -195793,8 +196073,11 @@ var Resolver = class {
   fence() {
     return fenceApplies(this.ports.options, this.account);
   }
+  cacheKey(full) {
+    return JSON.stringify([this.account, this.input.host ?? "", this.input.roleGroupId ?? "", this.input.userId ?? "", full]);
+  }
   async lookupTable(full, signal) {
-    const key = `${this.account}|${full}`;
+    const key = this.cacheKey(full);
     const cached3 = this.tableCache.get(key);
     if (cached3.hit) return cached3.value;
     try {
@@ -195810,7 +196093,7 @@ var Resolver = class {
     }
   }
   async lookupFunction(full, signal) {
-    const key = `${this.account}|${full}`;
+    const key = this.cacheKey(full);
     const cached3 = this.functionCache.get(key);
     if (cached3.hit) return cached3.value;
     try {
@@ -196100,7 +196383,7 @@ function cacheOf(ports) {
   return cache2;
 }
 async function sessionPath(ports, query2, signal) {
-  const key = `${query2.account}|${query2.warehouseId}`;
+  const key = JSON.stringify([query2.account, query2.host ?? "", query2.roleGroupId ?? "", query2.userId ?? "", query2.warehouseId]);
   const cache2 = cacheOf(ports);
   const cached3 = cache2.get(key);
   const now = ports.now();
@@ -196337,10 +196620,15 @@ async function prepareRead(deps, request, signal) {
   const schema = request.schema ?? account.schema ?? configured?.schema;
   const warehouseId = request.warehouse ?? account.warehouse ?? configured?.warehouse;
   if (!warehouseId) throw new DatabricksError("WAREHOUSE_REQUIRED", "This account has no default warehouse and the call named none.", "Call databricks_warehouses({}) to choose one, then pass warehouse.");
+  const roleGroupId = account.role?.groupId;
+  const userId = summaryUserId(deps.auth, account.alias, account.host, roleGroupId, account.mode);
   const resolved = await resolveRead(
     {
       ports: { options: deps.options, databricks: deps.databricks, now: deps.clock.now },
       account: account.alias,
+      host: account.host,
+      ...roleGroupId !== void 0 ? { roleGroupId } : {},
+      ...userId !== void 0 ? { userId } : {},
       ...catalog2 ? { catalog: catalog2 } : {},
       ...schema ? { schema } : {},
       analysis,
@@ -196358,7 +196646,18 @@ async function prepareRead(deps, request, signal) {
   const pathSensitive = analysis.pathSensitive.length > 0 || resolved.pathSensitive.length > 0;
   const pathCheckDeferred = pathSensitive && request.preview === true;
   if (pathSensitive && !pathCheckDeferred) {
-    await assertPathSafe({ databricks: deps.databricks, now: deps.clock.now }, { account: account.alias, warehouseId: ensured.warehouse.id, sessionID: request.sessionID }, signal);
+    await assertPathSafe(
+      { databricks: deps.databricks, now: deps.clock.now },
+      {
+        account: account.alias,
+        host: account.host,
+        ...roleGroupId !== void 0 ? { roleGroupId } : {},
+        ...userId !== void 0 ? { userId } : {},
+        warehouseId: ensured.warehouse.id,
+        sessionID: request.sessionID
+      },
+      signal
+    );
   }
   const warnings = dedupe([...resolved.warnings, ...warehouseWarnings]);
   return {
@@ -196517,12 +196816,17 @@ function createLedger(options = {}) {
         const delta = settlement.dbuHours - settlement.reservedDbuHours;
         if (Number.isFinite(delta) && Math.abs(delta) > 1e-12) {
           const stored2 = entries();
-          const reserved = settlement.reservedAt !== void 0 && Number.isFinite(Date.parse(settlement.reservedAt)) ? settlement.reservedAt : stored2.find((entry) => entry.kind === "reservation" && entry.account === settlement.account && entry.reservationId === settlement.reservationId)?.at;
+          const matchedReservation = stored2.find((entry) => entry.kind === "reservation" && entry.account === settlement.account && entry.reservationId === settlement.reservationId);
+          const reserved = settlement.reservedAt !== void 0 && Number.isFinite(Date.parse(settlement.reservedAt)) ? settlement.reservedAt : matchedReservation?.at;
+          const host2 = settlement.host ?? matchedReservation?.host;
+          const userId = settlement.userId ?? matchedReservation?.userId;
           let at = reserved !== void 0 && Number.isFinite(Date.parse(reserved)) ? reserved : now().toISOString();
           if (delta < 0 && Date.parse(at) > now().getTime()) at = now().toISOString();
           append({
             at,
             account: settlement.account,
+            ...host2 === void 0 ? {} : { host: host2 },
+            ...userId === void 0 ? {} : { userId },
             ...settlement.sessionId === void 0 ? {} : { sessionId: settlement.sessionId },
             warehouseId: settlement.warehouseId,
             kind: "settlement",
@@ -196562,7 +196866,18 @@ function overWarning(budget, exceeded) {
   return { code: "BUDGET_OVER", message: `The ${exceeded} budget is exceeded, and the estimated charge was still recorded in the local spend ledger.` };
 }
 async function chargeStart(ledger, options, charge) {
-  const result = await ledger.charge({ account: charge.account, ...charge.sessionId ? { sessionId: charge.sessionId } : {}, warehouseId: charge.warehouseId, kind: "start", dbuHours: charge.dbuHours }, budgetOf(options));
+  const result = await ledger.charge(
+    {
+      account: charge.account,
+      ...charge.host ? { host: charge.host } : {},
+      ...charge.userId ? { userId: charge.userId } : {},
+      ...charge.sessionId ? { sessionId: charge.sessionId } : {},
+      warehouseId: charge.warehouseId,
+      kind: "start",
+      dbuHours: charge.dbuHours
+    },
+    budgetOf(options)
+  );
   const warning = overWarning(budgetOf(options), result.exceeded);
   if (result.recorded) return { ...warning ? { warning } : {} };
   const limit = result.exceeded ?? "the budget";
@@ -196650,6 +196965,8 @@ async function reserveStatement(ledger, clock, options, input) {
   const reservationId = clock.uuid();
   const charge = {
     account: input.account,
+    ...input.host ? { host: input.host } : {},
+    ...input.userId ? { userId: input.userId } : {},
     ...input.sessionId ? { sessionId: input.sessionId } : {},
     warehouseId: input.warehouse.id,
     kind: "reservation",
@@ -196686,6 +197003,8 @@ async function reserveStatement(ledger, clock, options, input) {
   return {
     reservationId,
     account: input.account,
+    ...input.host ? { host: input.host } : {},
+    ...input.userId ? { userId: input.userId } : {},
     ...input.sessionId ? { sessionId: input.sessionId } : {},
     warehouseId: input.warehouse.id,
     reservedDbuHours,
@@ -196701,6 +197020,8 @@ async function settleStatement(ledger, clock, options, reservation, input) {
     if (ledger.settle) {
       const settlement = {
         account: reservation.account,
+        ...reservation.host ? { host: reservation.host } : {},
+        ...reservation.userId ? { userId: reservation.userId } : {},
         ...reservation.sessionId ? { sessionId: reservation.sessionId } : {},
         warehouseId: reservation.warehouseId,
         reservationId: reservation.reservationId,
@@ -196715,7 +197036,7 @@ async function settleStatement(ledger, clock, options, reservation, input) {
     }
   }
   if (measured === void 0 && input.durationMs !== void 0 && Number.isFinite(input.durationMs) && input.durationMs >= 0 && reservation.size !== void 0 && reservation.autoStopMinutes !== void 0 && reservation.autoStopMinutes > 0) {
-    const key = `${reservation.account}|${reservation.warehouseId}`;
+    const key = JSON.stringify([reservation.account, reservation.host ?? "", reservation.warehouseId]);
     const last = lastStatementMap(ledger);
     const now = clock.now();
     const previous = last.get(key);
@@ -196731,6 +197052,8 @@ async function settleStatement(ledger, clock, options, reservation, input) {
     if (ledger.settle) {
       const settlement = {
         account: reservation.account,
+        ...reservation.host ? { host: reservation.host } : {},
+        ...reservation.userId ? { userId: reservation.userId } : {},
         ...reservation.sessionId ? { sessionId: reservation.sessionId } : {},
         warehouseId: reservation.warehouseId,
         reservationId: reservation.reservationId,
@@ -196765,6 +197088,8 @@ async function settleStatement(ledger, clock, options, reservation, input) {
   await ledger.charge(
     {
       account: reservation.account,
+      ...reservation.host ? { host: reservation.host } : {},
+      ...reservation.userId ? { userId: reservation.userId } : {},
       ...reservation.sessionId ? { sessionId: reservation.sessionId } : {},
       warehouseId: reservation.warehouseId,
       kind: "uncertain",
@@ -196782,8 +197107,30 @@ async function settleStatement(ledger, clock, options, reservation, input) {
 
 // src/handlers/reads/context.ts
 function accountOf(input, deps) {
-  if (input.account) return input.account;
-  return Object.keys(deps.options.accounts ?? {})[0] ?? "default";
+  if (input.account !== void 0 && input.account !== "") return input.account;
+  const names = Object.keys(deps.options.accounts ?? {});
+  if (names.length === 1) return names[0];
+  if (names.length > 1) {
+    throw new DatabricksError(
+      "INPUT_INVALID",
+      `${names.length} Databricks accounts are configured and the call names none.`,
+      `Pass account, one of: ${names.join(", ")}.`
+    );
+  }
+  const known = deps.auth?.accounts?.() ?? [];
+  if (known.length === 1 && known[0]) return known[0].alias;
+  if (known.length > 1) {
+    throw new DatabricksError(
+      "INPUT_INVALID",
+      `${known.length} Databricks accounts are available and the call names none.`,
+      `Pass account, one of: ${known.map((entry) => entry.alias).join(", ")}.`
+    );
+  }
+  throw new DatabricksError(
+    "AUTH_REQUIRED",
+    "No Databricks account is configured for this call.",
+    "Configure an account under options.accounts, or pass account explicitly."
+  );
 }
 function typeOf(value) {
   if (value === null) return void 0;
@@ -196843,8 +197190,12 @@ async function submitRead(deps, input) {
     queryTags: queryTags(input.tool, input.call, input.tags)
   };
   const maxDurationMs = statementMaxDurationMs(input.wait, input.prepared.warehouse);
+  const accountMeta = deps.auth.account(input.account);
+  const userId = summaryUserId(deps.auth, input.account, accountMeta.host, accountMeta.role?.groupId, accountMeta.mode);
   const reservation = await reserveStatement(deps.ledger, deps.clock, deps.options, {
     account: input.account,
+    host: accountMeta.host,
+    ...userId !== void 0 ? { userId } : {},
     sessionId: input.call.sessionID,
     warehouse: input.prepared.warehouse,
     maxDurationMs
@@ -197105,7 +197456,9 @@ function sinceToMs(since, now) {
 var history = async (input, call, deps) => {
   const account = accountOf(input, deps);
   const limit = input.limit ?? 25;
+  const epoch = deps.auth.identityEpoch?.(account);
   const me = await deps.databricks.me(account, call.signal);
+  await deps.auth.recordIdentity?.(account, { host: deps.auth.account(account).host, userId: me.id, userName: me.userName }, epoch);
   const userId = Number(me.id);
   if (!Number.isSafeInteger(userId)) {
     throw new DatabricksError("UNAVAILABLE", "Query History filters by a numeric user id, and this identity's id is not numeric.", "Use the Databricks SQL editor's query history, or sign in as a user.");
@@ -197729,8 +198082,12 @@ async function submitChange(deps, input) {
     queryTags: queryTags(input.tool, input.call, { oc_plan: input.planId })
   };
   const maxDurationMs = statementMaxDurationMs(input.wait, input.warehouse);
+  const accountMeta = deps.auth.account(input.account);
+  const userId = summaryUserId(deps.auth, input.account, accountMeta.host, accountMeta.role?.groupId, accountMeta.mode);
   const reservation = await reserveStatement(deps.ledger, deps.clock, deps.options, {
     account: input.account,
+    host: accountMeta.host,
+    ...userId !== void 0 ? { userId } : {},
     sessionId: input.call.sessionID,
     warehouse: input.warehouse,
     maxDurationMs
@@ -197768,7 +198125,9 @@ async function checkCancel(deps, account, input, signal) {
   if (input.statementId === void 0 === (input.runId === void 0)) {
     throw new DatabricksError("INPUT_INVALID", "A cancel plan takes exactly one of statementId and runId.", "Pass the statementId of a statement, or the runId of a job run.");
   }
+  const epoch = deps.auth.identityEpoch?.(account);
   const me = await deps.databricks.me(account, signal);
+  await deps.auth.recordIdentity?.(account, { host: deps.auth.account(account).host, userId: me.id, userName: me.userName }, epoch);
   const mine = Number(me.id);
   if (input.statementId !== void 0) {
     const statementId = input.statementId;
@@ -199258,7 +199617,9 @@ var stopNotPermitted = (detail2, next) => new DatabricksError("STOP_NOT_PERMITTE
 async function checkStop(deps, account, warehouseId, signal) {
   const warehouse = await deps.databricks.getWarehouse(account, warehouseId, signal);
   if (warehouse.state === "STOPPED") return { warehouse, alreadyStopped: true, foreign: 0 };
+  const epoch = deps.auth.identityEpoch?.(account);
   const me = await deps.databricks.me(account, signal);
+  await deps.auth.recordIdentity?.(account, { host: deps.auth.account(account).host, userId: me.id, userName: me.userName }, epoch);
   const mine = Number(me.id);
   let page;
   try {
@@ -200582,8 +200943,12 @@ async function submitAndWait(deps, input) {
     onWaitTimeout: "CONTINUE",
     queryTags: queryTags("save", input.call, { oc_save: input.inline ? "inline" : "links" })
   };
+  const accountMeta = deps.auth.account(input.account);
+  const userId = summaryUserId(deps.auth, input.account, accountMeta.host, accountMeta.role?.groupId, accountMeta.mode);
   const reservation = await reserveStatement(deps.ledger, deps.clock, deps.options, {
     account: input.account,
+    host: accountMeta.host,
+    ...userId !== void 0 ? { userId } : {},
     sessionId: input.call.sessionID,
     warehouse: input.prepared.warehouse,
     maxDurationMs: (deps.options.maxRunSeconds + 60) * 1e3
@@ -200857,8 +201222,12 @@ var start = async (_input, call, deps) => {
       "Set finite cluster bounds and a finite auto-stop on the warehouse, or use another warehouse."
     );
   }
+  const accountMeta = deps.auth.account(account);
+  const userId = summaryUserId(deps.auth, account, accountMeta.host, accountMeta.role?.groupId, accountMeta.mode);
   const charged = await chargeStart(deps.ledger, deps.options, {
     account,
+    host: accountMeta.host,
+    ...userId !== void 0 ? { userId } : {},
     sessionId: call.sessionID,
     warehouseId: warehouse.id,
     // The upper bound uses the hard maximum cluster count the warehouse may scale to, never the active snapshot.
@@ -200995,22 +201364,58 @@ function sourceErrorOf(error3) {
   }
   return sourceError("UNAVAILABLE", "The provider call failed.", "Call the source again later.");
 }
+function sourceAccountOf(accounts, requested, auth) {
+  if (requested !== void 0 && requested !== "") return requested;
+  const names = Object.keys(accounts ?? {});
+  if (names.length === 1) return names[0];
+  if (names.length > 1) {
+    throw sourceError(
+      "ACCOUNT_REQUIRED",
+      `${names.length} Databricks accounts are configured and the call names none.`,
+      `Pass account, one of: ${names.join(", ")}.`
+    );
+  }
+  const known = auth?.accounts?.() ?? [];
+  if (known.length === 1 && known[0]) return known[0].alias;
+  if (known.length > 1) {
+    throw sourceError(
+      "ACCOUNT_REQUIRED",
+      `${known.length} Databricks accounts are available and the call names none.`,
+      `Pass account, one of: ${known.map((entry) => entry.alias).join(", ")}.`
+    );
+  }
+  throw sourceError(
+    "ACCOUNT_MISMATCH",
+    "No Databricks account is configured for this call.",
+    "Configure an account under options.accounts, or sign in with /connect."
+  );
+}
 
 // src/handlers/sources/cursor.ts
+import { createHash as createHash10 } from "node:crypto";
 var Z_CHARS = 320;
 var K_CHARS = 240;
 var HASH_BYTES = 6;
-var bindingOf2 = (source3, account, scope2) => ({
+var bindingOf2 = (source3, account, scope2, identity) => ({
   plugin: NAMESPACE,
   source: source3,
   account,
-  ...scope2 === void 0 ? {} : { scope: canonicalScope(scope2) }
+  ...scope2 === void 0 ? {} : { scope: canonicalScope(scope2) },
+  ...identity?.host === void 0 ? {} : { host: identity.host },
+  ...identity?.ownerId === void 0 ? {} : { ownerId: identity.ownerId },
+  ...identity?.userId === void 0 ? {} : { userId: identity.userId }
 });
+function identityHash(host2, ownerId, userId) {
+  return createHash10("sha256").update(JSON.stringify([host2 ?? "", ownerId ?? "", userId ?? ""])).digest("hex").slice(0, 16);
+}
 function encodeState(binding, state) {
   if (state.k !== void 0 && (state.k.length === 0 || state.k.length > K_CHARS || !state.k.includes(":"))) {
     throw sourceError("UNAVAILABLE", "The read's position did not fit in a cursor.", "Start again with since.");
   }
   const plain9 = { e: state.e, l: state.l };
+  if (binding.host !== void 0 || binding.ownerId !== void 0 || binding.userId !== void 0) {
+    plain9.o = identityHash(binding.host, binding.ownerId, binding.userId);
+  }
   if (state.k !== void 0) plain9.k = state.k;
   if (state.n !== void 0) plain9.n = state.n;
   if (state.m !== void 0) plain9.m = state.m;
@@ -201043,6 +201448,12 @@ function decodeState(binding, cursor) {
     };
   }
   const raw = decoded.state;
+  if (binding.host !== void 0 || binding.ownerId !== void 0 || binding.userId !== void 0) {
+    const expected = identityHash(binding.host, binding.ownerId, binding.userId);
+    if (typeof raw.o !== "string" || raw.o !== expected) {
+      return { ok: false, code: "CURSOR_INVALID", what: "The cursor belongs to another workspace host or account owner." };
+    }
+  }
   if (!finite(raw.e) || !finite(raw.l)) return { ok: false, code: "CURSOR_INVALID", what: "The cursor does not carry this source's position." };
   if (raw.k !== void 0 && (typeof raw.k !== "string" || raw.k.length === 0 || raw.k.length > K_CHARS || !raw.k.includes(":"))) {
     return { ok: false, code: "CURSOR_INVALID", what: "The cursor's listing line is not an external id." };
@@ -201181,7 +201592,7 @@ var hostName = (host2) => {
 };
 var addressOf = (value) => {
   const trimmed = value.trim();
-  if (!/^[^\s@<>()",;:\\]+@[^\s@<>()",;:\\]+$/u.test(trimmed)) return void 0;
+  if (!/^[^\s\p{Cc}@<>()",;:\\]+@[^\s\p{Cc}@<>()",;:\\]+$/u.test(trimmed)) return void 0;
   return trimmed;
 };
 var labelOf = (value, fallback2) => {
@@ -201215,10 +201626,36 @@ function workspaceOwner(host2, account) {
 import { mkdirSync as mkdirSync5, readFileSync as readFileSync5, renameSync as renameSync3, writeFileSync } from "node:fs";
 import { homedir as homedir4 } from "node:os";
 import { dirname as dirname6, join as join4 } from "node:path";
-var keyOf = (account, host2) => `${account}\0${host2}`;
+var keyOf = (account, host2) => JSON.stringify([account, normalizeHost(host2)]);
+var legacyKeyOf = (account, host2) => `${account}\0${host2}`;
+function matchesAccountAndHost(key, account, host2) {
+  if (host2 !== void 0) {
+    const normalized = normalizeHost(host2);
+    if (key === JSON.stringify([account, normalized]) || key === legacyKeyOf(account, host2) || key === legacyKeyOf(account, normalized)) {
+      return true;
+    }
+  }
+  if (key.startsWith(`${account}\0`)) return host2 === void 0;
+  try {
+    const parsed = JSON.parse(key);
+    if (Array.isArray(parsed) && parsed.length === 2 && parsed[0] === account && typeof parsed[1] === "string") {
+      return host2 === void 0 || normalizeHost(parsed[1]) === normalizeHost(host2);
+    }
+  } catch {
+  }
+  return false;
+}
 function memoryRecords(seed = []) {
   const map2 = new Map(seed.map((entry) => [keyOf(entry.account, entry.host), entry.record]));
-  return { get: (account, host2) => map2.get(keyOf(account, host2)), put: (account, host2, record6) => void map2.set(keyOf(account, host2), record6) };
+  return {
+    get: (account, host2) => map2.get(keyOf(account, host2)),
+    put: (account, host2, record6) => void map2.set(keyOf(account, host2), record6),
+    delete: (account, host2) => {
+      for (const key of map2.keys()) {
+        if (matchesAccountAndHost(key, account, host2)) map2.delete(key);
+      }
+    }
+  };
 }
 function defaultRecordsPath(env = process.env) {
   const base = env.XDG_STATE_HOME && env.XDG_STATE_HOME.startsWith("/") ? env.XDG_STATE_HOME : join4(homedir4(), ".local", "state");
@@ -201234,21 +201671,53 @@ function fileRecords(path = defaultRecordsPath()) {
   const read2 = () => {
     try {
       const parsed = JSON.parse(readFileSync5(path, "utf8"));
-      return typeof parsed === "object" && parsed !== null && !Array.isArray(parsed) ? parsed : {};
-    } catch {
-      return {};
+      return typeof parsed === "object" && parsed !== null && !Array.isArray(parsed) ? { ok: true, data: parsed } : { ok: false };
+    } catch (error3) {
+      if (error3?.code === "ENOENT") return { ok: true, data: {} };
+      return { ok: false };
     }
   };
   const memory = memoryRecords();
   return {
-    get: (account, host2) => plainRecord(read2()[keyOf(account, host2)]) ?? memory.get(account, host2),
+    get: (account, host2) => {
+      const loaded = read2();
+      if (!loaded.ok) return memory.get(account, host2);
+      return plainRecord(loaded.data[keyOf(account, host2)]) ?? plainRecord(loaded.data[legacyKeyOf(account, host2)]);
+    },
     put: (account, host2, record6) => {
       memory.put(account, host2, record6);
       try {
-        const all = { ...read2(), [keyOf(account, host2)]: record6 };
+        const loaded = read2();
+        if (!loaded.ok) return;
+        const all = { ...loaded.data };
+        delete all[legacyKeyOf(account, host2)];
+        all[keyOf(account, host2)] = record6;
         mkdirSync5(dirname6(path), { recursive: true, mode: 448 });
         const temporary2 = `${path}.${process.pid}.tmp`;
         writeFileSync(temporary2, `${JSON.stringify(all)}
+`, { mode: 384 });
+        renameSync3(temporary2, path);
+      } catch {
+      }
+    },
+    delete: (account, host2) => {
+      memory.delete?.(account, host2);
+      try {
+        const loaded = read2();
+        if (!loaded.ok) return;
+        const next = {};
+        let changed = false;
+        for (const [key, value] of Object.entries(loaded.data)) {
+          if (matchesAccountAndHost(key, account, host2)) {
+            changed = true;
+            continue;
+          }
+          next[key] = value;
+        }
+        if (!changed) return;
+        mkdirSync5(dirname6(path), { recursive: true, mode: 448 });
+        const temporary2 = `${path}.${process.pid}.tmp`;
+        writeFileSync(temporary2, `${JSON.stringify(next)}
 `, { mode: 384 });
         renameSync3(temporary2, path);
       } catch {
@@ -201258,6 +201727,9 @@ function fileRecords(path = defaultRecordsPath()) {
 }
 var injected = /* @__PURE__ */ new WeakMap();
 var fallback;
+function useRecords(deps, store) {
+  injected.set(deps, store);
+}
 function recordsOf(deps) {
   const store = injected.get(deps);
   if (store !== void 0) return store;
@@ -201281,25 +201753,45 @@ var NARROW_ATTEMPTS = 3;
 var REF_PAGES = 20;
 function accountOf2(deps, requested) {
   const names = Object.keys(deps.options.accounts ?? {});
-  if (requested === void 0) return names[0] ?? "default";
+  const chosen = sourceAccountOf(deps.options.accounts, requested, deps.auth);
   try {
-    deps.auth.account(requested);
-    return requested;
+    deps.auth.account(chosen);
+    return chosen;
   } catch {
-    throw sourceError("ACCOUNT_MISMATCH", `This plugin is not signed in to "${requested}".`, `Pass the account probe answers (${names.join(", ") || "default"}), or sign in with /connect.`);
+    throw sourceError(
+      "ACCOUNT_MISMATCH",
+      `This plugin is not signed in to "${chosen}".`,
+      names.length > 0 ? `Pass the account probe answers (${names.join(", ")}), or sign in with /connect.` : "Sign in with /connect, or configure an account under options.accounts."
+    );
   }
 }
 async function identityFor(deps, account, request) {
-  const host2 = deps.auth.account(account).host;
+  const accountMeta = deps.auth.account(account);
+  const host2 = accountMeta.host;
   const records = recordsOf(deps);
   const known = records.get(account, host2);
-  if (known) return known;
+  const hasSummary = typeof deps.auth.summary === "function";
+  const expectedUserId = summaryUserId(deps.auth, account, host2, accountMeta.role?.groupId, accountMeta.mode);
+  const verifiedMatch = expectedUserId !== void 0 ? known?.userId === expectedUserId : !hasSummary;
+  if (known && verifiedMatch) return known;
   if (request.mode !== "tool") {
-    throw sourceError("UNAVAILABLE", "This source lists only your own statements, and no probe has named you on this account yet.", "Probe this source first (a consumer does at bind), then read it again.");
+    throw sourceError(
+      "UNAVAILABLE",
+      known ? "The cached probe identity does not match the active sign-in for this account." : "This source lists only your own statements, and no probe has named you on this account yet.",
+      "Probe this source first (a consumer does at bind), then read it again."
+    );
   }
   try {
+    const epoch = deps.auth.identityEpoch?.(account);
     const me = await deps.databricks.me(account, request.call.signal);
+    if (epoch !== void 0 && deps.auth.identityEpoch?.(account) !== epoch) {
+      throw sourceError("UNAVAILABLE", "The account sign-in changed while verifying identity.", "Retry the read for the active sign-in.");
+    }
     const record6 = { userId: me.id, userName: me.userName, ...me.displayName ? { displayName: me.displayName } : {}, at: deps.clock.now() };
+    await deps.auth.recordIdentity?.(account, { host: host2, userId: me.id, userName: me.userName }, epoch);
+    if (epoch !== void 0 && deps.auth.identityEpoch?.(account) !== epoch) {
+      throw sourceError("UNAVAILABLE", "The account sign-in changed while verifying identity.", "Retry the read for the active sign-in.");
+    }
     records.put(account, host2, record6);
     return record6;
   } catch (error3) {
@@ -201324,18 +201816,23 @@ async function eventsPage(deps, request) {
   const value = parsed.value;
   const account = accountOf2(deps, value.account);
   const scope2 = value.scope;
-  const binding = bindingOf2(request.source, account, scope2);
   const limit = Math.max(1, Math.min(value.limit ?? 100, adapter.limitMax));
+  const workspaceHost = deps.auth.account(account).host;
+  const identity = request.source === "queries" ? await identityFor(deps, account, request) : void 0;
+  const now = deps.clock.now();
+  const context = { deps, account, call: request.call, host: hostName(workspaceHost), now, ...scope2 ? { scope: scope2 } : {}, ...identity ? { identity } : {}, ...request.notes ? { notes: request.notes } : {} };
+  const owner = adapter.owner(context);
+  const binding = bindingOf2(request.source, account, scope2, {
+    host: workspaceHost,
+    ownerId: owner.id,
+    ...request.source === "queries" && identity?.userId !== void 0 ? { userId: identity.userId } : {}
+  });
   let state;
   if (value.cursor !== void 0) {
     const decoded = decodeState(binding, value.cursor);
-    if (!decoded.ok) throw sourceError(decoded.code, decoded.what, "Start again with since, or pass the cursor with the source, account and scope it was issued for.");
+    if (!decoded.ok) throw sourceError(decoded.code, decoded.what, "Start again with since, or pass the cursor with the source, account, workspace, owner and scope it was issued for.");
     state = decoded.state;
   }
-  const identity = request.source === "queries" ? await identityFor(deps, account, request) : void 0;
-  const now = deps.clock.now();
-  const context = { deps, account, call: request.call, host: hostName(deps.auth.account(account).host), now, ...scope2 ? { scope: scope2 } : {}, ...identity ? { identity } : {}, ...request.notes ? { notes: request.notes } : {} };
-  const owner = adapter.owner(context);
   const page = (events2, next, more, extras = {}) => pageResult({ source: request.source, account, owner, events: events2, cursor: encodeState(binding, next), more, ...extras, ...scope2 ? { scope: canonical(scope2) } : {} });
   const edge = now - adapter.retentionMs + EDGE_MARGIN_MS;
   const horizon = now - LAG_MS;
@@ -201885,11 +202382,11 @@ var runs = {
 var ADAPTERS = { queries, runs };
 
 // src/handlers/sources/saved.ts
-import { createHash as createHash10 } from "node:crypto";
+import { createHash as createHash11 } from "node:crypto";
 var MAX_COLUMNS = 8;
 var MAX_ROWS = 100;
 var CELL = 200;
-var sha2563 = (text8) => createHash10("sha256").update(text8).digest("hex");
+var sha2563 = (text8) => createHash11("sha256").update(text8).digest("hex");
 function cell(value) {
   if (value === null || value === void 0) return null;
   if (typeof value === "boolean" || typeof value === "number") return value;
@@ -201963,8 +202460,12 @@ async function savedRead(deps, input, call) {
   }
   let reservation;
   try {
+    const accountMeta = deps.auth.account(input.account);
+    const userId = summaryUserId(deps.auth, input.account, accountMeta.host, accountMeta.role?.groupId, accountMeta.mode);
     reservation = await reserveStatement(deps.ledger, deps.clock, deps.options, {
       account: input.account,
+      host: accountMeta.host,
+      ...userId !== void 0 ? { userId } : {},
       sessionId: call.sessionID,
       warehouse: prepared.warehouse,
       maxDurationMs: (deps.options.maxRunSeconds + 60) * 1e3
@@ -202074,7 +202575,7 @@ async function savedRead(deps, input, call) {
   return { data, asOf: new Date(deps.clock.now()).toISOString(), ...cost2 === void 0 ? {} : { cost: cost2 }, trust: "untrusted" };
 }
 async function savedList(deps, input, call) {
-  const account = input.account ?? Object.keys(deps.options.accounts ?? {})[0] ?? "default";
+  const account = sourceAccountOf(deps.options.accounts, input.account, deps.auth);
   try {
     deps.auth.account(account);
   } catch {
@@ -202113,14 +202614,38 @@ var probe = async (input, call, deps) => {
   const asked = input.source ?? "queries";
   const name = SOURCES[asked];
   if (name === void 0) throw new RegisterError(refusal("SOURCE_UNKNOWN", `This plugin has no source "${asked}".`, "Pass databricks.queries, databricks.runs or databricks.saved."));
-  const account = input.account ?? Object.keys(deps.options.accounts ?? {})[0] ?? "default";
   const aliases = Object.keys(deps.options.accounts ?? {});
+  let account;
+  if (input.account !== void 0 && input.account !== "") {
+    account = input.account;
+  } else if (aliases.length === 1) {
+    account = aliases[0];
+  } else if (aliases.length > 1) {
+    throw new RegisterError(refusal("ACCOUNT_REQUIRED", `${aliases.length} Databricks accounts are configured and the call names none.`, `Pass account, one of: ${aliases.join(", ")}.`));
+  } else {
+    const known = deps.auth?.accounts?.() ?? [];
+    if (known.length === 1 && known[0]) {
+      account = known[0].alias;
+    } else if (known.length > 1) {
+      throw new RegisterError(refusal("ACCOUNT_REQUIRED", `${known.length} Databricks accounts are available and the call names none.`, `Pass account, one of: ${known.map((entry) => entry.alias).join(", ")}.`));
+    } else {
+      throw new RegisterError(refusal("ACCOUNT_REQUIRED", "No Databricks account is configured for this call.", "Configure an account under options.accounts, or pass account explicitly."));
+    }
+  }
   if (aliases.length > 0 && !aliases.includes(account)) {
     throw new RegisterError(refusal("ACCOUNT_UNKNOWN", `This plugin has no account "${account}".`, `Pass one of: ${aliases.join(", ")}.`));
   }
   const host2 = deps.auth.account(account).host;
+  const epoch = deps.auth.identityEpoch?.(account);
   const me = await deps.databricks.me(account, call.signal);
   const token = await deps.auth.token(account, [], call.signal);
+  if (epoch !== void 0 && deps.auth.identityEpoch?.(account) !== epoch) {
+    throw sourceError("UNAVAILABLE", "The account sign-in changed while verifying identity.", "Retry the probe for the active sign-in.");
+  }
+  await deps.auth.recordIdentity?.(account, { host: host2, userId: me.id, userName: me.userName }, epoch);
+  if (epoch !== void 0 && deps.auth.identityEpoch?.(account) !== epoch) {
+    throw sourceError("UNAVAILABLE", "The account sign-in changed while verifying identity.", "Retry the probe for the active sign-in.");
+  }
   recordsOf(deps).put(account, host2, { userId: me.id, userName: me.userName, ...me.displayName ? { displayName: me.displayName } : {}, at: deps.clock.now() });
   return probeResult({ source: name, account, owner: ownerOf2(me, host2) }, { scopes: token.scopes });
 };
@@ -202128,14 +202653,14 @@ var probe_default = probe;
 
 // src/handlers/saved_list.ts
 var handler = async (input, call, deps) => {
-  const account = input.account ?? Object.keys(deps.options.accounts ?? {})[0] ?? "default";
+  const account = sourceAccountOf(deps.options.accounts, input.account, deps.auth);
   return savedList(deps, { account }, call);
 };
 var saved_list_default = handler;
 
 // src/handlers/sources/index.ts
 var eventsList = async (input, call, deps) => {
-  const account = input.account ?? Object.keys(deps.options.accounts ?? {})[0] ?? "default";
+  const account = sourceAccountOf(deps.options.accounts, input.account, deps.auth);
   const request = {
     account,
     source: input.source ?? "queries",
@@ -202149,7 +202674,7 @@ var eventsList = async (input, call, deps) => {
   return eventsPage(deps, request);
 };
 var savedReadHandler = async (input, call, deps) => {
-  const account = input.account ?? Object.keys(deps.options.accounts ?? {})[0] ?? "default";
+  const account = sourceAccountOf(deps.options.accounts, input.account, deps.auth);
   return savedRead(deps, { account, ...input.scope === void 0 ? {} : { scope: input.scope } }, call);
 };
 var SOURCE_HANDLERS = { events_list: eventsList, saved_read: savedReadHandler };
@@ -202218,7 +202743,9 @@ function createStatusHandler(parts) {
       for (const profile2 of plan.value.accounts) {
         try {
           const host2 = deps.auth.account(profile2.alias).host;
+          const epoch = deps.auth.identityEpoch?.(profile2.alias);
           const me = await deps.databricks.me(profile2.alias, call.signal);
+          await deps.auth.recordIdentity?.(profile2.alias, { host: host2, userId: me.id, userName: me.userName }, epoch);
           signals[profile2.alias] = { state: "ready", owner: ownerOf2(me, host2) };
         } catch (error3) {
           if (error3 instanceof DatabricksError && (error3.code === "AUTH_REQUIRED" || error3.code === "AUTH_CLIENT_INVALID")) {
@@ -202492,7 +203019,13 @@ var src_default = Plugin.define({
     const skillRegistration = await registerSkills(ctx, skills);
     try {
       const options = loadOptions(ctx.options);
-      const auth = await createAuth({ ctx, manifest, options });
+      const probeRecords = fileRecords();
+      const auth = await createAuth({
+        ctx,
+        manifest,
+        options,
+        onRevoke: (alias) => probeRecords.delete?.(alias)
+      });
       const grant = grantWiringFor(ctx, packageName);
       const ports = {
         options,
@@ -202504,6 +203037,7 @@ var src_default = Plugin.define({
         spendAuthority: hostRegistration === void 0 && grant === void 0 ? "plugin-local" : "host"
       };
       const deps = { ...ports, reads: createReadGuard(ports) };
+      useRecords(deps, probeRecords);
       const handlers = createHandlers({
         deps,
         manifest,

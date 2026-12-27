@@ -181,15 +181,20 @@ export function createLedger(options: LedgerOptions = {}): LedgerPort {
         if (Number.isFinite(delta) && Math.abs(delta) > 1e-12) {
           // Corrections belong to the reservation's local day: never credit a negative amount to a future day.
           const stored = entries()
+          const matchedReservation = stored.find((entry) => entry.kind === "reservation" && entry.account === settlement.account && entry.reservationId === settlement.reservationId)
           const reserved =
             settlement.reservedAt !== undefined && Number.isFinite(Date.parse(settlement.reservedAt))
               ? settlement.reservedAt
-              : stored.find((entry) => entry.kind === "reservation" && entry.account === settlement.account && entry.reservationId === settlement.reservationId)?.at
+              : matchedReservation?.at
+          const host = settlement.host ?? matchedReservation?.host
+          const userId = settlement.userId ?? matchedReservation?.userId
           let at = reserved !== undefined && Number.isFinite(Date.parse(reserved)) ? reserved : now().toISOString()
           if (delta < 0 && Date.parse(at) > now().getTime()) at = now().toISOString()
           append({
             at,
             account: settlement.account,
+            ...(host === undefined ? {} : { host }),
+            ...(userId === undefined ? {} : { userId }),
             ...(settlement.sessionId === undefined ? {} : { sessionId: settlement.sessionId }),
             warehouseId: settlement.warehouseId,
             kind: "settlement",
