@@ -1,6 +1,6 @@
 {
   "name": "@we-the-rebel-alliance/databricks-plugin",
-  "version": "0.0.0-beta",
+  "version": "0.0.0-beta.1",
   "private": true,
   "description": "Gives an agent Databricks data, SQL, jobs and saved-result reads, with plan-then-commit changes",
   "keywords": [
@@ -59,7 +59,7 @@
     "@opencode/plugin": "2.6.7",
     "@opencode/sdk": "2.6.7",
     "@types/node": "24.19.2",
-    "@we-the-rebel-alliance/plugin-contract": "git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.0.0-beta.1",
+    "@we-the-rebel-alliance/plugin-contract": "git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.0.0-beta.2",
     "antlr4ng": "3.0.16",
     "esbuild": "0.28.2",
     "typescript": "5.9.3",

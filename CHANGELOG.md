@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.0.0-beta.1 (2026-12-27)
+
+- **Contract:** moves to `plugin-contract` v0.0.0-beta.2, commit `e6eb2d0715665d27fbe5f921171c5de224d2c3bd`.
+- **Storage of previews:** the content of a preview is deleted from the local file when its commit ends, or at the next
+  preview, start or late commit after its 15 minutes if nobody commits it. The answer of a successful commit stays for at
+  least seven days, so a repeated commit gets the same answer and nothing runs twice.
+- **Connection and credential secrets:** secret option values in `CREATE`/`ALTER CONNECTION` and `CREATE`/`ALTER ...
+  CREDENTIAL` statements are redacted in the preview and persisted plan and handed to the commit only in memory via the
+  kit's `secret` field. Commit such a plan in the same OpenCode window; after a restart it returns `PLAN_INVALID` with
+  next step `Preview again.`
+
 ## 0.0.0-beta (2026-12-27)
 
 - **Contract:** moves to `plugin-contract` v0.0.0-beta.1, commit `db6f0b6c3d407022e0ec8527df9063589a33fc10`.

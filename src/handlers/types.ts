@@ -19,6 +19,8 @@ export interface Call {
   readonly account: string
   /** A commit's plan: the planning handler's full answer, kept by the register. */
   readonly plan?: unknown
+  /** In-memory secret handoff from the preview handler, absent after a restart. */
+  readonly secret?: unknown
   /** The typed bus writer, always present after the contract's register wiring. */
   readonly bus?: import("@we-the-rebel-alliance/plugin-contract/bus").Bus
 }

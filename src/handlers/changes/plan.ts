@@ -18,6 +18,7 @@ import { planCostFor, statementPreviewCost, unpricedPreviewCost, warehouseEditPr
 import { usdOfMicros } from "../../provider/cost.js"
 import { checkStatementBudget } from "../../provider/guards/budget.js"
 import { lex } from "../../provider/sql/parse.js"
+import { redactSqlSecrets, type SecretSpan } from "../../provider/sql/secrets.js"
 import type { JobCompute, Warehouse } from "../../ports.js"
 import type { Call, Handler } from "../types.js"
 import { statementMaxDurationMs } from "../reads/context.js"
@@ -48,6 +49,7 @@ interface PlanAnswer {
   readonly cost: unknown
   readonly trust: "untrusted"
   readonly plan: StoredPlan
+  readonly secret?: Readonly<Record<string, unknown>>
 }
 
 /** Collapse whitespace for the first line of `changes`, noting the full length when shortened. */
@@ -213,7 +215,7 @@ function warehouseChanges(current: Warehouse, edit: Readonly<Record<string, unkn
 }
 
 export type PlanPayload =
-  | { readonly kind: "sql"; readonly sql: string; readonly params?: readonly { readonly name: string; readonly value: unknown; readonly type?: string }[]; readonly warehouse: string; readonly catalog?: string; readonly schema?: string }
+  | { readonly kind: "sql"; readonly sql: string; readonly secretSpans?: readonly SecretSpan[]; readonly params?: readonly { readonly name: string; readonly value: unknown; readonly type?: string }[]; readonly warehouse: string; readonly catalog?: string; readonly schema?: string }
   | { readonly kind: "job"; readonly jobId: number; readonly params?: Readonly<Record<string, string>> }
   | { readonly kind: "notebook"; readonly path: string; readonly params?: Readonly<Record<string, string>>; readonly timeoutSeconds: number }
   | { readonly kind: "warehouse"; readonly id: string; readonly edit: Readonly<Record<string, unknown>> }
@@ -243,6 +245,7 @@ interface StoredInput {
   readonly reason?: string
   readonly authority?: SpendAuthority
   readonly costOverrides?: SpendOverrides
+  readonly secret?: Readonly<Record<string, unknown>>
 }
 
 /**
@@ -266,6 +269,7 @@ function stored(input: StoredInput): PlanAnswer {
     cost: planCostFor(input.preview.cost, input.authority, input.costOverrides),
     trust: "untrusted",
     plan,
+    ...(input.secret === undefined ? {} : { secret: input.secret }),
   }
 }
 
@@ -307,10 +311,12 @@ function planFor(wanted: SqlCategory) {
     const maxDurationMs = statementMaxDurationMs(deps.options.wait, warehouse.warehouse)
     await checkStatementBudget(deps.ledger, deps.options, { account, sessionId: call.sessionID, warehouse: warehouse.warehouse, maxDurationMs })
     const cost = statementPreviewCost(warehouse.warehouse, deps.options, maxDurationMs)
+    const secrets = redactSqlSecrets(input.sql)
+    const shownSql = secrets ? secrets.redacted : input.sql
     const preview: Preview = {
       kind: classified.kind,
       parsed: classified.parsed,
-      sql: input.sql,
+      sql: shownSql,
       ...(input.params?.length ? { params: input.params } : {}),
       targets: checked.targets.map((target) => ({ name: target.name, ...(target.type ? { type: target.type } : {}), ...(target.owner ? { owner: target.owner } : {}), ...(target.exists === undefined ? {} : { exists: target.exists }) })),
       tables: classified.tables.map((parts) => parts.join(".")),
@@ -320,24 +326,46 @@ function planFor(wanted: SqlCategory) {
       notes,
       ...(input.reason ? { reason: input.reason } : {}),
     }
-    const lead: string[] = [statementChangeLine(input.sql)]
+    const lead: string[] = [statementChangeLine(shownSql)]
     const statements: string[][] = [[]]
-    for (const token of visibleTokens(input.sql)) token === ";" ? statements.push([]) : statements.at(-1)!.push(token)
+    for (const token of visibleTokens(shownSql)) token === ";" ? statements.push([]) : statements.at(-1)!.push(token)
     const principals = statements.flatMap((tokens) => extractGrantPrincipal(tokens) ?? [])
     for (const label of ["Grantee", "Principal"] as const) {
       const values = [...new Set(principals.filter((principal) => principal.label === label).map((principal) => principal.value))]
       if (values.length) lead.push(`${label}: ${values.join(", ")}`)
     }
-    const destination = category === "export" ? extractExportAddress(input.sql) : undefined
+    const destination = category === "export" ? extractExportAddress(shownSql) : undefined
     if (destination) lead.push(`Export destination: ${destination}`)
     if (input.params?.length) lead.push(`Parameters: ${formatSqlParams(input.params)}`)
-    const payload: PlanPayload = { kind: "sql", sql: input.sql, ...(input.params ? { params: input.params } : {}), warehouse: warehouse.warehouse.id, ...(catalog ? { catalog } : {}), ...(schema ? { schema } : {}) }
+    const payload: PlanPayload = {
+      kind: "sql",
+      sql: shownSql,
+      ...(secrets ? { secretSpans: secrets.spans } : {}),
+      ...(input.params ? { params: input.params } : {}),
+      warehouse: warehouse.warehouse.id,
+      ...(catalog ? { catalog } : {}),
+      ...(schema ? { schema } : {}),
+    }
     const policy: PlanPolicy = {
       kind: "sql",
       warehouse: { id: warehouse.warehouse.id, size: warehouse.warehouse.clusterSize, minClusters: warehouse.warehouse.minNumClusters, maxClusters: warehouse.warehouse.maxNumClusters, autoStopMinutes: warehouse.warehouse.autoStopMins },
       targets: checked.targets.map((target) => ({ name: target.name, kind: target.kind, ...(target.type ? { type: target.type } : {}), ...(target.children ? { children: target.children } : {}) })),
     }
-    return stored({ category, kind: classified.kind, account, call, payload, preview, changes: [...lead, ...notes], targets: checked.names, policy, warehouse: warehouse.warehouse.id, authority: deps.spendAuthority, ...(input.reason ? { reason: input.reason } : {}) })
+    return stored({
+      category,
+      kind: classified.kind,
+      account,
+      call,
+      payload,
+      preview,
+      changes: [...lead, ...notes],
+      targets: checked.names,
+      policy,
+      warehouse: warehouse.warehouse.id,
+      authority: deps.spendAuthority,
+      ...(input.reason ? { reason: input.reason } : {}),
+      ...(secrets ? { secret: { values: [...secrets.values] } } : {}),
+    })
   }
 
   if (input.job !== undefined) {

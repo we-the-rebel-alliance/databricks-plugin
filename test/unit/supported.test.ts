@@ -36,6 +36,7 @@ describe("SUPPORTED.md", () => {
   test("its row is the row the kit prints from this manifest", () => {
     const { row } = table(read("SUPPORTED.md"))
     expect(row.length, "SUPPORTED.md carries exactly one row").toBe(SUPPORTED_HEADERS.length)
-    expect(row).toEqual(supportedCells(pkg.capabilities, repository, pkg.version))
+    // The kit's row names the beta line, so a numbered beta such as 0.0.0-beta.1 stands under 0.0.0-beta.
+    expect(row).toEqual(supportedCells(pkg.capabilities, repository, pkg.version.replace(/(-beta)\.\d+$/u, "$1")))
   })
 })

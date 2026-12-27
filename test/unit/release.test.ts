@@ -29,7 +29,7 @@ function pages(): string[] {
 describe("the release", () => {
   test("every install pin names the package version", () => {
     const pins = pages().flatMap((file) =>
-      [...read(file).matchAll(new RegExp(`${SOURCE}#((?:beta-)?v[0-9]+\\.[0-9]+\\.[0-9]+(?:-beta)?)`, "gu"))].map((match) => ({
+      [...read(file).matchAll(new RegExp(`${SOURCE}#((?:beta-)?v[0-9]+\\.[0-9]+\\.[0-9]+(?:-beta(?:\\.[0-9]+)?)?)`, "gu"))].map((match) => ({
         file,
         pin: match[1] ?? "",
       })),
@@ -41,7 +41,7 @@ describe("the release", () => {
   })
 
   test("the changelog's newest section names the package version and a date", () => {
-    const heading = /^## (0\.0\.\d+-beta|\d+\.\d+\.\d+) \((\d{4}-\d{2}-\d{2})\)$/mu.exec(read("CHANGELOG.md"))
+    const heading = /^## (0\.0\.\d+-beta(?:\.\d+)?|\d+\.\d+\.\d+) \((\d{4}-\d{2}-\d{2})\)$/mu.exec(read("CHANGELOG.md"))
     expect(heading, "CHANGELOG.md's newest section is not a version and a date").not.toBeNull()
     expect(heading?.[1]).toBe(pkg.version)
   })

@@ -37,11 +37,13 @@ flowchart TB
 The dependency cache is in memory, with a short TTL; it holds catalogue metadata, never rows. The identity record a
 `probe` writes is a user id and host in the state directory, mode 0600, with no token. `register` stores plans and their
 results in `opencode/plugin-data/databricks/execution.sqlite` under `$XDG_DATA_HOME` (or `~/.local/share`), readable
-only by your account: a plan can be committed for 15 minutes (also after a restart), an unused one can stay for seven
-more days, finished ones go after seven days, and uncertain ones stay so nothing is sent twice. The local spend ledger
-keeps estimate reservations in DBU-hours; a finished statement settles from measured usage or its elapsed execution
-time, and without either the reservation stays with a zero-quantity uncertainty marker. The action-grant store keeps one
-durable record per consumed `jti` in host storage and shares its in-flight lock across store instances.
+only by your account: a plan can be committed for 15 minutes (also after a restart, except one with a redacted value),
+its content is deleted when its commit ends, or at the next preview or start after that if nobody commits it, the answer
+of a successful commit stays for at least seven days, and a commit with an unknown outcome stays on record without the
+content so nothing is sent twice. The local spend ledger keeps estimate reservations in DBU-hours; a finished statement
+settles from measured usage or its elapsed execution time, and without either the reservation stays with a zero-quantity
+uncertainty marker. The action-grant store keeps one durable record per consumed `jti` in host storage and shares its
+in-flight lock across store instances.
 
 ## Databricks' MCP servers
 

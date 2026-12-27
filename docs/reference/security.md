@@ -60,10 +60,17 @@ remain available.
 
 `register` stores each preview and its result in `opencode/plugin-data/databricks/execution.sqlite` inside your data
 folder (`$XDG_DATA_HOME`, otherwise `~/.local/share`), readable only by your account; it holds the whole preview, with
-SQL text and names and whatever the question shortens, and no sign-in token or key. A plan can be committed for 15
-minutes, also after a restart, and the commit asks as always. An uncommitted preview is deleted at the next preview
-after its 15 minutes, but a restart or a late commit attempt can keep it for seven more days, finished ones after seven
-days, and uncertain ones stay so nothing is sent twice.
+SQL text and names and whatever the question shortens, and no sign-in token or key. For `CREATE`/`ALTER CONNECTION` and
+`CREATE`/`ALTER ... CREDENTIAL` statements, option values are replaced by `'[redacted]'` in the preview and stored plan,
+except well-known harmless ones such as the host, and handed to the commit only in memory through the kit's `secret`
+field (so such a plan must be committed in the same OpenCode window). This is a help and no guarantee: a secret anywhere
+else is stored as written, such as in `EXECUTE IMMEDIATE`, in the credentials of `COPY INTO`, in a table's `OPTIONS`, in a
+comment or in a parameter's value. Run a statement with such a secret in Databricks itself. All other statements are
+stored in full and can be committed for 15 minutes, also after a
+restart, and the commit asks as always. A preview's content is deleted when its commit ends, or at the next preview,
+start or late commit after its 15 minutes if nobody commits it; its ids and times and the answer of a successful commit
+stay for at least seven days, and a commit with an unknown outcome stays on record without the content, so nothing is
+sent twice.
 
 Each class has its own plan method (`databricks.plan_write`, `databricks.plan_delete`, `databricks.plan_share`,
 `databricks.plan_export`, `databricks.plan_run`, `databricks.plan_admin`), and each control action has one too
