@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.0.0-beta.3 (2026-12-27)
+
+- **Query History user id validation:** validates `identity.userId` strictly as a positive safe integer before calling
+  Query History in `databricks.queries`, returning `UNAVAILABLE` for empty, non-digit or out-of-range ids.
+- **Fair multi-job paging in `databricks.runs`:** shares the per-walk page cap round-robin across distinct scoped jobs so
+  a busy first job does not starve later jobs; single-job walks and cursor format are unchanged.
+- **Strict `Retry-After` parsing:** validates delay-seconds as non-negative integers clamped safely, parses RFC 9110
+  HTTP-dates strictly in UTC (including `asctime()`), and rejects impossible calendar dates rather than rolling them
+  over.
+- **Documentation:** documents `appliesTo.sources`, `appliesTo.events`, `promptField` and event-binding notes for all
+  ten actions in `docs/capabilities.md`.
+
 ## 0.0.0-beta.2 (2026-12-27)
 
 - **Contract:** moves to `plugin-contract` v0.0.0-beta.3, commit `adf52f959f68bab604d8a28c457f7d60a1517986`.

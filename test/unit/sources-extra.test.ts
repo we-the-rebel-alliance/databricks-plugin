@@ -225,6 +225,55 @@ describe("scope filters and probe scopes", () => {
     expect(error.code).toBe("NEEDS_SIGN_IN")
     expect(error.message).toContain("Next step: ")
   })
+
+  it("refuses invalid or non-safe-integer userId values before calling Query History", async () => {
+    for (const badUserId of ["", "   ", "abc", "42abc", "-42", "42.5", "0", "1e5", "0x2a", "NaN", "9007199254740992", "9007199254740993", "12345678901234567890"]) {
+      const historyCalls: unknown[] = []
+      const d = deps({ calls: { history: historyCalls } })
+      useRecords(d, memoryRecords([{ account: "work", host: HOST, record: { userId: badUserId, userName: "ana@example.com", at: NOW } }]))
+      const error = (await eventsList({ source: "queries", account: "work" }, call(), d).catch((caught: unknown) => caught)) as { code: string; message: string }
+      expect(error.code, JSON.stringify(badUserId)).toBe("UNAVAILABLE")
+      expect(historyCalls, JSON.stringify(badUserId)).toHaveLength(0)
+    }
+
+    const validCalls: unknown[] = []
+    const d = deps({ calls: { history: validCalls } })
+    useRecords(d, memoryRecords([{ account: "work", host: HOST, record: { userId: String(Number.MAX_SAFE_INTEGER), userName: "ana@example.com", at: NOW } }]))
+    await eventsList({ source: "queries", account: "work" }, call(), d)
+    expect(validCalls).toContainEqual(expect.objectContaining({ userIds: [Number.MAX_SAFE_INTEGER] }))
+  })
+
+  it("shares the page cap round-robin across scoped jobs so a noisy first job cannot starve later jobs", async () => {
+    const jobCalls: (number | undefined)[] = []
+    const d = deps()
+    const since = new Date(NOW - 2 * 60 * 60_000).toISOString()
+    ;(d.databricks as unknown as {
+      listRuns: (_account: string, filter: { jobId?: number; startTimeFrom?: number; startTimeTo?: number; pageToken?: string }) => Promise<{ items: RunInfo[]; nextPageToken?: string }>
+    }).listRuns = async (_account, filter) => {
+      if ((filter.startTimeTo ?? 0) < NOW - 2 * 60 * 60_000) return { items: [] }
+      jobCalls.push(filter.jobId)
+      const page = filter.pageToken === undefined ? 1 : Number(filter.pageToken)
+      if (filter.jobId === 1) {
+        return {
+          items: [{ ...run(1000 + page, 1), startTime: END - page, endTime: END }],
+          ...(page < 45 ? { nextPageToken: String(page + 1) } : {}),
+        }
+      }
+      if (filter.jobId === 2) {
+        return {
+          items: [{ ...run(2000 + page, 2), startTime: END - page, endTime: END }],
+          ...(page < 2 ? { nextPageToken: String(page + 1) } : {}),
+        }
+      }
+      return { items: [] }
+    }
+    const page = (await eventsList({ source: "runs", account: "work", since, scope: { jobs: ["1", "2"] } }, call(), d)) as {
+      more: boolean
+    }
+    expect(page.more).toBe(true)
+    expect(jobCalls.slice(0, 4)).toEqual([1, 2, 1, 2])
+    expect(jobCalls.filter((id) => id === 2).length).toBeGreaterThanOrEqual(2)
+  })
 })
 
 describe("snapshot bounds and the saved query binding", () => {

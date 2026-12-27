@@ -96,6 +96,37 @@ commit would then make:
   sends no start and remains a free no-op or wait. The local ledger keeps estimated DBU-hours only, never a bill; billed
   usage is in `system.billing.usage`.
 
+### Action placement
+
+The table below lists every declared action, the event sources and event kinds it binds to (`appliesTo`), and whether it
+declares a `promptField`.
+
+| Action | `appliesTo.sources` | `appliesTo.events` | `promptField` | Placement |
+|---|---|---|---|---|
+| `databricks.write` | none | none | omitted | Authoring action: writes arbitrary DDL or DML against tables or schemas that no single query or run event represents. |
+| `databricks.delete` | none | none | omitted | Authoring action: drops tables, schemas or objects from caller-supplied SQL rather than acting on a single emitted event. |
+| `databricks.share` | none | none | omitted | Authoring action: changes grants and governance rules across catalogue objects rather than one query or run event. |
+| `databricks.export` | none | none | omitted | Authoring action: runs an export statement chosen by the caller and is not tied to a single past event. |
+| `databricks.run` | none | none | omitted | Authoring action: launches SQL, a job or a notebook from structured input rather than acting on one emitted event. |
+| `databricks.admin` | none | none | omitted | Authoring action: edits workspace or warehouse settings with a required reason and is not bound to a single event. |
+| `databricks.save` | none | none | omitted | Authoring action: runs caller-supplied SQL and writes the result to a local file path rather than targeting one event. |
+| `databricks.cancel` | `databricks.queries`, `databricks.runs` | `x-databricks/query` (`statementId: ids.statementId`), `x-databricks/run` (`runId: ids.runId`) | omitted | Targets an emitted query statement or job run by its structured identifier. |
+| `databricks.stop` | `databricks.queries` | `x-databricks/query` (`warehouse: ids.warehouseId`) | omitted | Stops the SQL warehouse named by an emitted query event. |
+| `databricks.start` | `databricks.queries` | `x-databricks/query` (`warehouse: ids.warehouseId`) | omitted | Starts the SQL warehouse named by an emitted query event. |
+
+Notes on event bindings and `promptField`:
+
+- `databricks.cancel` is bound to `x-databricks/query` and `x-databricks/run`, but both event sources emit only final
+  (terminated) statements and runs. Previewing cancel on a terminated event card with `plan_cancel` refuses with
+  `INPUT_INVALID` because there is nothing left to cancel; `PLAN_CHANGED` (contract code `PLAN_INVALID`) is returned at
+  commit only if the target finishes between preview and commit. Cancel is useful for an active statement or run
+  obtained from the `statement` or `jobs` methods (`databricks_statement` or `databricks_jobs`). Cancelling a job run
+  also requires `features: ["jobs"]` so the token carries the `jobs` OAuth scope, which is not requested by default.
+- `promptField` is omitted on `databricks.cancel`, `databricks.stop` and `databricks.start` because they take structured
+  identifiers (`statementId`, `runId` and `warehouse`), not free text. It is likewise omitted on the other seven actions
+  because they take structured SQL, job or notebook targets, parameters, warehouse edits or file paths rather than a
+  free-text prompt.
+
 <!-- generated:capabilities -->
 ### Methods
 

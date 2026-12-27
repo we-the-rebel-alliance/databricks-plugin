@@ -60,7 +60,7 @@ workspace and one OpenCode integration, so two workspaces never share a credenti
 
 - **For:** data engineers, analysts and platform teams who work in Databricks through OpenCode: browse the Databricks catalogue, preview one read-only statement at a time with a finite conditional cost estimate, read SQL warehouses, Query History, jobs and saved queries, and plan then commit writes, deletes, shares, exports, job and notebook runs, admin changes, saves, cancellations and warehouse stops and starts, with one integration per account alias. Paid statements and starts ask fresh every time on stock OpenCode with an unknown-price cost in vendor units; free metadata reads, previews and uncharged control-plane paths stay available, and configured option limits still refuse when exceeded.
 - **Not for:** hosting the agent, storing credentials, deploying the service or defining the shared contract or conformance kit. OpenCode holds the host and its credential store, `deploy` runs our managed service, `plugin-contract` holds the shared contract and conformance kit, and another vendor's plugin holds its data. It is not for provisioning Databricks workspaces or account administration; the Databricks account console holds those.
-- **Publishes:** each GitHub Release on the beta line `v0.0.N-beta` for package version `0.0.N-beta`, currently `v0.0.0-beta.2` for `0.0.0-beta.2`: the npm tarball `we-the-rebel-alliance-databricks-plugin-0.0.0-beta.2.tgz` with the committed `dist/index.js` bundle (plugin-contract v2, manifest version 2, OpenCode plugin API 2.6.7), `conformance.json` from `plugin-kit check --json`, and `SHA256SUMS` over both. There is no npm publish; the docs site is published from `master`.
+- **Publishes:** each GitHub Release on the beta line `v0.0.N-beta` for package version `0.0.N-beta`, currently `v0.0.0-beta.3` for `0.0.0-beta.3`: the npm tarball `we-the-rebel-alliance-databricks-plugin-0.0.0-beta.3.tgz` with the committed `dist/index.js` bundle (plugin-contract v2, manifest version 2, OpenCode plugin API 2.6.7), `conformance.json` from `plugin-kit check --json`, and `SHA256SUMS` over both. There is no npm publish; the docs site is published from `master`.
 - **Consumes:** `@we-the-rebel-alliance/plugin-contract` v0.0.0-beta.3, at commit `adf52f959f68bab604d8a28c457f7d60a1517986`; `@opencode/plugin` 2.6.7, pinned in `package.json` and `package-lock.json`, targeting OpenCode `2.6.7` with `tested` empty and other releases starting with untested status; the Databricks REST API 2.0, 2.1 and 2.2 at each account's workspace, the vendor's versioned API, with no Databricks MCP server; and the Apache Spark v4.3.0 grammar, pinned in `grammar/spark/PIN.json` to commit `98bc0212c94705434471627068f41e374ccab143` and two file SHA-256 digests.
 - **Run by:** the OpenCode hosts that install the release tag: our managed OpenCode host and a person's own OpenCode. `deploy` does not run or pin it.
 
@@ -103,13 +103,13 @@ Show only the scopes the current connection requests, then the scopes the provid
 ## 30-second start
 
 ```sh
-opencode plugin add github:we-the-rebel-alliance/databricks-plugin#v0.0.0-beta.2
+opencode plugin add github:we-the-rebel-alliance/databricks-plugin#v0.0.0-beta.3
 opencode auth login databricks
 ```
 
 In an app without a terminal, open its list of providers in the settings and sign in there.
 
-`v0.0.0-beta.2` is a beta release for OpenCode 2.6.7.
+`v0.0.0-beta.3` is a beta release for OpenCode 2.6.7.
 The host-owned sign-in asks for the workspace URL and the public client ID of the app connection an account admin
 creates once, shows the scopes requested at review and reports the scopes Databricks actually grants after verification.
 Then ask the agent to list your warehouses or read a table.

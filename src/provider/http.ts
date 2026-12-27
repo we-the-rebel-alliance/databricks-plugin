@@ -146,13 +146,97 @@ export function providerErrorOf(body: unknown, token?: Token): { errorCode?: str
   }
 }
 
-/** A `Retry-After` header as seconds: a number of seconds, or an HTTP date. */
+const MAX_RETRY_AFTER_SEC = Math.floor(Number.MAX_SAFE_INTEGER / 1000)
+
+const HTTP_MONTHS: Readonly<Record<string, number>> = {
+  Jan: 0,
+  Feb: 1,
+  Mar: 2,
+  Apr: 3,
+  May: 4,
+  Jun: 5,
+  Jul: 6,
+  Aug: 7,
+  Sep: 8,
+  Oct: 9,
+  Nov: 10,
+  Dec: 11,
+}
+
+const IMF_DATE = /^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun), (\d{2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{4}) (\d{2}):(\d{2}):(\d{2}) GMT$/u
+const RFC850_DATE = /^(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday), (\d{2})-(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)-(\d{2}) (\d{2}):(\d{2}):(\d{2}) GMT$/u
+const ASCTIME_DATE = /^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (?: (\d)|(\d{2})) (\d{2}):(\d{2}):(\d{2}) (\d{4})$/u
+
+function parseHttpDateUtc(value: string, now: number): number | undefined {
+  let day: number
+  let monthName: string
+  let year: number
+  let hour: number
+  let minute: number
+  let second: number
+
+  const imf = IMF_DATE.exec(value)
+  if (imf) {
+    day = Number(imf[1])
+    monthName = imf[2]!
+    year = Number(imf[3])
+    hour = Number(imf[4])
+    minute = Number(imf[5])
+    second = Number(imf[6])
+  } else {
+    const rfc850 = RFC850_DATE.exec(value)
+    if (rfc850) {
+      day = Number(rfc850[1])
+      monthName = rfc850[2]!
+      const shortYear = Number(rfc850[3])
+      const currentYear = new Date(now).getUTCFullYear()
+      year = Math.floor(currentYear / 100) * 100 + shortYear
+      if (year - currentYear > 50) year -= 100
+      else if (currentYear - year > 50) year += 100
+      hour = Number(rfc850[4])
+      minute = Number(rfc850[5])
+      second = Number(rfc850[6])
+    } else {
+      const asctime = ASCTIME_DATE.exec(value)
+      if (!asctime) return undefined
+      monthName = asctime[1]!
+      day = Number(asctime[2] ?? asctime[3])
+      hour = Number(asctime[4])
+      minute = Number(asctime[5])
+      second = Number(asctime[6])
+      year = Number(asctime[7])
+    }
+  }
+
+  const month = HTTP_MONTHS[monthName]
+  if (month === undefined || day < 1 || hour > 23 || minute > 59 || second > 59) return undefined
+  const ms = Date.UTC(year, month, day, hour, minute, second)
+  const parsed = new Date(ms)
+  if (
+    parsed.getUTCFullYear() !== year ||
+    parsed.getUTCMonth() !== month ||
+    parsed.getUTCDate() !== day ||
+    parsed.getUTCHours() !== hour ||
+    parsed.getUTCMinutes() !== minute ||
+    parsed.getUTCSeconds() !== second
+  ) {
+    return undefined
+  }
+  return ms
+}
+
+/** A `Retry-After` header as safe non-negative integer seconds: delay-seconds, or an HTTP-date in UTC. */
 export function retryAfterSec(header: string | null, now: number = Date.now()): number | undefined {
   if (!header) return undefined
-  const seconds = Number(header)
-  if (Number.isFinite(seconds) && seconds >= 0) return Math.ceil(seconds)
-  const date = Date.parse(header)
-  return Number.isFinite(date) ? Math.max(0, Math.ceil((date - now) / 1000)) : undefined
+  const trimmed = header.trim()
+  if (trimmed === "") return undefined
+  if (/^\d+$/u.test(trimmed)) {
+    const seconds = Number(trimmed)
+    return Number.isFinite(seconds) ? Math.min(seconds, MAX_RETRY_AFTER_SEC) : MAX_RETRY_AFTER_SEC
+  }
+  const date = parseHttpDateUtc(trimmed, now)
+  if (date === undefined) return undefined
+  return Math.min(MAX_RETRY_AFTER_SEC, Math.max(0, Math.ceil((date - now) / 1000)))
 }
 
 /** The status a failure maps to when the server answered, before any caller's own refinement. */
