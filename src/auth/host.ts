@@ -92,7 +92,7 @@ export function summaryUserId(
   alias: string,
   host: string,
   roleGroupId?: string,
-  mode?: "interactive" | "pat" | "m2m" | "cli",
+  mode?: "interactive" | "pat" | "m2m" | "cli" | "broker",
 ): string | undefined {
   const summary = auth?.summary?.(alias)
   if (!summary?.userId) return undefined

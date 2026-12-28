@@ -6,6 +6,7 @@
 import { accountStatuses, accountsOf, redactReason, statusAnswer, STATUS_SCHEMA, type AccountTelemetry } from "@we-the-rebel-alliance/plugin-contract/accounts"
 import type { MethodHandler } from "@we-the-rebel-alliance/plugin-contract/register"
 import type { Manifest } from "@we-the-rebel-alliance/plugin-contract/manifest"
+import { isBrokerNotConfiguredError, NOT_CONFIGURED_MESSAGE } from "../auth/broker.js"
 import { DatabricksError } from "../domain/errors.js"
 import type { Deps } from "./deps.js"
 import { ownerOf } from "./sources/owner.js"
@@ -51,7 +52,9 @@ export function createStatusHandler(parts: StatusParts): MethodHandler {
           await deps.auth.recordIdentity?.(profile.alias, { host, userId: me.id, userName: me.userName }, epoch)
           signals[profile.alias] = { state: "ready", owner: ownerOf(me, host) }
         } catch (error) {
-          if (error instanceof DatabricksError && (error.code === "AUTH_REQUIRED" || error.code === "AUTH_CLIENT_INVALID")) {
+          if (isBrokerNotConfiguredError(error)) {
+            signals[profile.alias] = { state: "needs_sign_in", reason: NOT_CONFIGURED_MESSAGE }
+          } else if (error instanceof DatabricksError && (error.code === "AUTH_REQUIRED" || error.code === "AUTH_CLIENT_INVALID")) {
             signals[profile.alias] = { state: "needs_sign_in" }
           } else {
             const reason = error instanceof Error ? error.message : String(error)

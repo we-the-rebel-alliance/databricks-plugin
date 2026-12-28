@@ -19,7 +19,8 @@ import type { EnforcementKind } from "../handlers/schemas.js"
 import { DatabricksError } from "../domain/errors.js"
 import type { Options } from "../options.js"
 import type { AccountInfo, AuthPort, Token } from "../ports.js"
-import { accountSettings, accountInfo, settingsFromProfile, settingsOf, validateAccountSettings, validateAccounts, type AccountBase, type AccountSettings } from "./accounts.js"
+import { accountSettings, accountInfo, addedSettingsFromProfile, settingsOf, validateAccountSettings, validateAccounts, type AccountBase, type AccountCeiling, type AccountSettings } from "./accounts.js"
+import { createBrokerTokenCache, NOT_CONFIGURED_MESSAGE, type BrokerTokenCache } from "./broker.js"
 import { readSignIn, type SignIn } from "./credential.js"
 import { authorizeDatabricks, OAUTH_METHOD_ID } from "./oauth.js"
 import { integrationIdFor, readSignInAnswer, signInForm } from "./form.js"
@@ -67,6 +68,8 @@ export interface CoreInput {
   readonly runCli?: CliRunner
   readonly cliCommand?: string
   readonly tokenEndpoint?: string
+  /** Optional in-memory connector-token broker cache for `mode: "broker"` accounts. */
+  readonly broker?: BrokerTokenCache
 }
 
 const signInAgain = (alias: string) => `Run /connect and choose ${DISPLAY_NAME}, or run opencode auth login ${integrationIdFor(alias)}.`
@@ -134,12 +137,19 @@ export class AuthCore implements AuthPort {
     })
     deleteRefreshAlias(this.refreshes, alias)
     this.cache.deleteAlias(alias)
+    this.input.broker?.invalidate(alias)
     try {
       this.input.onRevoke?.(alias)
     } catch {
       // Probe-record cleanup must not block revocation state updates.
     }
     await this.input.summaries.forget(alias)
+  }
+
+  /** Invalidate any in-memory cached token for `alias` (for example after HTTP 401). */
+  invalidate(alias: string, sessionID?: string): void {
+    this.input.broker?.invalidate(alias, sessionID)
+    this.cache.deleteAlias(alias)
   }
 
   /** Live aliases (static plus dynamic), in order. */
@@ -225,7 +235,44 @@ export class AuthCore implements AuthPort {
           host,
         )
       }
+      case "broker":
+        return this.broker(settings, scopes, signal, false)
     }
+  }
+
+  /** Force-refresh a token for `alias` when supported (broker mode after HTTP 401). */
+  async refreshToken(alias: string, scopes: readonly string[], signal: AbortSignal): Promise<Token> {
+    if (signal.aborted) throw new DatabricksError("CANCELLED", "The call was stopped.")
+    const settings = this.settings(alias)
+    if (settings.mode === "broker") {
+      return this.broker(settings, scopes, signal, true)
+    }
+    return this.token(alias, scopes, signal)
+  }
+
+  private async broker(settings: AccountSettings, scopes: readonly string[], signal: AbortSignal, forceRefresh: boolean): Promise<Token> {
+    const host = this.workspaceOf(settings)
+    if (this.input.broker === undefined) {
+      throw new DatabricksError(
+        "AUTH_REQUIRED",
+        NOT_CONFIGURED_MESSAGE,
+        "Ask your administrator to set up Databricks in your workspace connector settings, then try again.",
+      )
+    }
+    const epoch = this.revocationEpoch.get(settings.alias) ?? 0
+    const revokes = this.revokeCount.get(settings.alias) ?? 0
+    const requested = scopes.filter((scope) => scope !== "any")
+    const fresh = await this.input.broker.resolve(settings.alias, "databricks", signal, {
+      ...(requested.length > 0 ? { scopes: requested } : {}),
+      ...(forceRefresh ? { forceRefresh: true } : {}),
+    })
+    if ((this.revocationEpoch.get(settings.alias) ?? 0) !== epoch || (this.revokeCount.get(settings.alias) ?? 0) !== revokes) {
+      throw new DatabricksError("AUTH_REQUIRED", "This sign-in was revoked or replaced.", "Sign in again.")
+    }
+    const expiresAt = fresh.expiresAtMs ?? 0
+    // Fail closed when grantedScopes is empty or omitted (matching interactive OAuth).
+    const tokenScopes = fresh.grantedScopes ?? []
+    return this.checked({ accessToken: fresh.token, expiresAt, scopes: tokenScopes }, scopes, settings, host)
   }
 
   /** The host's refresh callback: one serialized renewal, and the rotated credential it returns for the host to store. */
@@ -487,6 +534,8 @@ export interface CreateAuthInput {
   readonly authorizeEndpoint?: string
   readonly tokenEndpoint?: string
   readonly timeoutMs?: number
+  /** Optional in-memory connector-token broker cache seam for tests. */
+  readonly broker?: BrokerTokenCache
   /** Defer `manager.sync()` and event watching until the returned `sync()` is called (so `register` installs guards first). */
   readonly deferSync?: boolean
 }
@@ -495,7 +544,7 @@ export interface CreateAuthInput {
 export interface AccountListEntry {
   readonly account: string
   readonly integration: string
-  readonly mode: "interactive" | "pat" | "m2m" | "cli"
+  readonly mode: "interactive" | "pat" | "m2m" | "cli" | "broker"
   readonly host?: string
   readonly credentialID?: string
   readonly label?: string
@@ -553,17 +602,40 @@ export async function createAuth(input: CreateAuthInput & { readonly manifest: M
     if (configuredAccounts.length > 0) return []
     const plan = accountsOf(input.manifest, input.options as unknown as Record<string, unknown>)
     if (!plan.ok) return []
-    return plan.value.accounts.map((account) => ({ alias: account.alias, mode: "interactive" as const, features: [], scopes: "fine" as const }))
+    return plan.value.accounts.map((account) => ({
+      alias: account.alias,
+      mode: "interactive" as const,
+      ...(input.options.host !== undefined ? { host: input.options.host } : {}),
+      features: [],
+      scopes: "fine" as const,
+    }))
   })()
+
+  const firstAccount =
+    configuredAccounts.find((account) => account.alias === DEFAULT_ALIAS) ??
+    configuredAccounts[0] ??
+    fallbackAccounts[0]
+  const firstAccountCeiling: AccountCeiling = {
+    scopes: firstAccount?.scopes ?? "fine",
+    features: firstAccount !== undefined ? [...firstAccount.features] : [],
+  }
 
   const profileToSettings = (account: AccountProfile): AccountSettings | undefined => {
     const staticEntry = settingsOf(input.options, account.alias)
     if (staticEntry !== undefined) return staticEntry
     if (account.profile === undefined) {
-      return fallbackAccounts.find((entry) => entry.alias === account.alias) ?? { alias: account.alias, mode: "interactive", features: [], scopes: "fine" }
+      return (
+        fallbackAccounts.find((entry) => entry.alias === account.alias) ?? {
+          alias: account.alias,
+          mode: "interactive",
+          ...(input.options.host !== undefined ? { host: input.options.host } : {}),
+          features: [...firstAccountCeiling.features],
+          scopes: firstAccountCeiling.scopes,
+        }
+      )
     }
     try {
-      return settingsFromProfile(account.alias, account.profile)
+      return addedSettingsFromProfile(account.alias, account.profile, input.options.host, firstAccountCeiling, { clamp: true })
     } catch {
       return undefined
     }
@@ -575,6 +647,14 @@ export async function createAuth(input: CreateAuthInput & { readonly manifest: M
     settingsOf(input.options, alias) ??
     fallbackAccounts.find((account) => account.alias === alias)
 
+  const brokerCache =
+    input.broker ??
+    createBrokerTokenCache({
+      env,
+      fetch,
+      now,
+    })
+
   const core = new AuthCore({
     options: input.options,
     credentials: { read: (alias, signal) => readHostCredential(context.integration.connection, alias, signal) },
@@ -582,6 +662,7 @@ export async function createAuth(input: CreateAuthInput & { readonly manifest: M
     env,
     now,
     fetch,
+    broker: brokerCache,
     ...(fallbackAccounts.length > 0 ? { fallbackAccounts } : {}),
     getSettings: () => getLiveSettings(),
     ...(input.onRevoke !== undefined ? { onRevoke: input.onRevoke } : {}),
@@ -767,28 +848,46 @@ export async function createAuth(input: CreateAuthInput & { readonly manifest: M
             }
           }
         }
-        if (rawInput.profile !== undefined) {
-          if (typeof rawInput.profile !== "object" || rawInput.profile === null || Array.isArray(rawInput.profile)) {
-            return {
-              ok: false,
-              code: "ACCOUNT_INVALID",
-              what: "profile must be an object",
-              next: "Pass a profile matching the manifest's profile schema.",
-            }
-          }
-          const probeAlias = typeof candidate === "string" && /^[a-z][a-z0-9]{0,31}$/u.test(candidate) ? candidate : "account"
-          try {
-            const settings = settingsFromProfile(probeAlias, rawInput.profile)
-            validateAccountSettings(settings, input.options.allowCustomHost)
-          } catch (error) {
-            if (error instanceof DatabricksError) {
-              return { ok: false, code: "ACCOUNT_INVALID", what: error.detail, next: error.nextStep }
-            }
-            return { ok: false, code: "ACCOUNT_INVALID", what: error instanceof Error ? error.message : String(error), next: "Fix the account profile and try again." }
+        if (rawInput.profile !== undefined && (typeof rawInput.profile !== "object" || rawInput.profile === null || Array.isArray(rawInput.profile))) {
+          return {
+            ok: false,
+            code: "ACCOUNT_INVALID",
+            what: "profile must be an object",
+            next: "Pass a profile matching the manifest's profile schema.",
           }
         }
+        const probeAlias = typeof candidate === "string" && /^[a-z][a-z0-9]{0,31}$/u.test(candidate) ? candidate : "account"
+        let resolvedSettings: AccountSettings
+        try {
+          resolvedSettings = addedSettingsFromProfile(probeAlias, rawInput.profile, input.options.host, firstAccountCeiling)
+          validateAccountSettings(resolvedSettings, input.options.allowCustomHost)
+        } catch (error) {
+          if (error instanceof DatabricksError) {
+            return { ok: false, code: "ACCOUNT_INVALID", what: error.detail, next: error.nextStep }
+          }
+          return { ok: false, code: "ACCOUNT_INVALID", what: error instanceof Error ? error.message : String(error), next: "Fix the account profile and try again." }
+        }
+        const resolvedInput: DynamicAccountAddInput = {
+          ...rawInput,
+          profile: {
+            mode: resolvedSettings.mode,
+            features: [...resolvedSettings.features],
+          },
+        }
+        const result = await manager.add(resolvedInput)
+        if (result.ok) {
+          bumpAliasGeneration(result.value.alias)
+          lastConnections.delete(result.value.alias)
+          problems.splice(0, problems.length, ...result.value.problems)
+        }
+        return result
       }
-      const result = await manager.add(rawInput)
+      const result = await manager.add({
+        profile: {
+          mode: "interactive",
+          features: [...firstAccountCeiling.features],
+        },
+      })
       if (result.ok) {
         bumpAliasGeneration(result.value.alias)
         lastConnections.delete(result.value.alias)
@@ -821,7 +920,9 @@ export async function createAuth(input: CreateAuthInput & { readonly manifest: M
           ? Boolean(settings?.tokenEnv && env[settings.tokenEnv]?.trim())
           : mode === "m2m"
             ? Boolean(settings?.clientId && settings.clientSecretEnv && env[settings.clientSecretEnv]?.trim())
-            : Boolean(settings?.profile)
+            : mode === "cli"
+              ? Boolean(settings?.profile)
+              : brokerCache.current(alias) !== undefined
       return {
         account: alias,
         integration,

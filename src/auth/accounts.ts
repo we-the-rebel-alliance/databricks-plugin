@@ -9,7 +9,7 @@
  */
 import type { Feature } from "../methods.js"
 import { DatabricksError } from "../domain/errors.js"
-import { AccountSchema, type Options } from "../options.js"
+import { AccountSchema, AddedAccountSchema, type Options } from "../options.js"
 import type { AccountInfo, Mode } from "../ports.js"
 import { parseWorkspaceHost } from "./host.js"
 import type { ScopeChoice } from "./scopes.js"
@@ -32,11 +32,12 @@ export interface AccountSettings {
   readonly profile?: string
 }
 
-function toAccountSettings(alias: string, account: NonNullable<Options["accounts"]>[string]): AccountSettings {
+function toAccountSettings(alias: string, account: NonNullable<Options["accounts"]>[string], defaultHost?: string): AccountSettings {
+  const host = account.host ?? defaultHost
   return {
     alias,
     mode: account.mode,
-    ...(account.host !== undefined ? { host: account.host } : {}),
+    ...(host !== undefined ? { host } : {}),
     ...(account.clientId !== undefined ? { clientId: account.clientId } : {}),
     ...(account.role !== undefined ? { role: account.role } : {}),
     features: [...account.features],
@@ -52,27 +53,117 @@ function toAccountSettings(alias: string, account: NonNullable<Options["accounts
   }
 }
 
-/** Parse one account profile object (static or dynamic) into validated `AccountSettings`. */
-export function settingsFromProfile(alias: string, rawProfile: Readonly<Record<string, unknown>> | undefined): AccountSettings {
+function parseProfileError(alias: string, issues: readonly { readonly code: string; readonly path: readonly PropertyKey[]; readonly keys?: readonly string[]; readonly message: string }[]): never {
+  const issue = issues[0]
+  const basePath = issue?.path.map(String) ?? []
+  const path = issue?.code === "unrecognized_keys" ? [...basePath, issue.keys?.[0] ?? ""].filter(Boolean).join(".") : basePath.join(".")
+  const message = issue?.code === "unrecognized_keys" ? "this option does not exist or is not allowed in an added account profile" : (issue?.message ?? "invalid value")
+  throw new DatabricksError(
+    "OPTIONS_INVALID",
+    path ? `accounts.${alias}.${path} is invalid: ${message}.` : `accounts.${alias} profile is invalid: ${message}.`,
+    "Pass only supported Databricks account profile fields.",
+  )
+}
+
+/** Parse one operator-configured static account profile object into validated `AccountSettings`. */
+export function settingsFromProfile(alias: string, rawProfile: Readonly<Record<string, unknown>> | undefined, defaultHost?: string): AccountSettings {
   const parsed = AccountSchema.safeParse(rawProfile ?? {})
-  if (!parsed.success) {
-    const issue = parsed.error.issues[0]
-    const path = issue?.code === "unrecognized_keys" ? [...issue.path, issue.keys[0]].join(".") : issue?.path.join(".")
-    const message = issue?.code === "unrecognized_keys" ? "this option does not exist" : (issue?.message ?? "invalid value")
-    throw new DatabricksError(
-      "OPTIONS_INVALID",
-      path ? `accounts.${alias}.${path} is invalid: ${message}.` : `accounts.${alias} profile is invalid: ${message}.`,
-      "Pass only supported Databricks account profile fields.",
-    )
+  if (!parsed.success) parseProfileError(alias, parsed.error.issues as never)
+  return toAccountSettings(alias, parsed.data, defaultHost)
+}
+
+export interface AccountCeiling {
+  readonly scopes: ScopeChoice
+  readonly features: readonly Feature[]
+}
+
+/**
+ * Parse one runtime `accounts_add` profile object using the closed `dynamicProfile` schema (`mode`, `features`).
+ *
+ * Host comes strictly from operator config. When `ceiling` is supplied (derived from the first configured account),
+ * `scopes` always inherits from it and omitted `features` inherit from it. Explicit `features` wider than `ceiling`
+ * are refused unless `clamp` is true (used when loading pre-existing stored records).
+ */
+export function addedSettingsFromProfile(
+  alias: string,
+  rawProfile: Readonly<Record<string, unknown>> | undefined,
+  operatorHost?: string,
+  ceiling?: AccountCeiling,
+  options?: { readonly clamp?: boolean },
+): AccountSettings {
+  const clamp = options?.clamp === true
+  const baseScopes: ScopeChoice = ceiling?.scopes ?? "fine"
+  const baseFeatures: readonly Feature[] = ceiling?.features ?? []
+  const allowedFeatures = new Set<Feature>(baseFeatures)
+
+  if (clamp && rawProfile !== undefined) {
+    for (const key of Object.keys(rawProfile)) {
+      if (key !== "mode" && key !== "features") {
+        invalidOption(
+          alias,
+          key,
+          "is not allowed in a stored dynamic account profile",
+          "Remove unsupported fields from the stored dynamic account profile.",
+        )
+      }
+    }
+    const rawMode = rawProfile.mode
+    if (rawMode !== undefined && rawMode !== "interactive" && rawMode !== "broker") {
+      invalidOption(alias, "mode", 'must be "interactive" or "broker"', 'Set mode to "interactive" or "broker".')
+    }
+    const mode: Mode = rawMode === "broker" ? "broker" : "interactive"
+    const rawFeatures = rawProfile.features
+    const features: Feature[] = Array.isArray(rawFeatures)
+      ? rawFeatures.filter(
+          (feature): feature is Feature =>
+            (feature === "jobs" || feature === "workspace" || feature === "files") && allowedFeatures.has(feature),
+        )
+      : [...baseFeatures]
+    return {
+      alias,
+      mode,
+      ...(operatorHost !== undefined ? { host: operatorHost } : {}),
+      features,
+      scopes: baseScopes,
+    }
   }
-  return toAccountSettings(alias, parsed.data)
+
+  const parsed = AddedAccountSchema.safeParse(rawProfile ?? {})
+  if (!parsed.success) parseProfileError(alias, parsed.error.issues as never)
+
+  let features: Feature[]
+  if (parsed.data.features === undefined) {
+    features = [...baseFeatures]
+  } else if (ceiling === undefined) {
+    features = [...parsed.data.features]
+  } else {
+    const widened = parsed.data.features.filter((feature) => !allowedFeatures.has(feature))
+    if (widened.length > 0) {
+      const allowedText = baseFeatures.length > 0 ? baseFeatures.join(", ") : "none"
+      invalidOption(
+        alias,
+        "features",
+        `cannot widen past the first account's features (${allowedText}): ${widened.join(", ")}`,
+        "Omit features to inherit from the first account, or choose a subset of its features.",
+      )
+    }
+    features = parsed.data.features.filter((feature) => allowedFeatures.has(feature))
+  }
+
+  return {
+    alias,
+    mode: parsed.data.mode ?? "interactive",
+    ...(operatorHost !== undefined ? { host: operatorHost } : {}),
+    features,
+    scopes: baseScopes,
+  }
 }
 
 /** Every configured account; empty when `options.accounts` is absent. */
 export function accountSettings(options: Options): AccountSettings[] {
   const configured = options.accounts
   if (!configured) return []
-  return Object.entries(configured).map(([alias, account]) => toAccountSettings(alias, account))
+  return Object.entries(configured).map(([alias, account]) => toAccountSettings(alias, account, options.host))
 }
 
 /** The account `alias`, or the sole configured account when omitted; undefined when ambiguous or unknown. */
@@ -110,7 +201,8 @@ export function validateAccountSettings(account: AccountSettings, allowCustomHos
   if (mode === "pat" && account.role !== undefined) {
     invalidOption(alias, "role", "cannot apply to mode pat", "A personal access token is the person's own identity; use interactive or m2m to assume a role.")
   }
-  if (account.host === undefined) invalidOption(alias, "host", "is required for a headless mode", "Set the workspace URL, such as https://dbc-1234abcd-5678.cloud.databricks.com.")
+  if (account.host === undefined) invalidOption(alias, "host", mode === "broker" ? "is required for mode broker" : "is required for a headless mode", "Set the workspace URL in operator settings, such as https://dbc-1234abcd-5678.cloud.databricks.com.")
+  if (mode === "broker") return
   if (mode === "pat" && account.tokenEnv === undefined) {
     invalidOption(alias, "tokenEnv", "is required for mode pat", "Name the environment variable that holds the personal access token, for example DATABRICKS_TOKEN.")
   }
@@ -132,6 +224,7 @@ export function validateAccountSettings(account: AccountSettings, allowCustomHos
  * sign-in form; a host that is set must be valid now, so a typo fails at startup instead of at the browser.
  */
 export function validateAccounts(options: Options): void {
+  if (options.host !== undefined) parseWorkspaceHost(options.host, options.allowCustomHost)
   for (const account of accountSettings(options)) {
     validateAccountSettings(account, options.allowCustomHost)
   }

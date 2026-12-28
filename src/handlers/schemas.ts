@@ -7,6 +7,7 @@
 import * as z from "zod"
 import { CODES, WARNINGS } from "../domain/errors.js"
 import type { MethodName } from "../methods.js"
+import { AddedAccountSchema } from "../options.js"
 
 // ── shared ───────────────────────────────────────────────────────────────
 
@@ -110,7 +111,7 @@ export const Inputs = {
   accounts_list: z.strictObject({}),
   accounts_add: z.strictObject({
     alias: z.string().regex(/^[a-z][a-z0-9]{0,31}$/u).optional(),
-    profile: z.record(z.string(), z.unknown()).optional(),
+    profile: AddedAccountSchema.optional(),
     label: z.string().min(1).max(160).optional(),
     ownerId: z.string().min(1).max(320).optional(),
   }),
@@ -229,7 +230,7 @@ export const Outputs = {
       z.strictObject({
         account: z.string().min(1),
         integration: z.string().min(1),
-        mode: z.enum(["interactive", "pat", "m2m", "cli"]),
+        mode: z.enum(["interactive", "pat", "m2m", "cli", "broker"]),
         host: z.string().min(1).optional(),
         credentialID: z.string().min(1).optional(),
         label: z.string().min(1).optional(),

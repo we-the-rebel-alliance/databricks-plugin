@@ -7,6 +7,7 @@ rules enforce; `accounts` maps an alias to its workspace profile.
 | Option | Type | Default | Description |
 |---|---|---|---|
 | `access` | `all` \| `ask-changes` \| `read-only` | `"all"` | How much the plugin's methods may do: all, ask-changes or read-only. |
+| `host` | string | none | The default workspace URL from operator settings, such as https://dbc-1234.cloud.databricks.com. |
 | `accounts` | object | none | One profile per account alias; each alias is one Databricks workspace. |
 | `allowCustomHost` | boolean | `false` | Allow a workspace host that is not a Databricks domain, such as a private link. |
 | `maxStartSize` | `2X-Small` \| `X-Small` \| `Small` \| `Medium` \| `Large` \| `X-Large` \| `2X-Large` \| `3X-Large` \| `4X-Large` | `"Small"` | The largest warehouse databricks.start may start. |
@@ -36,7 +37,7 @@ An example with two accounts:
 {
   "plugins": [
     {
-      "package": "github:we-the-rebel-alliance/databricks-plugin#v0.0.0-beta.8",
+      "package": "github:we-the-rebel-alliance/databricks-plugin#v0.0.9",
       "options": {
         "access": "ask-changes",
         "accounts": {

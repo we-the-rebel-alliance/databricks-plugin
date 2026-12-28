@@ -67,6 +67,16 @@ export function integrationIdFor(alias: string): string {
 export function signInForm(account: AccountSettings): SignInForm {
   const fine = requestedScopes(account.features, "fine")
   const all = requestedScopes(account.features, "all-apis")
+  const allowAllApis = account.scopes === "all-apis"
+  const scopeOptions: readonly FieldOption[] = allowAllApis
+    ? [
+        { value: "fine", label: "Fine-grained (recommended)", description: `Requests: ${fine.join(" ")}` },
+        { value: "all-apis", label: "All APIs", description: `Requests: ${all.join(" ")}` },
+      ]
+    : [{ value: "fine", label: "Fine-grained (recommended)", description: `Requests: ${fine.join(" ")}` }]
+  const scopeDescription = allowAllApis
+    ? "Fine-grained is recommended and requests these API families. Choose All APIs only for an app made in the account console with All APIs. Databricks decides which scopes it grants, and the connection reports the granted scopes."
+    : "Fine-grained requests only the API families configured for this account. Databricks decides which scopes it grants, and the connection reports the granted scopes."
   const hosted = account.host !== undefined
   const cliented = account.clientId !== undefined
   return [
@@ -94,13 +104,10 @@ export function signInForm(account: AccountSettings): SignInForm {
       key: "scopes",
       type: "string",
       title: "API scopes",
-      description: "Fine-grained is recommended and requests these API families. Choose All APIs only for an app made in the account console with All APIs. Databricks decides which scopes it grants, and the connection reports the granted scopes.",
+      description: scopeDescription,
       required: true,
       default: account.scopes,
-      options: [
-        { value: "fine", label: "Fine-grained (recommended)", description: `Requests: ${fine.join(" ")}` },
-        { value: "all-apis", label: "All APIs", description: `Requests: ${all.join(" ")}` },
-      ],
+      options: scopeOptions,
     },
     {
       key: "role",
@@ -194,6 +201,12 @@ export function readSignInAnswer(answer: Record<string, unknown>, account: Accou
   const rawScopes = text(answer, "scopes")
   const scopes: ScopeChoice =
     rawScopes === "" ? account.scopes : rawScopes === "fine" || rawScopes === "all-apis" ? rawScopes : clientError("The sign-in's scope choice is not fine or all-apis.", "Run /connect again and choose Fine-grained or All APIs.")
+  if (scopes === "all-apis" && account.scopes !== "all-apis") {
+    clientError(
+      `accounts.${account.alias} is capped to fine-grained scopes and cannot request all-apis.`,
+      `Run /connect again and choose Fine-grained, or set accounts.${account.alias}.scopes to "all-apis".`,
+    )
+  }
   // An omitted role keeps a configured one. With no configured role, the form's role is the identity the person asked
   // to run as, and sign-in binds it; a configured role that differs is refused, because no token could use that sign-in.
   const role = text(answer, "role") || account.role || ""

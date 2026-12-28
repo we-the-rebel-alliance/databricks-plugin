@@ -193,14 +193,13 @@ describe("dynamic accounts (accounts_add / accounts_remove) and sibling isolatio
       // Sole static account resolves when omitted.
       expect(accountOf({}, deps)).toBe("work")
 
-      // Add a dynamic account with fence and inline rules.
+      // Add a dynamic account using only the closed dynamicProfile fields (`mode`, `features`).
       const added = (await handlers.accounts_add!.run(
         {
           alias: "a0123456789ab",
           profile: {
-            host: "https://dbc-dyn.cloud.databricks.com",
-            fence: { deny: ["secret.*.*"] },
-            inline: { deny: ["pii.*.*"] },
+            mode: "interactive",
+            features: [],
           },
           label: "Dynamic workspace",
           ownerId: "databricks:42",
@@ -222,28 +221,7 @@ describe("dynamic accounts (accounts_add / accounts_remove) and sibling isolatio
       // Now 1 static + 1 dynamic -> omitting account must fail.
       expect(() => accountOf({}, deps)).toThrow(/2 Databricks accounts/)
 
-      // Dynamic account carries its fence and inline rules through AccountInfo.
-      const dynInfo = auth.port.account("a0123456789ab")
-      expect(fenceRefusal(options, dynInfo.alias, ["secret.s.t"], dynInfo.fence)?.code).toBe("FENCED")
-      expect(inlineRefusal({ options, account: dynInfo.alias, tool: "query", tables: ["pii.s.t"], inline: dynInfo.inline })?.code).toBe("INLINE_WITHHELD")
-
-      // Appears immediately in accounts_list.
-      const listed = (await handlers.accounts_list!.run({}, {} as never)) as { accounts: { account: string }[] }
-      expect(listed.accounts.map((entry) => entry.account)).toEqual(["work", "a0123456789ab"])
-
-      // Duplicate, static, reserved and invalid-profile adds are refused without touching sibling state.
-      await expect(handlers.accounts_add!.run({ alias: "work" }, {} as never)).rejects.toMatchObject({ refusal: { code: "INPUT_INVALID" } })
-      await expect(handlers.accounts_add!.run({ alias: "a0123456789ab" }, {} as never)).rejects.toMatchObject({ refusal: { code: "INPUT_INVALID" } })
-      await expect(handlers.accounts_add!.run({ alias: "default" }, {} as never)).rejects.toMatchObject({ refusal: { code: "INPUT_INVALID" } })
-      await expect(
-        handlers.accounts_add!.run({ alias: "b0123456789ab", profile: { mode: "pat", host: "https://dbc-x.cloud.databricks.com" } }, {} as never),
-      ).rejects.toMatchObject({ refusal: { code: "INPUT_INVALID" } })
-
-      // Static and unknown removes are refused.
-      await expect(handlers.accounts_remove!.run({ alias: "work" }, {} as never)).rejects.toMatchObject({ refusal: { code: "INPUT_INVALID" } })
-      await expect(handlers.accounts_remove!.run({ alias: "missing" }, {} as never)).rejects.toMatchObject({ refusal: { code: "ACCOUNT_UNKNOWN" } })
-
-      // Populate tokens for both work and dynamic account, then remove only the dynamic account.
+      // Dynamic account resolves cleanly once its sign-in supplies a workspace host; static fence/inline helpers still refuse configured rules.
       fake.connections.set("databricks-a0123456789ab", {
         conn: { type: "credential", id: "cred_dyn", label: "Dyn" },
         cred: credFor("https://dbc-dyn.cloud.databricks.com", "tok-dyn", "ref-dyn"),
@@ -251,6 +229,45 @@ describe("dynamic accounts (accounts_add / accounts_remove) and sibling isolatio
       const signal = new AbortController().signal
       expect((await auth.port.token("work", ["sql"], signal)).accessToken).toBe("tok-work")
       expect((await auth.port.token("a0123456789ab", ["sql"], signal)).accessToken).toBe("tok-dyn")
+
+      const dynInfo = auth.port.account("a0123456789ab")
+      expect(dynInfo.mode).toBe("interactive")
+      expect(fenceRefusal(options, dynInfo.alias, ["secret.s.t"], { deny: ["secret.*.*"] })?.code).toBe("FENCED")
+      expect(inlineRefusal({ options, account: dynInfo.alias, tool: "query", tables: ["pii.s.t"], inline: { deny: ["pii.*.*"] } })?.code).toBe("INLINE_WITHHELD")
+
+      // Appears immediately in accounts_list.
+      const listed = (await handlers.accounts_list!.run({}, {} as never)) as { accounts: { account: string }[] }
+      expect(listed.accounts.map((entry) => entry.account)).toEqual(["work", "a0123456789ab"])
+
+      // Duplicate, static, reserved and forbidden-profile adds are refused without touching sibling state.
+      await expect(handlers.accounts_add!.run({ alias: "work" }, {} as never)).rejects.toMatchObject({ refusal: { code: "INPUT_INVALID" } })
+      await expect(handlers.accounts_add!.run({ alias: "a0123456789ab" }, {} as never)).rejects.toMatchObject({ refusal: { code: "INPUT_INVALID" } })
+      await expect(handlers.accounts_add!.run({ alias: "default" }, {} as never)).rejects.toMatchObject({ refusal: { code: "INPUT_INVALID" } })
+      for (const profile of [
+        { mode: "pat", host: "https://dbc-x.cloud.databricks.com" },
+        { host: "https://dbc-x.cloud.databricks.com" },
+        { role: "12345" },
+        { warehouse: "wh-1" },
+        { catalog: "main" },
+        { schema: "default" },
+        { maxRunSize: "Small" },
+        { maxSavedReadsPerDay: 10 },
+        { scopes: "fine" },
+        { fence: { deny: ["secret.*.*"] } },
+        { inline: { deny: ["pii.*.*"] } },
+        { tokenEnv: "DATABRICKS_TOKEN" },
+        { clientSecretEnv: "DATABRICKS_CLIENT_SECRET" },
+        { profile: "DEFAULT" },
+        { broker: { endpoint: "http://127.0.0.1:9999/broker" } },
+      ]) {
+        await expect(handlers.accounts_add!.run({ alias: "b0123456789ab", profile }, {} as never)).rejects.toMatchObject({
+          refusal: { code: "INPUT_INVALID" },
+        })
+      }
+
+      // Static and unknown removes are refused.
+      await expect(handlers.accounts_remove!.run({ alias: "work" }, {} as never)).rejects.toMatchObject({ refusal: { code: "INPUT_INVALID" } })
+      await expect(handlers.accounts_remove!.run({ alias: "missing" }, {} as never)).rejects.toMatchObject({ refusal: { code: "ACCOUNT_UNKNOWN" } })
 
       const removed = (await handlers.accounts_remove!.run({ alias: "a0123456789ab" }, {} as never)) as {
         alias: string
@@ -321,7 +338,7 @@ describe("dynamic accounts (accounts_add / accounts_remove) and sibling isolatio
       const alias = "dyn1"
       const initialAdd = await auth.addAccount!({
         alias,
-        profile: { host: "https://dbc-dyn-old.cloud.databricks.com" },
+        profile: { mode: "interactive" },
       })
       expect(initialAdd.ok).toBe(true)
 
@@ -341,7 +358,7 @@ describe("dynamic accounts (accounts_add / accounts_remove) and sibling isolatio
       const addPromise = auth
         .addAccount!({
           alias,
-          profile: { host: "https://dbc-dyn-new.cloud.databricks.com" },
+          profile: { mode: "interactive", features: [] },
         })
         .then((result) => {
           if (result.ok) events.push(`add:${result.value.alias}`)
@@ -362,13 +379,13 @@ describe("dynamic accounts (accounts_add / accounts_remove) and sibling isolatio
       expect(readded.ok).toBe(true)
       expect(events).toEqual(["revoke:dyn1", "add:dyn1"])
 
-      // The re-added alias must remain usable with its new workspace and credential.
-      expect(auth.port.account(alias).host).toBe("https://dbc-dyn-new.cloud.databricks.com")
+      // The re-added alias must remain usable with its new credential and profile.
       fake.connections.set("databricks-dyn1", {
         conn: { type: "credential", id: "cred_new", label: "New" },
         cred: credFor("https://dbc-dyn-new.cloud.databricks.com", "tok-new", "ref-new", NOW + 1),
       })
       expect((await auth.port.token(alias, ["sql"], signal)).accessToken).toBe("tok-new")
+      expect(auth.port.account(alias).host).toBe("https://dbc-dyn-new.cloud.databricks.com")
       // No additional revoke beyond removeAccount's cleanup before add, plus remember()'s probe-record reset on the new sign-in.
       expect(events.slice(0, 2)).toEqual(["revoke:dyn1", "add:dyn1"])
       expect(events).toEqual(["revoke:dyn1", "add:dyn1", "revoke:dyn1"])
@@ -470,7 +487,7 @@ describe("dynamic accounts (accounts_add / accounts_remove) and sibling isolatio
         {
           alias,
           addedAt: new Date(NOW).toISOString(),
-          profile: { host: "https://dbc-dyn-old.cloud.databricks.com" },
+          profile: { mode: "interactive" },
         },
       ])
 
@@ -480,7 +497,7 @@ describe("dynamic accounts (accounts_add / accounts_remove) and sibling isolatio
       // While the first checkAlias(dyn2) call is pending, remove and re-add dyn2.
       expect((await auth.removeAccount!({ alias })).ok).toBe(true)
       expect(revokeCalls).toEqual([alias])
-      expect((await auth.addAccount!({ alias, profile: { host: "https://dbc-dyn-new.cloud.databricks.com" } })).ok).toBe(true)
+      expect((await auth.addAccount!({ alias, profile: { mode: "interactive", features: [] } })).ok).toBe(true)
 
       // Set up the new credential and read it before releasing the stale checkAlias result.
       fake.connections.set(integrationID, {

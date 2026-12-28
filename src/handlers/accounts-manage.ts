@@ -2,8 +2,8 @@
  * `accounts_add` and `accounts_remove`: runtime management of dynamic Databricks accounts on the primary `databricks`
  * RPC door, backed by `createDynamicAccountsManager` (`accounts.dynamic.v1` in plugin storage).
  */
+import * as z from "zod"
 import {
-  ACCOUNTS_ADD_SCHEMA,
   ACCOUNTS_REMOVE_SCHEMA,
   type DynamicAccountAddInput,
   type DynamicAccountAddOutput,
@@ -15,6 +15,38 @@ import {
 import type { ErrorCode } from "@we-the-rebel-alliance/plugin-contract/events"
 import type { JsonSchema } from "@we-the-rebel-alliance/plugin-contract/manifest"
 import { refusal, RegisterError, type MethodHandler } from "@we-the-rebel-alliance/plugin-contract/register"
+import { AddedAccountSchema } from "../options.js"
+
+function closedProfileJsonSchema(): JsonSchema {
+  const generated = z.toJSONSchema(AddedAccountSchema, { target: "draft-2020-12", io: "input", unrepresentable: "any" }) as Record<string, unknown>
+  delete generated["$schema"]
+  return generated as unknown as JsonSchema
+}
+
+const CLOSED_ADD_INPUT: JsonSchema = {
+  type: "object",
+  properties: {
+    alias: {
+      type: "string",
+      pattern: "^[a-z][a-z0-9]{0,31}$",
+      description: "Optional account alias: one lowercase letter, then up to 31 lowercase letters or digits (never default).",
+    },
+    profile: closedProfileJsonSchema(),
+    label: {
+      type: "string",
+      minLength: 1,
+      maxLength: 160,
+      description: "Optional display label for the account.",
+    },
+    ownerId: {
+      type: "string",
+      minLength: 1,
+      maxLength: 320,
+      description: "Optional owner identifier for the account.",
+    },
+  },
+  additionalProperties: false,
+}
 
 const ADD_OUTPUT: JsonSchema = {
   type: "object",
@@ -64,9 +96,45 @@ export function createAccountsAddHandler(parts: AccountsManageParts): MethodHand
   return {
     description:
       "Add a dynamic Databricks account alias at runtime without restarting the plugin. Inputs: optional alias, profile, label and ownerId.",
-    input: ACCOUNTS_ADD_SCHEMA,
+    input: CLOSED_ADD_INPUT,
     output: ADD_OUTPUT,
     async run(input) {
+      if (typeof input === "object" && input !== null && !Array.isArray(input) && "profile" in input) {
+        const rawProfile = (input as { profile?: unknown }).profile
+        if (rawProfile !== undefined) {
+          if (typeof rawProfile !== "object" || rawProfile === null || Array.isArray(rawProfile)) {
+            throw new RegisterError(
+              refusal(
+                "INPUT_INVALID",
+                "profile must be an object",
+                "Pass only supported account profile fields (no host, profile, tokenEnv, clientSecretEnv or broker settings).",
+              ),
+            )
+          }
+          const parsed = AddedAccountSchema.safeParse(rawProfile)
+          if (!parsed.success) {
+            const issue = parsed.error.issues[0]
+            const basePath = issue?.path.map(String) ?? []
+            const path =
+              issue?.code === "unrecognized_keys"
+                ? [...basePath, issue.keys[0] ?? ""].filter(Boolean).join(".")
+                : basePath.join(".")
+            const detail =
+              issue?.code === "unrecognized_keys"
+                ? `profile.${path} is not allowed in accounts_add`
+                : path
+                  ? `profile.${path} is invalid: ${issue?.message ?? "invalid value"}`
+                  : `profile is invalid: ${issue?.message ?? "invalid value"}`
+            throw new RegisterError(
+              refusal(
+                "INPUT_INVALID",
+                detail,
+                "Pass only supported account profile fields; workspace host, CLI profile, env vars and broker endpoints come strictly from operator settings.",
+              ),
+            )
+          }
+        }
+      }
       if (parts.controller === undefined) {
         throw new RegisterError(
           refusal(
