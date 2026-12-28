@@ -10,10 +10,25 @@
  *   step, so two processes cannot both pass a budget with one start left.
  * - Lines that do not parse are skipped, never fatal: a torn line from a crash costs one entry, not the ledger.
  */
-import { closeSync, mkdirSync, openSync, readFileSync, statSync, unlinkSync, writeSync } from "node:fs"
+import { chmodSync, closeSync, constants, fchmodSync, fsyncSync, lstatSync, mkdirSync, openSync, readFileSync, unlinkSync, writeSync } from "node:fs"
 import { homedir } from "node:os"
 import { dirname, join } from "node:path"
-import type { Budget, Charge, LedgerPort, SpendTotals } from "../ports.js"
+import { normalizeHost } from "../auth/host.js"
+import type { Budget, Charge, LedgerPort, SavedReadReservationInput, SavedReadReservationResult, SpendTotals } from "../ports.js"
+
+const O_NOFOLLOW = constants.O_NOFOLLOW ?? 0
+const LOCK_FLAGS = constants.O_CREAT | constants.O_EXCL | constants.O_WRONLY | O_NOFOLLOW
+const READ_FLAGS = constants.O_RDONLY | O_NOFOLLOW
+const APPEND_FLAGS = constants.O_APPEND | constants.O_CREAT | constants.O_WRONLY | O_NOFOLLOW
+
+function ensureSafeDir(dir: string): void {
+  mkdirSync(dir, { recursive: true, mode: 0o700 })
+  const info = lstatSync(dir)
+  if (info.isSymbolicLink() || !info.isDirectory()) {
+    throw new Error("the spend ledger directory is not a regular directory")
+  }
+  if ((info.mode & 0o077) !== 0) chmodSync(dir, 0o700)
+}
 
 export interface LedgerOptions {
   readonly path?: string
@@ -35,6 +50,12 @@ export function localDay(at: Date): string {
   return `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}`
 }
 
+/** The UTC calendar day of a time, `YYYY-MM-DD`. */
+export function utcDay(at: Date): string {
+  const pad = (value: number) => String(value).padStart(2, "0")
+  return `${at.getUTCFullYear()}-${pad(at.getUTCMonth() + 1)}-${pad(at.getUTCDate())}`
+}
+
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 /** The `start` lines of one account at or after `sinceMs`, oldest first (`LedgerPort.starts`). */
@@ -53,15 +74,21 @@ export function createLedger(options: LedgerOptions = {}): LedgerPort {
   const lockPath = `${path}.lock`
 
   async function locked<T>(work: () => T): Promise<T> {
-    mkdirSync(dirname(path), { recursive: true, mode: 0o700 })
+    ensureSafeDir(dirname(path))
     for (let attempt = 0; ; attempt++) {
       try {
-        closeSync(openSync(lockPath, "wx", 0o600))
+        const fd = openSync(lockPath, LOCK_FLAGS, 0o600)
+        try {
+          fchmodSync(fd, 0o600)
+        } finally {
+          closeSync(fd)
+        }
         break
       } catch (error) {
         if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error
         try {
-          if (Date.now() - statSync(lockPath).mtimeMs > staleMs) unlinkSync(lockPath)
+          const info = lstatSync(lockPath)
+          if (!info.isSymbolicLink() && Date.now() - info.mtimeMs > staleMs) unlinkSync(lockPath)
         } catch {
           // Another process removed it first.
         }
@@ -82,10 +109,16 @@ export function createLedger(options: LedgerOptions = {}): LedgerPort {
 
   function entries(): Charge[] {
     let text: string
+    let fd: number | undefined
     try {
-      text = readFileSync(path, "utf8")
-    } catch {
+      fd = openSync(path, READ_FLAGS)
+      text = readFileSync(fd, "utf8")
+    } catch (error) {
+      // Only ENOENT means no ledger file exists yet; every other read error fails closed.
+      if ((error as NodeJS.ErrnoException | undefined)?.code !== "ENOENT") throw error
       return []
+    } finally {
+      if (fd !== undefined) closeSync(fd)
     }
     const out: Charge[] = []
     for (const line of text.split("\n")) {
@@ -145,9 +178,12 @@ export function createLedger(options: LedgerOptions = {}): LedgerPort {
   }
 
   function append(entry: Charge): void {
-    const fd = openSync(path, "a", 0o600)
+    ensureSafeDir(dirname(path))
+    const fd = openSync(path, APPEND_FLAGS, 0o600)
     try {
+      fchmodSync(fd, 0o600)
       writeSync(fd, `${JSON.stringify(entry)}\n`)
+      fsyncSync(fd)
     } finally {
       closeSync(fd)
     }
@@ -173,6 +209,36 @@ export function createLedger(options: LedgerOptions = {}): LedgerPort {
         const at = now().toISOString()
         append({ ...charge, at })
         return { reserved: true, ...(exceeded ? { exceeded } : {}), totals: totals(charge.account, charge.sessionId), at }
+      })
+    },
+    async reserveSavedRead(input: SavedReadReservationInput): Promise<SavedReadReservationResult> {
+      return locked(() => {
+        const currentNow = now()
+        const today = utcDay(currentNow)
+        const normalizedHost = normalizeHost(input.host)
+        let count = 0
+        for (const entry of entries()) {
+          if (entry.kind !== "saved-read" || entry.account !== input.account) continue
+          const entryHost = entry.host === undefined ? "" : normalizeHost(entry.host)
+          if (entryHost !== normalizedHost) continue
+          const parsed = Date.parse(entry.at)
+          if (!Number.isFinite(parsed)) continue
+          if (utcDay(new Date(parsed)) === today) count += 1
+        }
+        if (!Number.isSafeInteger(input.limit) || input.limit <= 0 || count >= input.limit) {
+          return { allowed: false, count, limit: input.limit, utcDay: today }
+        }
+        append({
+          at: currentNow.toISOString(),
+          account: input.account,
+          host: normalizedHost,
+          ...(input.userId === undefined ? {} : { userId: input.userId }),
+          ...(input.sessionId === undefined ? {} : { sessionId: input.sessionId }),
+          warehouseId: input.warehouseId,
+          kind: "saved-read",
+          dbuHours: 0,
+        })
+        return { allowed: true, count: count + 1, limit: input.limit, utcDay: today }
       })
     },
     async settle(settlement, budget) {

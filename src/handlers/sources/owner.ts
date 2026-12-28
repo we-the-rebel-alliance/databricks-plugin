@@ -2,12 +2,11 @@
  * Whose a page is (the contract's `owner`): the signed-in identity `GET /api/2.0/preview/scim/v2/Me` [30] returns,
  * with a scheme-qualified id. A person's user name is an address, so its id is `mailto:<userName>` when it is an
  * address. A non-address provider subject keeps the provider's own subject under `databricks:<subject>` without a
- * synthetic host, role or issuer segment. A workspace page names the workspace's own address (`<origin>`) rather than
- * inventing an account identity.
+ * synthetic host, role or issuer segment.
  *
  * The design's `verified: false` for a principal is **not written**: it is a v0.2.0-only key that a v0.1.x consumer
  * refuses (the source contract's `ownerShapeProblems` accepts only `false` or its absence), and the provider does name
- * the owner it returns. `probe` and the pages name the same owner where the page reads the identity.
+ * the owner it returns. `status`, `probe` and every source page name the same signed-in owner.
  */
 import type { Identity } from "../../ports.js"
 
@@ -53,18 +52,4 @@ export function ownerOf(identity: Identity, _host: string): Owner {
     throw new Error("Databricks SCIM Me answered neither a user name nor an id")
   }
   return { id: `databricks:${subject}`, label: labelOf(display, subject) }
-}
-
-/**
- * The owner of a source that reads a workspace rather than one person's items (`databricks.runs`): both probe and
- * pages name the workspace's address.
- */
-export function workspaceOwner(host: string, account: string): Owner {
-  let origin = host
-  try {
-    origin = new URL(host).origin
-  } catch {
-    // The host is already validated by parseWorkspaceHost; keep the truthful string if a test passes a bare origin.
-  }
-  return { id: origin, label: `${account} workspace` }
 }

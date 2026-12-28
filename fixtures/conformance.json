@@ -159,7 +159,7 @@
                 "hash": "sha256:71eb7a89bd82e0aaf200d68dc0e5bd2ef509957013915aad03bd04ed97f7bfb5"
               }
             ],
-            "cursor": "eyJ2IjoyLCJzIjoicnVucyIsImIiOiI3MDI2Y2Q2ZWEzYTQ0NjhlIiwiZSI6MSwibCI6MSwibyI6ImIxNWY2YTBlMzkxN2QxYTEifQ",
+            "cursor": "eyJ2IjoyLCJzIjoicnVucyIsImIiOiI3MDI2Y2Q2ZWEzYTQ0NjhlIiwiZSI6MSwibCI6MSwibyI6ImVhYzAyMTMyOGU4YzAwYzMifQ",
             "more": false,
             "trust": "untrusted",
             "asOf": "2026-11-20T09:00:00.000Z"
@@ -767,7 +767,7 @@
     ],
     "status": {
       "name": "databricks",
-      "version": "0.0.0-beta.7",
+      "version": "0.0.0-beta.8",
       "host": {
         "version": "2.6.7",
         "range": "2.6.7",

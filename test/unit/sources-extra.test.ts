@@ -5,8 +5,9 @@ import { createHash } from "node:crypto"
 import { describe, expect, it } from "vitest"
 import { acceptAnswer } from "@we-the-rebel-alliance/plugin-contract/read"
 import { manifestHash } from "@we-the-rebel-alliance/plugin-contract/manifest"
-import { manifest } from "../../src/manifest.js"
+import { manifest, version } from "../../src/manifest.js"
 import { loadOptions } from "../../src/options.js"
+import { createStatusHandler } from "../../src/handlers/status.js"
 import { eventsList } from "../../src/handlers/sources/index.js"
 import probe from "../../src/handlers/sources/probe.js"
 import { savedRead, savedList } from "../../src/handlers/sources/saved.js"
@@ -63,7 +64,7 @@ function deps(options: {
   const runs = options.runs ?? [run(101, 7), run(102, 9), run(103, 9)]
   const calls = options.calls ?? {}
   const base = {
-    options: loadOptions({ accounts: { work: {} } }),
+    options: loadOptions({ accounts: { work: { maxSavedReadsPerDay: 10, maxRunSize: "Small" } } }),
     access: "all",
     auth: {
       account: () => ({ alias: "work", mode: "pat", host, cloud: host.includes("databricks") ? "aws" : "custom", features: [], enforcement: "identity" }),
@@ -113,6 +114,7 @@ function deps(options: {
     ledger: {
       totals: async () => ({ startsToday: 0, dbuHoursToday: 0, startsSession: 0, dbuHoursSession: 0, estimate: true }),
       charge: async () => ({ recorded: true, totals: { startsToday: 0, dbuHoursToday: 0, startsSession: 0, dbuHoursSession: 0, estimate: true } }),
+      reserveSavedRead: async () => ({ allowed: true, count: 1, limit: 10, utcDay: "2026-12-22" }),
       starts: async () => [],
     },
     clock: { now: () => NOW, uuid: () => "fake-uuid" },
@@ -141,6 +143,7 @@ describe("source declarations and links", () => {
     expect(saved?.params).toBeUndefined()
     expect(saved?.signals).toBeUndefined()
     expect(saved?.cost).toEqual({ class: "metered" })
+    expect(saved?.dailyLimit).toEqual({ required: true, unit: "read", fields: ["maxSavedReadsPerDay", "maxRunSize"] })
     expect(saved?.operations).toEqual(expect.arrayContaining(["unity-catalog.tables.get", "unity-catalog.functions.get"]))
     expect(manifest.methods.saved_read.operations).toEqual(expect.arrayContaining(["unity-catalog.tables.get", "unity-catalog.functions.get"]))
   })
@@ -216,25 +219,80 @@ describe("scope filters and probe scopes", () => {
     expect(answer.scopes).not.toContain("jobs")
   })
 
-  it("matches probe owner to events_list owner for both queries and runs, and keeps identity owner for saved", async () => {
-    const d = deps()
-    for (const source of ["queries", "databricks.queries"] as const) {
-      const probed = (await probe({ account: "work", source }, call(), d)) as { source: string; owner: { id: string; label: string } }
-      const page = (await eventsList({ source: "queries", account: "work" }, call(), d)) as { owner: { id: string; label: string } }
-      expect(probed.source).toBe("queries")
-      expect(probed.owner).toEqual(page.owner)
-      expect(probed.owner.id).toBe("mailto:ana@example.com")
+  it("returns the same signed-in owner across status, probe and events_list for every source", async () => {
+    const identities = [
+      { id: "42", userName: "ana@example.com", displayName: "Ana", expectedId: "mailto:ana@example.com", expectedLabel: "Ana" },
+      {
+        id: "99",
+        userName: "7f3e2a10-5c4b-4d8e-9a1f-2b6c8d0e4f12",
+        displayName: "Refresh SP",
+        expectedId: "databricks:7f3e2a10-5c4b-4d8e-9a1f-2b6c8d0e4f12",
+        expectedLabel: "Refresh SP",
+      },
+    ] as const
+    for (const identity of identities) {
+      const d = deps()
+      ;(d.databricks as unknown as { me: () => Promise<{ id: string; userName: string; displayName: string }> }).me = async () => ({
+        id: identity.id,
+        userName: identity.userName,
+        displayName: identity.displayName,
+      })
+      useRecords(d, memoryRecords([]))
+
+      const statusHandler = createStatusHandler({
+        manifest,
+        version,
+        hostVersion: "2.6.7",
+        deps: d,
+        accountProblems: [],
+        accountEvents: { record: () => {} },
+      })
+      const status = (await statusHandler.run({}, {
+        ...call(),
+        progress: async () => {},
+        bus: {},
+        access: { rules: [] },
+        unguardedAgents: async () => ({ ok: true, agents: [] }),
+        door: "rpc",
+      } as never)) as { accounts: { alias: string; owner?: { id: string; label: string } }[] }
+      const expected = { id: identity.expectedId, label: identity.expectedLabel }
+      expect(status.accounts[0]?.owner).toEqual(expected)
+
+      for (const source of ["queries", "databricks.queries"] as const) {
+        const probed = (await probe({ account: "work", source }, call(), d)) as { source: string; owner: { id: string; label: string } }
+        const page = (await eventsList({ source: "queries", account: "work" }, call(), d)) as { owner: { id: string; label: string } }
+        expect(probed.source).toBe("queries")
+        expect(probed.owner).toEqual(expected)
+        expect(page.owner).toEqual(expected)
+      }
+      for (const source of ["runs", "databricks.runs"] as const) {
+        const probed = (await probe({ account: "work", source }, call(), d)) as { source: string; owner: { id: string; label: string } }
+        const page = (await eventsList({ source: "runs", account: "work" }, call(), d)) as { owner: { id: string; label: string } }
+        expect(probed.source).toBe("runs")
+        expect(probed.owner).toEqual(expected)
+        expect(page.owner).toEqual(expected)
+      }
+      const savedProbed = (await probe({ account: "work", source: "databricks.saved" }, call(), d)) as { source: string; owner: { id: string; label: string } }
+      expect(savedProbed.source).toBe("saved")
+      expect(savedProbed.owner).toEqual(expected)
     }
-    for (const source of ["runs", "databricks.runs"] as const) {
-      const probed = (await probe({ account: "work", source }, call(), d)) as { source: string; owner: { id: string; label: string } }
-      const page = (await eventsList({ source: "runs", account: "work" }, call(), d)) as { owner: { id: string; label: string } }
-      expect(probed.source).toBe("runs")
-      expect(probed.owner).toEqual(page.owner)
-      expect(probed.owner).toEqual({ id: HOST, label: "work workspace" })
+  })
+
+  it("rejects a runs cursor after an alias switches workspace host or signed-in owner", async () => {
+    const makeRunsDeps = (host: string, userId: string, userName: string): Deps => {
+      const d = deps({ host })
+      ;(d.databricks as unknown as { me: () => Promise<{ id: string; userName: string; displayName: string }> }).me = async () => ({
+        id: userId,
+        userName,
+        displayName: "User",
+      })
+      useRecords(d, memoryRecords([{ account: "work", host, record: { userId, userName, displayName: "User", at: NOW } }]))
+      return d
     }
-    const savedProbed = (await probe({ account: "work", source: "databricks.saved" }, call(), d)) as { source: string; owner: { id: string; label: string } }
-    expect(savedProbed.source).toBe("saved")
-    expect(savedProbed.owner.id).toBe("mailto:ana@example.com")
+    const page1 = (await eventsList({ source: "runs", account: "work" }, call(), makeRunsDeps(HOST, "42", "ana@example.com"))) as { cursor: string }
+    await expect(eventsList({ source: "runs", account: "work", cursor: page1.cursor }, call(), makeRunsDeps("https://dbc-2.cloud.databricks.com", "42", "ana@example.com"))).rejects.toMatchObject({ code: "CURSOR_INVALID" })
+    await expect(eventsList({ source: "runs", account: "work", cursor: page1.cursor }, call(), makeRunsDeps(HOST, "99", "ana@example.com"))).rejects.toMatchObject({ code: "CURSOR_INVALID" })
+    await expect(eventsList({ source: "runs", account: "work", cursor: page1.cursor }, call(), makeRunsDeps(HOST, "42", "bob@example.com"))).rejects.toMatchObject({ code: "CURSOR_INVALID" })
   })
 
   it("advances past a moving retention edge after reporting an expired gap for queries and runs", async () => {
@@ -486,7 +544,13 @@ describe("snapshot bounds and the saved query binding", () => {
       expect(Inputs.saved_read.safeParse({ account: "work", ...extra }).success).toBe(false)
     }
     const source = manifest.sources.find((item) => item.id === "databricks.saved")
-    expect(source).toMatchObject({ id: "databricks.saved", kind: "snapshot", private: true, cost: { class: "metered" } })
+    expect(source).toMatchObject({
+      id: "databricks.saved",
+      kind: "snapshot",
+      private: true,
+      cost: { class: "metered" },
+      dailyLimit: { required: true, unit: "read", fields: ["maxSavedReadsPerDay", "maxRunSize"] },
+    })
     expect(source?.cost).not.toHaveProperty("units")
     expect(manifestHash(manifest)).toMatch(/^sha256:[0-9a-f]{64}$/u)
   })

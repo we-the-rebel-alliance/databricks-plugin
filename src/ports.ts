@@ -474,6 +474,22 @@ export interface StatementSettlement {
   readonly reservedAt?: string
 }
 
+export interface SavedReadReservationInput {
+  readonly account: string
+  readonly host: string
+  readonly userId?: string
+  readonly sessionId?: string
+  readonly warehouseId: string
+  readonly limit: number
+}
+
+export interface SavedReadReservationResult {
+  readonly allowed: boolean
+  readonly count: number
+  readonly limit: number
+  readonly utcDay: string
+}
+
 export interface LedgerPort {
   totals(account: string, sessionId?: string): Promise<SpendTotals>
   /** Records a charge unless a `refuse` budget would be exceeded; `exceeded` names the limit (BUDGET_REACHED). */
@@ -484,6 +500,11 @@ export interface LedgerPort {
    * back to `charge` before dispatch.
    */
   reserve?(charge: Omit<Charge, "at">, budget?: Budget): Promise<StatementReservationResult>
+  /**
+   * Atomically checks and records one `saved-read` slot per `(account, host)` and UTC day under the ledger lock,
+   * persisted with `dbuHours: 0` before query submission so crashes or retries cannot bypass the daily cap.
+   */
+  reserveSavedRead?(input: SavedReadReservationInput): Promise<SavedReadReservationResult>
   /** Settles a reservation to the statement's estimate by appending the difference; the reservation never double counts. */
   settle?(settlement: StatementSettlement, budget?: Budget): Promise<{ readonly exceeded?: string; readonly totals: SpendTotals }>
   /**

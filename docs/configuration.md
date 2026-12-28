@@ -11,7 +11,8 @@ rules enforce; `accounts` maps an alias to its workspace profile.
 | `allowCustomHost` | boolean | `false` | Allow a workspace host that is not a Databricks domain, such as a private link. |
 | `maxStartSize` | `2X-Small` \| `X-Small` \| `Small` \| `Medium` \| `Large` \| `X-Large` \| `2X-Large` \| `3X-Large` \| `4X-Large` | `"Small"` | The largest warehouse databricks.start may start. |
 | `maxStartAutoStopMinutes` | integer | `15` | The longest auto-stop databricks.start may accept. |
-| `maxRunSize` | `2X-Small` \| `X-Small` \| `Small` \| `Medium` \| `Large` \| `X-Large` \| `2X-Large` \| `3X-Large` \| `4X-Large` | none | The largest warehouse a read may run on. |
+| `maxRunSize` | `2X-Small` \| `X-Small` \| `Small` \| `Medium` \| `Large` \| `X-Large` \| `2X-Large` \| `3X-Large` \| `4X-Large` | none | The largest warehouse a read may run on. Required before databricks.saved runs. |
+| `maxSavedReadsPerDay` | integer | none | Maximum databricks.saved reads per account and UTC day. Required before databricks.saved runs; set 0 to disable. |
 | `maxRunSeconds` | integer | `600` | How long a read may keep polling before it is cancelled. |
 | `wait` | integer | `50` | Seconds a statement submit waits before it answers running. |
 | `budget` | object | none | An optional local daily or per-session start and DBU budget; it is not host spend authority. |
@@ -35,7 +36,7 @@ An example with two accounts:
 {
   "plugins": [
     {
-      "package": "github:we-the-rebel-alliance/databricks-plugin#v0.0.0-beta.7",
+      "package": "github:we-the-rebel-alliance/databricks-plugin#v0.0.0-beta.8",
       "options": {
         "access": "ask-changes",
         "accounts": {

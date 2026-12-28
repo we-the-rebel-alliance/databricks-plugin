@@ -32,9 +32,14 @@ and is screened for secrets. Owner identifiers use truthful address or provider 
 role or issuer segment.
 
 `databricks.saved` declares `cost: { class: "metered" }` with no price unit because its rate depends on the warehouse
-kind and no verified source or date is recorded. A completed page carries only independently verified measured usage:
-whole DBU counts when available and billed USD microdollars. No unpriced call or database unit is converted to dollars
-and no zero placeholder is reported.
+kind and no verified source or date is recorded. It declares `dailyLimit: { required: true, unit: "read", fields: ["maxSavedReadsPerDay", "maxRunSize"] }`
+with no default: both `maxSavedReadsPerDay` and `maxRunSize` must be set under `options.accounts.<alias>` or top-level
+`options` before a saved read runs. An own property on `options.accounts.<alias>` disables fallback to the top-level
+setting. The plugin persists each `saved-read` entry per account, workspace host and UTC day in
+`$XDG_STATE_HOME/databricks/spend.jsonl` (mode `0700`/`0600`, opened with `O_NOFOLLOW`) before submitting the query, and
+refuses when `maxRunSize` is set and the warehouse size is unknown. A completed page carries only independently verified
+measured usage: whole DBU counts when available and billed USD microdollars. No unpriced call or database unit is
+converted to dollars and no zero placeholder is reported.
 
 Every read that can submit a billed statement carries `effect: ask`; every commit that can spend (`save`, `write`,
 `delete`, `share`, `export`, `run`, `admin`, `start`) also carries `effect: ask`. Previews resolve their targets and

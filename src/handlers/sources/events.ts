@@ -51,7 +51,7 @@ import type { Deps } from "../deps.js"
 import type { Call } from "../types.js"
 import { after, bindingOf, decodeState, encodeState, fits, iso, packIds, parseRef, refOf, unpackIds, type CursorState, type Tracked } from "./cursor.js"
 import { sourceAccountOf, sourceError, sourceErrorOf } from "./errors.js"
-import { addressOf, hostName, ownerOf, providerSubject, workspaceOwner, type Owner } from "./owner.js"
+import { addressOf, hostName, ownerOf, providerSubject, type Owner } from "./owner.js"
 import { recordsOf, type IdentityRecord } from "./records.js"
 import { runUrl, statementUrl } from "../../provider/workspace-links.js"
 
@@ -119,7 +119,7 @@ interface Context {
   /** The workspace's host name, for ids. */
   readonly host: string
   readonly scope?: Scope
-  readonly identity?: IdentityRecord
+  readonly identity: IdentityRecord
   readonly now: number
   /** Plain-language notes for the model's tool (`message`): the evidence behind a lag gap. */
   readonly notes?: string[]
@@ -204,7 +204,9 @@ async function identityFor(deps: Deps, account: string, request: PageRequest): P
       "UNAVAILABLE",
       known
         ? "The cached probe identity does not match the active sign-in for this account."
-        : "This source lists only your own statements, and no probe has named you on this account yet.",
+        : request.source === "queries"
+          ? "This source lists only your own statements, and no probe has named you on this account yet."
+          : "No probe has verified the signed-in identity on this account yet.",
       "Probe this source first (a consumer does at bind), then read it again.",
     )
   }
@@ -251,14 +253,14 @@ export async function eventsPage(deps: Deps, request: PageRequest): Promise<Even
   const limit = Math.max(1, Math.min(value.limit ?? 100, adapter.limitMax))
   // Resolve host, identity and owner before decoding the cursor so a switched workspace or user invalidates it.
   const workspaceHost = deps.auth.account(account).host
-  const identity = request.source === "queries" ? await identityFor(deps, account, request) : undefined
+  const identity = await identityFor(deps, account, request)
   const now = deps.clock.now()
-  const context: Context = { deps, account, call: request.call, host: hostName(workspaceHost), now, ...(scope ? { scope } : {}), ...(identity ? { identity } : {}), ...(request.notes ? { notes: request.notes } : {}) }
+  const context: Context = { deps, account, call: request.call, host: hostName(workspaceHost), now, ...(scope ? { scope } : {}), identity, ...(request.notes ? { notes: request.notes } : {}) }
   const owner = adapter.owner(context)
   const binding = bindingOf(request.source, account, scope, {
     host: workspaceHost,
     ownerId: owner.id,
-    ...(request.source === "queries" && identity?.userId !== undefined ? { userId: identity.userId } : {}),
+    ...(identity.userId !== undefined ? { userId: identity.userId } : {}),
   })
   // The contract's method gate has already asserted this method's action; this page now starts the provider work.
   let state: CursorState | undefined
@@ -740,6 +742,16 @@ function queryUserId(identity: IdentityRecord | undefined): number {
   return userId
 }
 
+const signedInOwner = (context: Context): Owner =>
+  ownerOf(
+    {
+      id: context.identity.userId,
+      userName: context.identity.userName,
+      ...(context.identity.displayName ? { displayName: context.identity.displayName } : {}),
+    },
+    context.deps.auth.account(context.account).host,
+  )
+
 const queries: Adapter = {
   source: "queries",
   retentionMs: QUERY_RETENTION_MS,
@@ -754,7 +766,7 @@ const queries: Adapter = {
   jamCap: 100,
   keepRows: 5000,
   maxTracked: 400,
-  owner: (context) => ownerOf({ id: context.identity!.userId, userName: context.identity!.userName, ...(context.identity!.displayName ? { displayName: context.identity!.displayName } : {}) }, context.deps.auth.account(context.account).host),
+  owner: signedInOwner,
   async walk(context, from, to, capPages) {
     const userId = queryUserId(context.identity)
     const warehouses = listOf(context.scope?.warehouses)
@@ -892,8 +904,8 @@ const runs: Adapter = {
   jamCap: 400,
   keepRows: 250,
   maxTracked: 400,
-  // A run source is a workspace's, not one person's: both probe and pages name the workspace account.
-  owner: (context) => workspaceOwner(context.deps.auth.account(context.account).host, context.account),
+  // Every source of an account names the signed-in identity, matching status and probe.
+  owner: signedInOwner,
   async walk(context, from, to, capPages) {
     const jobs = jobsOf(context.scope)
     const targets: (number | undefined)[] = jobs.length > 0 ? [...new Set(jobs)] : [undefined]

@@ -32,6 +32,8 @@ Accounts are held by the **integration** mechanism: the plugin holds the credent
 | `warehouse` | string | no |
 | `catalog` | string | no |
 | `schema` | string | no |
+| `maxRunSize` | `2X-Small` \| `X-Small` \| `Small` \| `Medium` \| `Large` \| `X-Large` \| `2X-Large` \| `3X-Large` \| `4X-Large` | no |
+| `maxSavedReadsPerDay` | integer | no |
 | `scopes` | `fine` \| `all-apis` | no |
 | `features` | array | no |
 | `fence` | object | no |

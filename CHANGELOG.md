@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.0.0-beta.8 (2026-12-28)
+
+- Updates `@we-the-rebel-alliance/plugin-contract` to `v0.0.0-beta.8` and rebuilds the bundle.
+- Declares a required user-configured daily limit (`dailyLimit: { required: true, unit: "read", fields: ["maxSavedReadsPerDay", "maxRunSize"] }`) on `databricks.saved`, with no default.
+- Adds `maxSavedReadsPerDay` and per-account `maxRunSize` options (with own-property account overrides disabling fallback to top-level values).
+- Enforces the persisted UTC-day `saved-read` cap per account and workspace host in `$XDG_STATE_HOME/databricks/spend.jsonl` before query submission, with `0700`/`0600` permissions and `O_NOFOLLOW` file opens.
+- Fails closed with `RUN_SIZE_REFUSED` or `PERMISSION_DENIED` when `maxRunSize` is set and the warehouse size is unknown.
+- Returns the signed-in owner for `databricks.runs` in both `probe` and event pages.
+
 ## 0.0.0-beta.7 (2026-12-27)
 
 - Updates `@we-the-rebel-alliance/plugin-contract` to `v0.0.0-beta.6` and rebuilds the bundle.
