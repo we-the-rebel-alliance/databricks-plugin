@@ -767,7 +767,7 @@
     ],
     "status": {
       "name": "databricks",
-      "version": "0.0.0-beta.8",
+      "version": "0.0.9",
       "host": {
         "version": "2.6.7",
         "range": "2.6.7",
@@ -801,9 +801,7 @@
     "inputs": {
       "accounts_add": {
         "alias": "a0123456789ab",
-        "profile": {
-          "host": "https://dbc-dyn-1.cloud.databricks.com"
-        },
+        "profile": {},
         "label": "Dynamic workspace"
       },
       "accounts_remove": {

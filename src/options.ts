@@ -12,7 +12,7 @@ const ByteSize = z.union([z.number().int().positive(), z.string().regex(/^\d+(?:
 
 export const AccountSchema = z.strictObject({
   host: z.string().max(2048).optional(),
-  mode: z.enum(["interactive", "pat", "m2m", "cli"]).default("interactive"),
+  mode: z.enum(["interactive", "pat", "m2m", "cli", "broker"]).default("interactive"),
   clientId: z.string().max(256).optional(),
   role: z.string().max(256).optional(),
   warehouse: z.string().max(64).optional(),
@@ -27,6 +27,12 @@ export const AccountSchema = z.strictObject({
   tokenEnv: z.string().regex(/^[A-Z_][A-Z0-9_]*$/u, "an environment variable name").optional(),
   clientSecretEnv: z.string().regex(/^[A-Z_][A-Z0-9_]*$/u, "an environment variable name").optional(),
   profile: z.string().max(128).optional(),
+})
+
+/** Closed profile schema accepted by `accounts_add`, matching `capabilities.accounts.dynamicProfile`. */
+export const AddedAccountSchema = z.strictObject({
+  mode: z.enum(["interactive", "broker"]).optional(),
+  features: z.array(z.enum(["jobs", "workspace", "files"])).optional(),
 })
 
 const BudgetLimit = z.strictObject({ starts: z.number().int().min(0).optional(), dbuHours: z.number().min(0).optional() })
@@ -46,6 +52,7 @@ const OAuthOptionSchema = z.unknown().superRefine((value, ctx) => {
 
 export const OptionsSchema = z.strictObject({
   access: z.enum(ACCESS_VALUES).default("all"),
+  host: z.string().max(2048).optional(),
   accounts: z.record(z.string().regex(/^[a-z][a-z0-9]{0,31}$/u, "an alias: lower-case letters and digits, starting with a letter"), AccountSchema).optional(),
   allowCustomHost: z.boolean().default(false),
   maxStartSize: z.enum(SIZES as [string, ...string[]]).default("Small"),
@@ -71,7 +78,7 @@ export const OptionsSchema = z.strictObject({
 
 export type Options = Omit<z.output<typeof OptionsSchema>, "oauth"> & { readonly oauth?: OAuthClientOptions | undefined }
 
-const EXAMPLE = `"plugins": [{ "package": "github:we-the-rebel-alliance/databricks-plugin#v0.0.0-beta.8", "options": { "access": "ask-changes" } }]`
+const EXAMPLE = `"plugins": [{ "package": "github:we-the-rebel-alliance/databricks-plugin#v0.0.9", "options": { "access": "ask-changes" } }]`
 
 /** Bytes for a size option: a number, or "32KiB", "256MiB", "1GiB". */
 export function bytesOf(value: number | string): number {

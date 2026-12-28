@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.0.9 (2026-12-28)
+
+- Updates `@we-the-rebel-alliance/plugin-contract` to `v0.8.1` (`ac7885054679c116c4df5633dfd6a258063fd324`) and rebuilds the bundle.
+- Adds `mode: "broker"` resolving short-lived tokens through the host `connectorToken("databricks", ...)` bridge using the operator-configured workspace host, with in-memory caching, single `401` refresh, disconnect invalidation, and a plain status message when Databricks is not yet configured by an administrator.
+- Limits what an added account may set via `capabilities.accounts.dynamicProfile`, inherits omitted `scopes` and `features` from the first configured account, and restricts the sign-in form's `scopes` choices to match the account's configured level.
+
 ## 0.0.0-beta.8 (2026-12-28)
 
 - Updates `@we-the-rebel-alliance/plugin-contract` to `v0.0.0-beta.8` and rebuilds the bundle.

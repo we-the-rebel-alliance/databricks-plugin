@@ -1,6 +1,6 @@
 {
   "name": "@we-the-rebel-alliance/databricks-plugin",
-  "version": "0.0.0-beta.8",
+  "version": "0.0.9",
   "private": true,
   "description": "Gives an agent Databricks data, SQL, jobs and saved-result reads, with plan-then-commit changes",
   "keywords": [
@@ -59,7 +59,7 @@
     "@opencode/plugin": "2.6.7",
     "@opencode/sdk": "2.6.7",
     "@types/node": "24.19.2",
-    "@we-the-rebel-alliance/plugin-contract": "git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.0.0-beta.8",
+    "@we-the-rebel-alliance/plugin-contract": "git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.8.1",
     "antlr4ng": "3.0.16",
     "esbuild": "0.28.2",
     "typescript": "5.9.3",
@@ -105,6 +105,32 @@
       "profile": {
         "$ref": "#/options/properties/accounts/additionalProperties"
       },
+      "dynamicProfile": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "interactive",
+              "broker"
+            ],
+            "description": "How the added account signs in: interactive or broker."
+          },
+          "features": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "jobs",
+                "workspace",
+                "files"
+              ]
+            },
+            "description": "Optional API families, capped by the first configured account."
+          }
+        },
+        "additionalProperties": false
+      },
       "owner": "mailto"
     },
     "options": {
@@ -120,6 +146,12 @@
           ],
           "description": "How much the plugin's methods may do: all, ask-changes or read-only.",
           "title": "Access level"
+        },
+        "host": {
+          "type": "string",
+          "maxLength": 2048,
+          "description": "The default workspace URL from operator settings, such as https://dbc-1234.cloud.databricks.com.",
+          "title": "Workspace URL"
         },
         "accounts": {
           "type": "object",
@@ -143,9 +175,10 @@
                   "interactive",
                   "pat",
                   "m2m",
-                  "cli"
+                  "cli",
+                  "broker"
                 ],
-                "description": "How the account signs in: interactive, pat, m2m or cli.",
+                "description": "How the account signs in: interactive, pat, m2m, cli or broker.",
                 "title": "Sign-in mode"
               },
               "clientId": {

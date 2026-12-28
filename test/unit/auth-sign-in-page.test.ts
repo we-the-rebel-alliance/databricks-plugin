@@ -8,9 +8,13 @@ import { describe, expect, it } from "vitest"
 import { authorizeDatabricks, type Authorization } from "../../src/auth/oauth.js"
 import { readSignInAnswer, signInForm } from "../../src/auth/form.js"
 import { accountSettings } from "../../src/auth/accounts.js"
+import { createAuth } from "../../src/auth/index.js"
+import type { AuthContext, MethodRegistration } from "../../src/auth/types.js"
+import { createHandlers } from "../../src/handlers/index.js"
+import type { Deps } from "../../src/handlers/deps.js"
 import { loadOptions } from "../../src/options.js"
 import { requestedScopes } from "../../src/auth/scopes.js"
-import { manifest } from "../../src/manifest.js"
+import { manifest, version } from "../../src/manifest.js"
 
 const NOW = 1_700_000_000_000
 const HOST = "https://dbc-test.cloud.databricks.com"
@@ -50,12 +54,12 @@ const redirectUrl = (authorization: Authorization, params: string): string =>
   `http://localhost:45678/callback?state=${encodeURIComponent(new URL(authorization.url).searchParams.get("state") ?? "")}${params}`
 
 describe("the host-owned sign-in form and provider copy", () => {
-  it("titles every field and separates requested scopes from what Databricks may grant", () => {
-    const options = loadOptions({
+  it("titles every field, caps scopes options to the account ceiling, and separates requested from granted scopes", () => {
+    const fineOptions = loadOptions({
       accounts: { work: { host: HOST, clientId: "client-id-1234", features: ["jobs"], scopes: "fine" } },
     })
-    const account = accountSettings(options)[0]!
-    const form = signInForm(account)
+    const fineAccount = accountSettings(fineOptions)[0]!
+    const form = signInForm(fineAccount)
     for (const field of form) {
       expect(field.title.trim().length, field.key).toBeGreaterThan(0)
       expect(field.description ?? "", field.key).not.toBe("")
@@ -63,9 +67,20 @@ describe("the host-owned sign-in form and provider copy", () => {
     const scopes = form.find((field) => field.key === "scopes")
     const scopeOptions = scopes?.type === "string" ? scopes.options : undefined
     expect(scopes?.description).toContain("Databricks decides which scopes it grants")
-    expect(scopeOptions?.map((option) => option.value)).toEqual(["fine", "all-apis"])
+    expect(scopeOptions?.map((option) => option.value)).toEqual(["fine"])
     expect(scopeOptions?.[0]?.description).toContain("Requests: sql unity-catalog query-history openid email profile offline_access jobs")
-    expect(scopeOptions?.[1]?.description).toContain("all-apis offline_access")
+    expect(() =>
+      readSignInAnswer({ host: HOST, clientId: "client-id-1234", scopes: "all-apis" }, fineAccount, false),
+    ).toThrow(/capped to fine-grained scopes/)
+
+    const allOptions = loadOptions({
+      accounts: { work: { host: HOST, clientId: "client-id-1234", features: ["jobs"], scopes: "all-apis" } },
+    })
+    const allAccount = accountSettings(allOptions)[0]!
+    const allForm = signInForm(allAccount)
+    const allScopeOptions = allForm.find((field) => field.key === "scopes")
+    expect(allScopeOptions?.type === "string" ? allScopeOptions.options?.map((option) => option.value) : undefined).toEqual(["fine", "all-apis"])
+    expect(allScopeOptions?.type === "string" ? allScopeOptions.options?.[1]?.description : undefined).toContain("all-apis offline_access")
     const role = form.find((field) => field.key === "role")
     expect(role?.description).toContain("the plugin's access option and confirmation rules also apply")
   })
@@ -147,5 +162,177 @@ describe("the host-driven OAuth paste path", () => {
     await expect(authorization.submit("https://elsewhere.example/not-callback?state=x&code=y")).rejects.toThrow("not this sign-in's redirect")
     await expect(authorization.submit(redirectUrl(authorization, ""))).rejects.toThrow("no authorization code")
     await expect(authorization.callback).rejects.toThrow("no authorization code")
+  })
+})
+
+function makeDynamicAuthContext(storageData = new Map<string, unknown>()) {
+  const integrations = new Map<string, { id: string; name: string }>()
+  const methods = new Map<string, MethodRegistration>()
+  const ctx: AuthContext = {
+    mcp: { transform: async () => ({ dispose: async () => undefined }) },
+    storage: {
+      get: async (key) => storageData.get(key),
+      set: async (key, value) => void storageData.set(key, value),
+    },
+    integration: {
+      reload: async () => undefined,
+      transform: async (cb) => {
+        cb({
+          list: () => [...integrations.values()],
+          get: (id) => integrations.get(id),
+          update: (id, update) => {
+            const entry = integrations.get(id) ?? { id, name: "" }
+            update(entry)
+            integrations.set(id, entry)
+          },
+          method: { update: (reg) => void methods.set(reg.integrationID, reg) },
+        })
+        return { dispose: async () => undefined }
+      },
+      connection: {
+        active: async () => undefined,
+        resolve: async () => undefined,
+      },
+    },
+  }
+  return { ctx, methods, storageData }
+}
+
+function scopeOptionsOf(registration: MethodRegistration | undefined): readonly string[] | undefined {
+  const field = (registration?.method.form as readonly { key?: string; options?: readonly { value: string }[] }[] | undefined)?.find(
+    (entry) => entry.key === "scopes",
+  )
+  return field?.options?.map((option) => option.value)
+}
+
+function scopeDescriptionOf(registration: MethodRegistration | undefined, value: string): string | undefined {
+  const field = (registration?.method.form as readonly { key?: string; options?: readonly { value: string; description?: string }[] }[] | undefined)?.find(
+    (entry) => entry.key === "scopes",
+  )
+  return field?.options?.find((option) => option.value === value)?.description
+}
+
+describe("first-account scope and feature inheritance and ceiling", () => {
+  it("caps both default and added accounts to scopes: ['fine'], refuses widening, and clamps stored records", async () => {
+    const fake = makeDynamicAuthContext(
+      new Map<string, unknown>([
+        [
+          "accounts.dynamic.v1",
+          [
+            {
+              alias: "stored",
+              addedAt: new Date(NOW).toISOString(),
+              profile: { features: ["jobs"] },
+            },
+          ],
+        ],
+      ]),
+    )
+    const options = loadOptions({})
+    const auth = await createAuth({ ctx: fake.ctx, manifest, options, now: () => NOW })
+    try {
+      const handlers = createHandlers({
+        deps: { options, auth: auth.port, getAccounts: () => auth.profiles!() } as unknown as Deps,
+        manifest,
+        version,
+        hostVersion: "2.6.7",
+        accountProblems: auth.problems,
+        accountDetails: auth.accountDetails,
+        dynamicAccounts: { add: auth.addAccount!, remove: auth.removeAccount! },
+      })
+
+      // Dynamically add `second` with empty profile `{}`.
+      const added = await handlers.accounts_add!.run({ alias: "second", profile: {} }, {} as never)
+      expect(added).toMatchObject({ alias: "second", name: "databricks-second" })
+
+      // Persisted record explicitly records mode and inherited features (scopes stays strictly derived from first account ceiling).
+      const saved = fake.storageData.get("accounts.dynamic.v1") as Array<{ alias: string; profile?: { mode?: string; scopes?: string; features?: string[] } }>
+      expect(saved.find((entry) => entry.alias === "second")?.profile).toEqual({ mode: "interactive", features: [] })
+
+      // Both default and second sign-in forms offer ONLY `["fine"]` (never `"all-apis"`).
+      expect(scopeOptionsOf(fake.methods.get("databricks"))).toEqual(["fine"])
+      expect(scopeOptionsOf(fake.methods.get("databricks-second"))).toEqual(["fine"])
+
+      // Pre-existing stored record with `features: ["jobs"]` is clamped to `fine` and `[]`.
+      expect(scopeOptionsOf(fake.methods.get("databricks-stored"))).toEqual(["fine"])
+      expect(scopeDescriptionOf(fake.methods.get("databricks-stored"), "fine")).not.toContain("jobs")
+
+      // Attempting to sign in with `scopes: "all-apis"` on a fine-capped account fails before opening any authorize flow.
+      await expect(
+        fake.methods.get("databricks-second")!.authorize({ host: HOST, clientId: "client-id-1234", scopes: "all-apis" }),
+      ).rejects.toMatchObject({ code: "AUTH_CLIENT_INVALID" })
+      await expect(
+        fake.methods.get("databricks-stored")!.authorize({ host: HOST, clientId: "client-id-1234", scopes: "all-apis" }),
+      ).rejects.toMatchObject({ code: "AUTH_CLIENT_INVALID" })
+
+      // Widening via accounts_add is refused (scopes is not in dynamicProfile; jobs exceeds first account's features).
+      await expect(
+        handlers.accounts_add!.run({ alias: "wider1", profile: { scopes: "all-apis" } }, {} as never),
+      ).rejects.toMatchObject({ refusal: { code: "INPUT_INVALID" } })
+      await expect(
+        handlers.accounts_add!.run({ alias: "wider2", profile: { features: ["jobs"] } }, {} as never),
+      ).rejects.toMatchObject({ refusal: { code: "INPUT_INVALID" } })
+    } finally {
+      await auth.dispose?.()
+    }
+
+    // A stored record carrying string `scopes: "all-apis"` is also rejected by the contract's dynamicProfile guard.
+    const tampered = makeDynamicAuthContext(
+      new Map<string, unknown>([
+        [
+          "accounts.dynamic.v1",
+          [
+            {
+              alias: "stored",
+              addedAt: new Date(NOW).toISOString(),
+              profile: { scopes: "all-apis", features: ["jobs"] },
+            },
+          ],
+        ],
+      ]),
+    )
+    const tamperedAuth = await createAuth({ ctx: tampered.ctx, manifest, options, now: () => NOW })
+    try {
+      expect(tampered.methods.get("databricks-stored")).toBeUndefined()
+      expect(tamperedAuth.problems.some((problem) => problem.includes("scopes"))).toBe(true)
+      await expect(tamperedAuth.addAccount!({ alias: "extra", profile: {} })).resolves.toMatchObject({
+        ok: false,
+        code: "ACCOUNT_INVALID",
+      })
+    } finally {
+      await tamperedAuth.dispose?.()
+    }
+  })
+
+  it("inherits features from the first account when omitted while keeping scopes capped to ['fine']", async () => {
+    const fake = makeDynamicAuthContext()
+    const options = loadOptions({
+      accounts: {
+        default: { host: HOST, scopes: "fine", features: ["jobs"] },
+      },
+    })
+    const auth = await createAuth({ ctx: fake.ctx, manifest, options, now: () => NOW })
+    try {
+      const added = await auth.addAccount!({ alias: "second", profile: {} })
+      expect(added.ok).toBe(true)
+
+      // Persisted record carries mode and inherited `features: ["jobs"]` (no `scopes` in dynamicProfile).
+      const saved = fake.storageData.get("accounts.dynamic.v1") as Array<{ alias: string; profile?: { mode?: string; scopes?: string; features?: string[] } }>
+      expect(saved.find((entry) => entry.alias === "second")?.profile).toEqual({ mode: "interactive", features: ["jobs"] })
+
+      // Both forms offer only `["fine"]` and include the inherited `jobs` scope.
+      expect(scopeOptionsOf(fake.methods.get("databricks"))).toEqual(["fine"])
+      expect(scopeOptionsOf(fake.methods.get("databricks-second"))).toEqual(["fine"])
+      expect(scopeDescriptionOf(fake.methods.get("databricks-second"), "fine")).toContain("jobs")
+
+      // Narrowing to `[]` is allowed; widening to `["workspace"]` is refused.
+      expect((await auth.addAccount!({ alias: "narrow", profile: { features: [] } })).ok).toBe(true)
+      expect(await auth.addAccount!({ alias: "wider", profile: { features: ["workspace"] } })).toMatchObject({
+        ok: false,
+        code: "ACCOUNT_INVALID",
+      })
+    } finally {
+      await auth.dispose?.()
+    }
   })
 })

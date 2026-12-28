@@ -26,7 +26,7 @@ Accounts are held by the **integration** mechanism: the plugin holds the credent
 | Field | Type | Required |
 |---|---|---|
 | `host` | string | no |
-| `mode` | `interactive` \| `pat` \| `m2m` \| `cli` | no |
+| `mode` | `interactive` \| `pat` \| `m2m` \| `cli` \| `broker` | no |
 | `clientId` | string | no |
 | `role` | string | no |
 | `warehouse` | string | no |

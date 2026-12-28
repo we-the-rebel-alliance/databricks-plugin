@@ -404,15 +404,17 @@ export class WorkspaceHttp {
   async request(request: HttpRequest): Promise<HttpAnswer> {
     if (request.signal.aborted) throw cancelled(false)
     const account = this.auth.account(request.account)
-    const token = await this.auth.token(account.alias, WorkspaceHttp.scopesFor(request.operation), request.signal)
+    let token = await this.auth.token(account.alias, WorkspaceHttp.scopesFor(request.operation), request.signal)
     // The token is minted for one host, and the request goes there: never to whatever the account says now.
-    const url = `${token.host.replace(/\/$/u, "")}${request.path}${queryString(request.query)}`
+    let url = `${token.host.replace(/\/$/u, "")}${request.path}${queryString(request.query)}`
+    let retriedAuth = false
     let attempt = 0
     for (;;) {
       attempt++
       await this.enter(account.alias, request.signal)
       let failure: DatabricksError | undefined
       let retryWait: number | undefined
+      let refreshAuth = false
       try {
         const response = await this.fetchImpl(url, {
           method: request.method,
@@ -430,13 +432,22 @@ export class WorkspaceHttp {
         const text = await readCapped(response, this.maxBytes)
         const body = parseBody(text)
         if (response.ok) return { status: response.status, body }
-        const provider = providerErrorOf(body, token)
-        const retryAfter = retryAfterSec(response.headers.get("retry-after"))
-        const retryable = RETRYABLE_STATUS.has(response.status) || (provider?.errorCode !== undefined && RETRYABLE_CODES.has(provider.errorCode))
-        const wait = retryAfter !== undefined ? retryAfter * 1000 : this.backoffMs(attempt)
-        // A server that asks for a wait longer than a call may last ends the call now, with its number, not after hours.
-        if (retryable && request.idempotent && attempt < this.maxAttempts && wait <= MAX_RETRY_WAIT_MS) retryWait = wait
-        else failure = statusError(response.status, body, token, retryAfter, wait > MAX_RETRY_WAIT_MS ? wait : undefined)
+        if (response.status === 401) {
+          this.auth.invalidate?.(account.alias)
+          if (!retriedAuth && account.mode === "broker" && this.auth.refreshToken !== undefined) {
+            retriedAuth = true
+            refreshAuth = true
+          }
+        }
+        if (!refreshAuth) {
+          const provider = providerErrorOf(body, token)
+          const retryAfter = retryAfterSec(response.headers.get("retry-after"))
+          const retryable = RETRYABLE_STATUS.has(response.status) || (provider?.errorCode !== undefined && RETRYABLE_CODES.has(provider.errorCode))
+          const wait = retryAfter !== undefined ? retryAfter * 1000 : this.backoffMs(attempt)
+          // A server that asks for a wait longer than a call may last ends the call now, with its number, not after hours.
+          if (retryable && request.idempotent && attempt < this.maxAttempts && wait <= MAX_RETRY_WAIT_MS) retryWait = wait
+          else failure = statusError(response.status, body, token, retryAfter, wait > MAX_RETRY_WAIT_MS ? wait : undefined)
+        }
       } catch (error) {
         if (isAbort(error, request.signal)) failure = cancelled(true)
         else if (error instanceof DatabricksError) failure = error
@@ -444,6 +455,20 @@ export class WorkspaceHttp {
         else retryWait = this.backoffMs(attempt)
       } finally {
         this.leave(account.alias)
+      }
+      if (refreshAuth) {
+        const refreshed = await this.auth.refreshToken!(account.alias, WorkspaceHttp.scopesFor(request.operation), request.signal)
+        if (refreshed.host !== token.host) {
+          throw new DatabricksError(
+            "AUTH_REQUIRED",
+            "The broker returned a credential for a different workspace host.",
+            "Check the workspace configuration and try again.",
+          )
+        }
+        token = refreshed
+        url = `${token.host.replace(/\/$/u, "")}${request.path}${queryString(request.query)}`
+        attempt = 0
+        continue
       }
       if (failure) throw failure
       await this.sleep(retryWait ?? 0, request.signal)

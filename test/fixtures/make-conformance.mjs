@@ -288,7 +288,7 @@ const fixture = {
     inputs: {
       accounts_add: {
         alias: "a0123456789ab",
-        profile: { host: "https://dbc-dyn-1.cloud.databricks.com" },
+        profile: {},
         label: "Dynamic workspace",
       },
       accounts_remove: {

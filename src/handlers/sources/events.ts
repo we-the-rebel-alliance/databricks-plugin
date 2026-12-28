@@ -180,7 +180,10 @@ function accountOf(deps: Deps, requested: string | undefined): string {
   try {
     deps.auth.account(chosen)
     return chosen
-  } catch {
+  } catch (error) {
+    if (error instanceof DatabricksError && error.code === "AUTH_REQUIRED" && names.includes(chosen)) {
+      throw sourceErrorOf(error)
+    }
     throw sourceError(
       "ACCOUNT_MISMATCH",
       `This plugin is not signed in to "${chosen}".`,

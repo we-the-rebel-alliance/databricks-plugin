@@ -17,7 +17,7 @@ import type { ProviderError } from "./domain/errors.js"
 
 // ── auth (package A) ─────────────────────────────────────────────────────
 
-export type Mode = "interactive" | "pat" | "m2m" | "cli"
+export type Mode = "interactive" | "pat" | "m2m" | "cli" | "broker"
 
 export interface AccountInfo {
   readonly alias: string
@@ -56,6 +56,10 @@ export interface AuthPort {
   aliases?(): readonly string[]
   /** A current token for `account` that carries every scope in `scopes`, or AUTH_REQUIRED / AUTH_SCOPE_MISSING. */
   token(account: string, scopes: readonly string[], signal: AbortSignal): Promise<Token>
+  /** Invalidate any in-memory cached token for `account` (for example after HTTP 401). */
+  invalidate?(account: string, sessionID?: string): void
+  /** Force-refresh a token for `account` when supported (for example broker mode after HTTP 401). */
+  refreshToken?(account: string, scopes: readonly string[], signal: AbortSignal): Promise<Token>
   /** Cached non-secret sign-in summary (including verified `userId` when known). */
   summary?(alias: string): { readonly host: string; readonly roleGroupId?: string; readonly userId?: string; readonly userName?: string } | undefined
   /** Current revocation epoch for `alias`, captured before a SCIM Me read so stale writes are dropped. */
