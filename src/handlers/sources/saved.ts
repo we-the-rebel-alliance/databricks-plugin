@@ -18,8 +18,11 @@ import { summaryUserId } from "../../auth/host.js"
 import { createHash } from "node:crypto"
 import { sourceAccountOf, sourceError, sourceErrorOf } from "./errors.js"
 import { typedCell } from "../save/inline.js"
+import { DBU_PER_HOUR, sizeRank, type Size } from "../../provider/cost.js"
 import { reserveStatement, settleStatement } from "../../provider/guards/budget.js"
+import { describe, sizeOf } from "../../provider/guards/warehouse.js"
 import { DatabricksError } from "../../domain/errors.js"
+import type { Options } from "../../options.js"
 import type { StatementAnswer, Warehouse } from "../../ports.js"
 import type { Deps } from "../deps.js"
 import type { Call } from "../types.js"
@@ -63,8 +66,87 @@ export interface SavedInput {
   readonly scope?: Readonly<Record<string, readonly string[]>>
 }
 
+const isPlainObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value)
+
+const NUMERIC_STRING = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/u
+
+function effectiveOption(options: Options, account: string, field: string): { readonly present: boolean; readonly value: unknown } {
+  const root = options as unknown as Record<string, unknown>
+  const accounts = isPlainObject(root["accounts"]) ? root["accounts"] : undefined
+  const acctOpt = accounts !== undefined && Object.hasOwn(accounts, account) && isPlainObject(accounts[account])
+    ? (accounts[account] as Record<string, unknown>)
+    : undefined
+  // Match plugin-contract missingUserDailyLimitFields: an own property on accounts.<alias> disables fallback to top-level.
+  if (acctOpt !== undefined && Object.hasOwn(acctOpt, field)) {
+    return { present: true, value: acctOpt[field] }
+  }
+  if (Object.hasOwn(root, field)) {
+    return { present: true, value: root[field] }
+  }
+  return { present: false, value: undefined }
+}
+
+function parseSavedReadsPerDay(value: unknown): number | undefined {
+  if (typeof value === "number") {
+    return Number.isSafeInteger(value) && value > 0 ? value : undefined
+  }
+  if (typeof value === "string") {
+    const trimmed = value.trim()
+    if (trimmed.length === 0 || !NUMERIC_STRING.test(trimmed)) return undefined
+    const parsed = Number(trimmed)
+    return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : undefined
+  }
+  return undefined
+}
+
+function parseMaxRunSize(value: unknown): Size | undefined {
+  if (typeof value !== "string") return undefined
+  const trimmed = value.trim()
+  if (trimmed.length === 0) return undefined
+  return Object.hasOwn(DBU_PER_HOUR, trimmed) ? (trimmed as Size) : undefined
+}
+
+/** Resolve mandatory user-set `databricks.saved` limits without any default or top-level fallback when overridden. */
+export function resolveSavedLimits(options: Options, account: string): { readonly maxSavedReadsPerDay: number; readonly maxRunSize: Size } {
+  const readsOpt = effectiveOption(options, account, "maxSavedReadsPerDay")
+  const sizeOpt = effectiveOption(options, account, "maxRunSize")
+  const maxSavedReadsPerDay = readsOpt.present ? parseSavedReadsPerDay(readsOpt.value) : undefined
+  const maxRunSize = sizeOpt.present ? parseMaxRunSize(sizeOpt.value) : undefined
+  const missing: string[] = []
+  if (maxSavedReadsPerDay === undefined) missing.push("maxSavedReadsPerDay")
+  if (maxRunSize === undefined) missing.push("maxRunSize")
+  if (missing.length > 0) {
+    throw sourceError(
+      "PERMISSION_DENIED",
+      `databricks.saved requires ${missing.join(", ")} to be set by the person before reading saved queries.`,
+      `Set ${missing.join(" and ")} under options.accounts.${account} or top-level options (maxSavedReadsPerDay must be a positive integer and maxRunSize a known warehouse size).`,
+    )
+  }
+  return { maxSavedReadsPerDay: maxSavedReadsPerDay!, maxRunSize: maxRunSize! }
+}
+
+function assertWarehouseWithinMaxRunSize(warehouse: Warehouse, maxRunSize: Size, options: Options): void {
+  const size = sizeOf(warehouse)
+  if (!size) {
+    throw sourceError(
+      "PERMISSION_DENIED",
+      `${describe(warehouse, options)} has an unknown size, so maxRunSize ${maxRunSize} cannot be verified.`,
+      "Use a warehouse whose size is in the DBU table, or verify its cluster_size in Databricks.",
+    )
+  }
+  if (sizeRank(size) > sizeRank(maxRunSize)) {
+    throw sourceError(
+      "PERMISSION_DENIED",
+      `${describe(warehouse, options)} is above maxRunSize ${maxRunSize}, so databricks.saved may not run on it.`,
+      "Use a smaller warehouse, or raise maxRunSize under options.accounts or top-level options.",
+    )
+  }
+}
+
 /** `saved_read`: the snapshot, after the read path, on a warehouse that is already running. */
 export async function savedRead(deps: Deps, input: SavedInput, call: Call): Promise<SnapshotAnswer> {
+  const limits = resolveSavedLimits(deps.options, input.account)
   const scope = input.scope
   const scopeKeys = scope === undefined ? [] : Object.keys(scope)
   const queries = scope?.["queries"]
@@ -110,6 +192,7 @@ export async function savedRead(deps: Deps, input: SavedInput, call: Call): Prom
   if (warehouse.state !== "RUNNING") {
     throw sourceError("UNAVAILABLE", `The saved query's warehouse is ${warehouse.state.toLowerCase()}, and this source never starts one.`, "Start the warehouse in Databricks and read again; a start here would bill without the person asking.")
   }
+  assertWarehouseWithinMaxRunSize(warehouse, limits.maxRunSize, deps.options)
   let prepared: Awaited<ReturnType<Deps["reads"]["prepare"]>>
   try {
     prepared = await deps.reads.prepare(
@@ -129,10 +212,24 @@ export async function savedRead(deps: Deps, input: SavedInput, call: Call): Prom
     // The read path's refusals (a missing sign-in, a fence, a policy) are the source contract's, not this plugin's.
     throw sourceErrorOf(error)
   }
+  assertWarehouseWithinMaxRunSize(prepared.warehouse, limits.maxRunSize, deps.options)
+  let accountMeta: ReturnType<Deps["auth"]["account"]>
+  let userId: string | undefined
+  try {
+    accountMeta = deps.auth.account(input.account)
+    userId = summaryUserId(deps.auth, input.account, accountMeta.host, accountMeta.role?.groupId, accountMeta.mode)
+  } catch (error) {
+    throw sourceErrorOf(error)
+  }
+  if (deps.ledger.reserveSavedRead === undefined) {
+    throw sourceError(
+      "UNAVAILABLE",
+      "The spend ledger does not support persistent daily saved-read limits.",
+      "Configure the persistent spend ledger in spend.jsonl before running databricks.saved.",
+    )
+  }
   let reservation: Awaited<ReturnType<typeof reserveStatement>>
   try {
-    const accountMeta = deps.auth.account(input.account)
-    const userId = summaryUserId(deps.auth, input.account, accountMeta.host, accountMeta.role?.groupId, accountMeta.mode)
     reservation = await reserveStatement(deps.ledger, deps.clock, deps.options, {
       account: input.account,
       host: accountMeta.host,
@@ -143,6 +240,44 @@ export async function savedRead(deps: Deps, input: SavedInput, call: Call): Prom
     })
   } catch (error) {
     throw sourceErrorOf(error)
+  }
+  const releaseReservation = async () => {
+    if (reservation === undefined || deps.ledger.settle === undefined) return
+    await deps.ledger
+      .settle({
+        account: reservation.account,
+        ...(reservation.host ? { host: reservation.host } : {}),
+        ...(reservation.userId ? { userId: reservation.userId } : {}),
+        ...(reservation.sessionId ? { sessionId: reservation.sessionId } : {}),
+        warehouseId: reservation.warehouseId,
+        reservationId: reservation.reservationId,
+        reservedDbuHours: reservation.reservedDbuHours,
+        dbuHours: 0,
+        reservedAt: reservation.reservedAt,
+      })
+      .catch(() => undefined)
+  }
+  let savedSlot: Awaited<ReturnType<NonNullable<Deps["ledger"]["reserveSavedRead"]>>>
+  try {
+    savedSlot = await deps.ledger.reserveSavedRead({
+      account: input.account,
+      host: accountMeta.host,
+      ...(userId !== undefined ? { userId } : {}),
+      sessionId: call.sessionID,
+      warehouseId: prepared.warehouseId,
+      limit: limits.maxSavedReadsPerDay,
+    })
+  } catch (error) {
+    await releaseReservation()
+    throw sourceErrorOf(error)
+  }
+  if (!savedSlot.allowed) {
+    await releaseReservation()
+    throw sourceError(
+      "BUDGET_EXCEEDED",
+      `The daily databricks.saved limit for account "${input.account}" is reached (${savedSlot.count}/${savedSlot.limit} reads used on ${savedSlot.utcDay} UTC).`,
+      "Wait for 00:00 UTC, or raise maxSavedReadsPerDay under options.accounts or top-level options.",
+    )
   }
   const startedAt = deps.clock.now()
   let answer: StatementAnswer

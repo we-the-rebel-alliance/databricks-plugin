@@ -18,6 +18,8 @@ export const AccountSchema = z.strictObject({
   warehouse: z.string().max(64).optional(),
   catalog: z.string().max(255).optional(),
   schema: z.string().max(255).optional(),
+  maxRunSize: z.enum(SIZES as [string, ...string[]]).optional(),
+  maxSavedReadsPerDay: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER).optional(),
   scopes: z.enum(["fine", "all-apis"]).default("fine"),
   features: z.array(z.enum(["jobs", "workspace", "files"])).default([]),
   fence: z.strictObject({ allow: z.array(Pattern).optional(), deny: z.array(Pattern).optional() }).optional(),
@@ -49,6 +51,7 @@ export const OptionsSchema = z.strictObject({
   maxStartSize: z.enum(SIZES as [string, ...string[]]).default("Small"),
   maxStartAutoStopMinutes: z.number().int().min(1).max(10080).default(15),
   maxRunSize: z.enum(SIZES as [string, ...string[]]).optional(),
+  maxSavedReadsPerDay: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER).optional(),
   maxRunSeconds: z.number().int().min(51).max(172800).default(600),
   wait: z.number().int().min(0).max(600).default(50),
   budget: z.strictObject({ daily: BudgetLimit.optional(), session: BudgetLimit.optional(), action: z.enum(["warn", "refuse"]) }).optional(),
@@ -68,7 +71,7 @@ export const OptionsSchema = z.strictObject({
 
 export type Options = Omit<z.output<typeof OptionsSchema>, "oauth"> & { readonly oauth?: OAuthClientOptions | undefined }
 
-const EXAMPLE = `"plugins": [{ "package": "github:we-the-rebel-alliance/databricks-plugin#v0.0.0-beta.5", "options": { "access": "ask-changes" } }]`
+const EXAMPLE = `"plugins": [{ "package": "github:we-the-rebel-alliance/databricks-plugin#v0.0.0-beta.8", "options": { "access": "ask-changes" } }]`
 
 /** Bytes for a size option: a number, or "32KiB", "256MiB", "1GiB". */
 export function bytesOf(value: number | string): number {

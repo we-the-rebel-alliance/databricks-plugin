@@ -21,8 +21,11 @@ events include their workspace link only on a declared Databricks host. No sourc
 the plugin has no verified issuer mapping to claim.
 
 `databricks.saved` is `metered` with no declared unit price, because the rate depends on the warehouse kind and has no
-verified source or date. A page reports only independently verified measured usage: DBU counts when whole and billed USD
-microdollars, never a fabricated zero or an unverified configured-rate estimate. Reads that can submit a billed statement (`query`,
+verified source or date. It declares a required user-configured daily limit (`maxSavedReadsPerDay` and `maxRunSize`,
+with no default), persisted per account, workspace host and UTC day in `$XDG_STATE_HOME/databricks/spend.jsonl` before
+query submission. A warehouse with an unknown size is refused when `maxRunSize` is set. A page reports only
+independently verified measured usage: DBU counts when whole and billed USD microdollars, never a fabricated zero or an
+unverified configured-rate estimate. Reads that can submit a billed statement (`query`,
 `explain`, `profile`, `table` with sample or lineage, `saved_read`) carry `effect: ask` and ask fresh on stock OpenCode
 with an unknown-price cost in vendor units; metadata-only `table` reads stay free.
 

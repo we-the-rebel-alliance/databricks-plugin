@@ -32,7 +32,7 @@
  */
 import { summaryUserId } from "../../auth/host.js"
 import { DatabricksError } from "../../domain/errors.js"
-import { sizeRank } from "../cost.js"
+import { DBU_PER_HOUR, sizeRank, type Size } from "../cost.js"
 import type { Options } from "../../options.js"
 import type { AuthPort, Clock, DatabricksPort, LedgerPort, PreparedRead, ReadGuardPort, ReadRequest, Warehouse } from "../../ports.js"
 import { analyzeRead } from "../sql/analyze.js"
@@ -81,11 +81,47 @@ async function waitForRunning(deps: GuardDeps, account: string, warehouse: Wareh
   return current.state === "RUNNING" ? current : undefined
 }
 
-function checkRunSize(deps: GuardDeps, warehouse: Warehouse): void {
-  const limit = deps.options.maxRunSize
-  if (!limit) return
+const isPlainObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value)
+
+function effectiveMaxRunSize(options: Options, account: string): { readonly present: boolean; readonly fromAccount: boolean; readonly value: unknown } {
+  const root = options as unknown as Record<string, unknown>
+  const accounts = root["accounts"]
+  const acctOpt =
+    isPlainObject(accounts) && Object.hasOwn(accounts, account) && isPlainObject(accounts[account])
+      ? (accounts[account] as Record<string, unknown>)
+      : undefined
+  // An own property on accounts.<alias> disables fallback to top-level options.
+  if (acctOpt !== undefined && Object.hasOwn(acctOpt, "maxRunSize")) {
+    return { present: true, fromAccount: true, value: acctOpt["maxRunSize"] }
+  }
+  if (Object.hasOwn(root, "maxRunSize")) {
+    return { present: true, fromAccount: false, value: root["maxRunSize"] }
+  }
+  return { present: false, fromAccount: false, value: undefined }
+}
+
+function checkRunSize(deps: GuardDeps, account: string, warehouse: Warehouse): void {
+  const entry = effectiveMaxRunSize(deps.options, account)
+  if (!entry.present) return
+  if (entry.value === undefined && !entry.fromAccount) return
+  const limit = typeof entry.value === "string" && Object.hasOwn(DBU_PER_HOUR, entry.value) ? (entry.value as Size) : undefined
+  if (limit === undefined) {
+    throw new DatabricksError(
+      "RUN_SIZE_REFUSED",
+      `The configured maxRunSize for account "${account}" is invalid, so ${describe(warehouse, deps.options)} cannot be checked.`,
+      "Set maxRunSize to a known warehouse size under options.accounts or top-level options.",
+    )
+  }
   const size = sizeOf(warehouse)
-  if (size && sizeRank(size) > sizeRank(limit)) {
+  if (!size) {
+    throw new DatabricksError(
+      "RUN_SIZE_REFUSED",
+      `${describe(warehouse, deps.options)} has an unknown size, so maxRunSize ${limit} cannot be verified.`,
+      "Use a warehouse whose size is in the DBU table, or verify its cluster_size in Databricks.",
+    )
+  }
+  if (sizeRank(size) > sizeRank(limit)) {
     throw new DatabricksError("RUN_SIZE_REFUSED", `${describe(warehouse, deps.options)} is above maxRunSize ${limit}, so an agent may not run on it.`, "Use a smaller warehouse, or raise maxRunSize.")
   }
 }
@@ -106,11 +142,11 @@ async function ensureWarehouse(
     if (state !== "ready") {
       throw new DatabricksError("UNAVAILABLE", `${describe(warehouse, deps.options)} is ${warehouse.state.toLowerCase()}, and this source never starts one.`, "Plan a start with databricks_plan_start and commit it with databricks_start, or pick a warehouse that is already running.")
     }
-    checkRunSize(deps, warehouse)
+    checkRunSize(deps, input.account, warehouse)
     return { warehouse, warnings: [] }
   }
   if (state === "ready") {
-    checkRunSize(deps, warehouse)
+    checkRunSize(deps, input.account, warehouse)
     return { warehouse, warnings: [] }
   }
   if (state === "hopeless") throwRefusal(stoppedRefusal(warehouse, deps.options, warehouse.state))
@@ -119,7 +155,7 @@ async function ensureWarehouse(
     if (!running) {
       throw new DatabricksError("UNAVAILABLE", `${describe(warehouse, deps.options)} is starting and did not reach RUNNING within ${input.wait} seconds.`, "Try again in a few seconds.")
     }
-    checkRunSize(deps, running)
+    checkRunSize(deps, input.account, running)
     return { warehouse: running, warnings: [] }
   }
   // This plugin never starts a warehouse in a read: a start is its own method, with its own ask. A stopped warehouse

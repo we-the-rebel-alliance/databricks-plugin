@@ -13,7 +13,7 @@ const warehouse: Warehouse = { id: "wh-small", name: "small", state: "RUNNING", 
 let readsPrepare = 0
 let providerCalls = 0
 const deps = {
-  options: loadOptions({}),
+  options: loadOptions({ maxSavedReadsPerDay: 5, maxRunSize: "Small" }),
   auth: { account: () => ({ alias: "work", mode: "pat", host: "https://example.cloud.databricks.com", cloud: "aws", features: [], enforcement: "identity" }) },
   databricks: {
     getQuery: async () => { providerCalls += 1; return query },
@@ -26,7 +26,12 @@ const deps = {
       throw new DatabricksError("AUTH_REQUIRED", "The stored sign-in is held by the host and cannot be renewed here.", "Sign in again.")
     },
   },
-  ledger: { totals: async () => ({ startsToday: 0, dbuHoursToday: 0, startsSession: 0, dbuHoursSession: 0, estimate: true }), charge: async () => ({ recorded: true, totals: { startsToday: 0, dbuHoursToday: 0, startsSession: 0, dbuHoursSession: 0, estimate: true } }), starts: async () => [] },
+  ledger: {
+    totals: async () => ({ startsToday: 0, dbuHoursToday: 0, startsSession: 0, dbuHoursSession: 0, estimate: true }),
+    charge: async () => ({ recorded: true, totals: { startsToday: 0, dbuHoursToday: 0, startsSession: 0, dbuHoursSession: 0, estimate: true } }),
+    reserveSavedRead: async () => ({ allowed: true, count: 1, limit: 5, utcDay: "1970-01-01" }),
+    starts: async () => [],
+  },
   clock: { now: () => 0, uuid: () => "id" },
 } as unknown as Deps
 

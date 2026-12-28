@@ -60,7 +60,7 @@ async function setup() {
   }
   const fake = fakeDatabricks({ accounts: [account] })
   const auth = fakeAuth([account], { work: { warehouse: "wh-work", catalog: "main", schema: "sales" } })
-  const options = loadOptions({ access: "all", accounts: { work: { warehouse: "wh-work", catalog: "main", schema: "sales" } }, resultsDir: join(dir, "results") })
+  const options = loadOptions({ access: "all", maxSavedReadsPerDay: 10, maxRunSize: "Small", accounts: { work: { warehouse: "wh-work", catalog: "main", schema: "sales" } }, resultsDir: join(dir, "results") })
   const clock = { now: () => NOW, uuid: () => "fake-uuid" }
   const ledger = createLedger({ path: join(dir, "spend.jsonl"), now: () => new Date(NOW) })
   const databricks = createDatabricksClient({ auth, fetch: fake.fetch, clock, maxAttempts: 1, retryBaseMs: 1 })
@@ -79,7 +79,7 @@ async function setup() {
   const tools = new Map<string, { name: string; options: { permission: string }; execute(input: unknown, context: unknown): Promise<{ output: unknown; content: string }> }>()
   const agents = [{ id: "build", permissions: [] as { action: string; resource: string; effect: "allow" | "deny" | "ask" }[] }]
   const context = {
-    options: { access: "all", accounts: { work: {} } },
+    options: { access: "all", maxSavedReadsPerDay: 10, maxRunSize: "Small", accounts: { work: {} } },
     agent: {
       async transform(callback: (editor: { list(): typeof agents; update(id: string, update: (agent: { permissions: unknown[] }) => void): void }) => void) {
         callback({

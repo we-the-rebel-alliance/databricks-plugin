@@ -1,9 +1,9 @@
 /**
- * Owner identifiers are truthful observations: a person's address stays mailto, a non-address provider subject keeps
- * its provider bytes without host, role or principal segments, and a workspace owner is the workspace's own origin.
+ * Owner identifiers are truthful observations: a person's address stays mailto and a non-address provider subject keeps
+ * its provider bytes without host, role or principal segments.
  */
 import { describe, expect, it } from "vitest"
-import { ownerOf, workspaceOwner } from "../../src/handlers/sources/owner.js"
+import { ownerOf } from "../../src/handlers/sources/owner.js"
 
 const HOST = "https://dbc-work.cloud.databricks.com"
 
@@ -22,10 +22,5 @@ describe("source owner identifiers", () => {
     expect(owner.id).not.toContain(":principal:")
     expect(owner.id).not.toContain(":user:")
     expect(owner.label).toBe("Refresh SP")
-  })
-
-  it("names a workspace page by the workspace origin rather than a fabricated account identity", () => {
-    expect(workspaceOwner(HOST, "work")).toEqual({ id: HOST, label: "work workspace" })
-    expect(workspaceOwner(HOST, "work").id).not.toContain("databricks:")
   })
 })

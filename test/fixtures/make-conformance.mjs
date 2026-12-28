@@ -33,17 +33,14 @@ const event = (source, account, external_id, kind, occurred_at, title, labels, u
     labels,
   })
 
-const page = (source, account, owner, events) => {
-  const ownerId = source === "queries" ? owner.id : new URL(workHost).origin
-  const userId = source === "queries" ? workUserId : ""
-  return eventsListResult(
+const page = (source, account, owner, events) =>
+  eventsListResult(
     { source, account, owner },
     events,
-    encodeBoundCursor({ plugin: "databricks", source, account }, { e: 1, l: 1, o: identityHash(workHost, ownerId, userId) }),
+    encodeBoundCursor({ plugin: "databricks", source, account }, { e: 1, l: 1, o: identityHash(workHost, owner.id, workUserId) }),
     false,
     { asOf },
   )
-}
 
 const queryEvent = event(
   "queries",
