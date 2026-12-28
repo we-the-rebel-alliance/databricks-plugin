@@ -56,8 +56,8 @@ export function ownerOf(identity: Identity, _host: string): Owner {
 }
 
 /**
- * The owner of a source that reads a workspace rather than one person's items (`databricks.runs`): its declaration keeps
- * the identity operation in `probe`, so its pages never assert it and name the workspace's address instead.
+ * The owner of a source that reads a workspace rather than one person's items (`databricks.runs`): both probe and
+ * pages name the workspace's address.
  */
 export function workspaceOwner(host: string, account: string): Owner {
   let origin = host

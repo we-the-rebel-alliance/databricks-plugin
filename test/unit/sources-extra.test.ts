@@ -216,6 +216,111 @@ describe("scope filters and probe scopes", () => {
     expect(answer.scopes).not.toContain("jobs")
   })
 
+  it("matches probe owner to events_list owner for both queries and runs, and keeps identity owner for saved", async () => {
+    const d = deps()
+    for (const source of ["queries", "databricks.queries"] as const) {
+      const probed = (await probe({ account: "work", source }, call(), d)) as { source: string; owner: { id: string; label: string } }
+      const page = (await eventsList({ source: "queries", account: "work" }, call(), d)) as { owner: { id: string; label: string } }
+      expect(probed.source).toBe("queries")
+      expect(probed.owner).toEqual(page.owner)
+      expect(probed.owner.id).toBe("mailto:ana@example.com")
+    }
+    for (const source of ["runs", "databricks.runs"] as const) {
+      const probed = (await probe({ account: "work", source }, call(), d)) as { source: string; owner: { id: string; label: string } }
+      const page = (await eventsList({ source: "runs", account: "work" }, call(), d)) as { owner: { id: string; label: string } }
+      expect(probed.source).toBe("runs")
+      expect(probed.owner).toEqual(page.owner)
+      expect(probed.owner).toEqual({ id: HOST, label: "work workspace" })
+    }
+    const savedProbed = (await probe({ account: "work", source: "databricks.saved" }, call(), d)) as { source: string; owner: { id: string; label: string } }
+    expect(savedProbed.source).toBe("saved")
+    expect(savedProbed.owner.id).toBe("mailto:ana@example.com")
+  })
+
+  it("advances past a moving retention edge after reporting an expired gap for queries and runs", async () => {
+    const day = 24 * 60 * 60_000
+    for (const source of ["queries", "runs"] as const) {
+      for (const advanceMs of [5, 90_000]) {
+        let clockNow = NOW
+        const calls: { history: unknown[]; listRuns: unknown[] } = { history: [], listRuns: [] }
+        const d = deps({ calls })
+        d.clock.now = () => clockNow
+        const since = new Date(NOW - 90 * day).toISOString()
+
+        const page1 = (await eventsList({ source, account: "work", since }, call(), d)) as {
+          events: unknown[]
+          cursor: string
+          more: boolean
+          gap?: { reason: string; since: string }
+        }
+        expect(page1.events).toEqual([])
+        expect(page1.more).toBe(true)
+        expect(page1.gap).toEqual({ reason: "expired", since })
+        expect(source === "queries" ? calls.history.length : calls.listRuns.length).toBe(0)
+
+        clockNow += advanceMs
+        const page2 = (await eventsList({ source, account: "work", cursor: page1.cursor }, call(), d)) as {
+          events: { external_id: string }[]
+          cursor: string
+          more: boolean
+          gap?: { reason: string; since: string }
+        }
+        expect(source === "queries" ? calls.history.length : calls.listRuns.length).toBeGreaterThan(0)
+        expect(page2.events.length).toBeGreaterThan(0)
+        expect(page2.gap).toBeUndefined()
+        expect(page2.more).toBe(false)
+      }
+    }
+  })
+
+  it("reports one expired gap and recovers when a multi-page backfill sleeps past retention", async () => {
+    const day = 24 * 60 * 60_000
+    for (const [source, sleepDays] of [["queries", 45], ["runs", 75]] as const) {
+      let clockNow = NOW
+      const calls: { history: unknown[]; listRuns: unknown[] } = { history: [], listRuns: [] }
+      const d = deps({
+        calls,
+        history: [query("q-old-1", "wh-small"), query("q-old-2", "wh-small")],
+        runs: [run(201, 7), run(202, 7)],
+      })
+      d.clock.now = () => clockNow
+
+      const page1 = (await eventsList({ source, account: "work", limit: 1 }, call(), d)) as {
+        events: unknown[]
+        cursor: string
+        more: boolean
+        gap?: { reason: string; since: string }
+      }
+      expect(page1.events).toHaveLength(1)
+      expect(page1.more).toBe(true)
+      expect(page1.gap).toBeUndefined()
+
+      clockNow += sleepDays * day
+      const callsBeforePage2 = source === "queries" ? calls.history.length : calls.listRuns.length
+      const page2 = (await eventsList({ source, account: "work", cursor: page1.cursor }, call(), d)) as {
+        events: unknown[]
+        cursor: string
+        more: boolean
+        gap?: { reason: string; since: string }
+      }
+      expect(page2.events).toEqual([])
+      expect(page2.more).toBe(true)
+      expect(page2.gap).toEqual({ reason: "expired", since: new Date(END).toISOString() })
+      expect(source === "queries" ? calls.history.length : calls.listRuns.length).toBe(callsBeforePage2)
+
+      clockNow += 5
+      const page3 = (await eventsList({ source, account: "work", cursor: page2.cursor }, call(), d)) as {
+        events: unknown[]
+        cursor: string
+        more: boolean
+        gap?: { reason: string; since: string }
+      }
+      expect(source === "queries" ? calls.history.length : calls.listRuns.length).toBeGreaterThan(callsBeforePage2)
+      expect(page3.gap).toBeUndefined()
+      expect(page3.more).toBe(false)
+    }
+  })
+
   it("surfaces a revoked account credential as NEEDS_SIGN_IN", async () => {
     const d = deps()
     ;(d.databricks as unknown as { history: () => Promise<never> }).history = async () => {

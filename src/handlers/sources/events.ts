@@ -278,8 +278,10 @@ export async function eventsPage(deps: Deps, request: PageRequest): Promise<Even
     if (since < edge) return page([], { e: edge, l: edge, g: 1 }, true, { gap: { reason: "expired", since: iso(since) } })
     state = { e: since - 1, l: Math.max(edge, since - adapter.firstLookbackMs) }
   } else if (state.e < edge) {
-    // The cursor's line is older than the provider keeps: the gap starts at the line, carried, never at "now".
-    return page([], { e: edge, l: edge, g: 1 }, true, state.g === 1 ? {} : { gap: { reason: "expired", since: iso(state.e) } })
+    // The cursor's line is older than the provider keeps: report the gap once at the old line, then advance past a
+    // moving retention edge on the next page instead of repeating empty gap pages.
+    if (state.g !== 1) return page([], { e: edge, l: edge, g: 1 }, true, { gap: { reason: "expired", since: iso(state.e) } })
+    state = { e: edge, l: edge, g: 1 }
   }
   let lost: "expired" | "window-truncated" | undefined
   if (state.l < edge || (state.n !== undefined && state.n < edge)) {
@@ -890,7 +892,7 @@ const runs: Adapter = {
   jamCap: 400,
   keepRows: 250,
   maxTracked: 400,
-  // A run source is a workspace's, not one person's: the page names the workspace account, and probe the identity.
+  // A run source is a workspace's, not one person's: both probe and pages name the workspace account.
   owner: (context) => workspaceOwner(context.deps.auth.account(context.account).host, context.account),
   async walk(context, from, to, capPages) {
     const jobs = jobsOf(context.scope)

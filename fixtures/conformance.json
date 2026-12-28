@@ -767,7 +767,7 @@
     ],
     "status": {
       "name": "databricks",
-      "version": "0.0.0-beta.6",
+      "version": "0.0.0-beta.7",
       "host": {
         "version": "2.6.7",
         "range": "2.6.7",

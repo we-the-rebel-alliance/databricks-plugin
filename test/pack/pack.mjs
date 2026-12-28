@@ -29,7 +29,7 @@ try {
   execFileSync("tar", ["-xzf", archive, "-C", extract])
   const packedDir = join(extract, "package")
   const manifest = JSON.parse(readFileSync(join(packedDir, "package.json"), "utf8"))
-  if (manifest.version !== "0.0.0-beta.6") throw new Error(`the packed version is ${manifest.version}, not 0.0.0-beta.6`)
+  if (manifest.version !== "0.0.0-beta.7") throw new Error(`the packed version is ${manifest.version}, not 0.0.0-beta.7`)
   if (manifest.exports?.["./server"] !== "./dist/index.js") throw new Error("the packed package does not export ./server from dist/index.js")
   if (manifest.capabilities?.version !== 2 || manifest.capabilities?.plugin?.name !== "databricks") throw new Error("the packed manifest is not the databricks v2 manifest")
   if (manifest.capabilities.plugin.host.opencode !== "2.6.7" || manifest.capabilities.plugin.host.tested.length !== 0) throw new Error("the packed host declaration is not the exact 2.6.7 beta host")
