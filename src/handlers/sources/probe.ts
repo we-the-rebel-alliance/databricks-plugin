@@ -6,7 +6,7 @@ import { refusal, RegisterError } from "@we-the-rebel-alliance/plugin-contract/r
 import { probeResult } from "@we-the-rebel-alliance/plugin-contract/events"
 import type { Handler } from "../types.js"
 import { sourceError } from "./errors.js"
-import { ownerOf } from "./owner.js"
+import { ownerOf, workspaceOwner } from "./owner.js"
 import { recordsOf } from "./records.js"
 
 /** The source ids a probe may name: the short name or the descriptor's id. */
@@ -52,7 +52,8 @@ const probe: Handler<"probe"> = async (input, call, deps) => {
     throw sourceError("UNAVAILABLE", "The account sign-in changed while verifying identity.", "Retry the probe for the active sign-in.")
   }
   recordsOf(deps).put(account, host, { userId: me.id, userName: me.userName, ...(me.displayName ? { displayName: me.displayName } : {}), at: deps.clock.now() })
-  return probeResult({ source: name, account, owner: ownerOf(me, host) }, { scopes: token.scopes })
+  const owner = name === "runs" ? workspaceOwner(host, account) : ownerOf(me, host)
+  return probeResult({ source: name, account, owner }, { scopes: token.scopes })
 }
 
 export default probe

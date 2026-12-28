@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.0.0-beta.7 (2026-12-27)
+
+- Updates `@we-the-rebel-alliance/plugin-contract` to `v0.0.0-beta.6` and rebuilds the bundle.
+- Advances expired-window pagination cleanly so a moving retention edge does not repeat empty gap pages (for `databricks.queries` and `databricks.runs`).
+- Reports the workspace owner from `probe` for `databricks.runs` to match `databricks.runs` event pages.
+
 ## 0.0.0-beta.6 (2026-12-27)
 
 - Updates `@we-the-rebel-alliance/plugin-contract` to `v0.0.0-beta.5` (runtime account guard and tool prompting updates) and rebuilds the bundle.
