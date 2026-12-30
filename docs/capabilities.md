@@ -15,7 +15,7 @@ The plugin declares six sources, ten actions, and one bus event.
   type, auto-stop, estimated hourly rate and whether the start policy allows a start.
 - `databricks.jobs` is a free table snapshot of visible jobs: id, name, creator and the state of the latest visible run.
   It needs the `jobs` feature in the account profile.
-- `databricks.catalogs` is a free table snapshot of Unity Catalog catalogs: name, comment and owner.
+- `databricks.catalogs` is a free table snapshot of Unity catalogues: name, comment and owner.
 
 Every source is explicitly classified and private: `databricks.queries` is `code` (personal SQL history), and the
 other five are `work`. A read never starts a warehouse, and the three free snapshots send no statement. `databricks.queries`

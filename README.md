@@ -51,13 +51,13 @@ integration, so two workspaces never share a credential, a permission rule or a 
   microdollars; on stock OpenCode the plan cost is the unknown-price shape in vendor units. A hosted or signed-grant
   authority keeps an exact USD bound.
 - Read SQL warehouses, statements, Query History, jobs and runs, workspace objects and saved queries, and read
-  warehouses, jobs and catalogs as free pull-only table snapshots.
+  warehouses, jobs and catalogues as free pull-only table snapshots.
 - Plan and commit changes: writes, deletes, shares, exports, job and notebook runs, admin changes, saved files,
   cancelled statements and runs, and warehouse stops and starts. Paid commits carry `effect: "ask"`; at `ask-changes`
   every mutating method asks, at `read-only` every mutating method is denied, and free control-plane commits remain
   available at every level. Configured option limits such as `budget`, `maxRows`, `maxStartSize`, `maxRunSize`,
   `maxRunSeconds`, `maxSaveRows` and `maxSaveBytes` still refuse when exceeded.
-- Read new statements and finished job runs as events for automations, with a cursor that survives a restart, and read warehouses, jobs and catalogs as free table snapshots.
+- Read new statements and finished job runs as events for automations, with a cursor that survives a restart, and read warehouses, jobs and catalogues as free table snapshots.
 - Keep several workspaces apart as account aliases, one OpenCode integration each.
 
 ## Contract

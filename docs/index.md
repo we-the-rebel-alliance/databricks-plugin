@@ -6,7 +6,7 @@ only through a plan and a commit.**
 Databricks for OpenCode is for data engineers, analysts and platform teams who want an agent to work in a Databricks
 lakehouse without handing it a free hand. The plugin browses Databricks catalogues, previews one read-only statement at
 a time, reads SQL warehouses, Query History, jobs and saved queries, and turns statements and finished job runs into
-events for automations and reads warehouses, jobs and catalogs as free table snapshots. Access defaults to allow-by-default
+events for automations and reads warehouses, jobs and catalogues as free table snapshots. Access defaults to allow-by-default
 at `all`; `ask-changes` asks for mutating methods and `read-only` denies them, while `effect: "deny"` and user OpenCode
 rules always apply. Paid methods carry `effect: "ask"` with an unknown-price cost in vendor units; free metadata reads,
 previews and uncharged control-plane paths stay available. This plugin is for Databricks workspaces and SQL warehouses,

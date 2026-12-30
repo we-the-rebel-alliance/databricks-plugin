@@ -43,7 +43,7 @@ List the tables in main.default.
 ```
 
 `catalog` reads the Databricks catalogue with free control-plane calls, and the `databricks.catalogs` snapshot offers
-the catalog list as a free table. `table` then reads one table's columns, comment, owner and dependencies for free. A
+the catalogue list as a free table. `table` then reads one table's columns, comment, owner and dependencies for free. A
 sample or lineage query is paid and carries `effect: "ask"`:
 
 ```json
