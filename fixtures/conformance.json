@@ -294,7 +294,7 @@
             "rows": [
               {
                 "id": "wh-small",
-                "name": "Small warehouse",
+                "name": "<redacted:personal>",
                 "state": "RUNNING",
                 "size": "Small",
                 "type": "serverless",
@@ -310,6 +310,7 @@
       },
       "probe": {
         "answer": {
+          "source": "warehouses",
           "account": "work",
           "owner": {
             "id": "mailto:<redacted:email>",
@@ -325,8 +326,7 @@
             "offline_access",
             "jobs"
           ],
-          "trust": "untrusted",
-          "source": "warehouses"
+          "trust": "untrusted"
         }
       }
     },
@@ -355,7 +355,7 @@
             "rows": [
               {
                 "id": 7,
-                "name": "nightly-refresh",
+                "name": "<redacted:personal>",
                 "creator": "Ana Silva",
                 "lastRunState": "SUCCESS"
               }
@@ -367,6 +367,7 @@
       },
       "probe": {
         "answer": {
+          "source": "jobs",
           "account": "work",
           "owner": {
             "id": "mailto:<redacted:email>",
@@ -382,8 +383,7 @@
             "offline_access",
             "jobs"
           ],
-          "trust": "untrusted",
-          "source": "jobs"
+          "trust": "untrusted"
         }
       }
     },
@@ -407,7 +407,7 @@
             ],
             "rows": [
               {
-                "name": "main",
+                "name": "<redacted:personal>",
                 "comment": "Main catalog",
                 "owner": "Ana Silva"
               }
@@ -419,6 +419,7 @@
       },
       "probe": {
         "answer": {
+          "source": "catalogs",
           "account": "work",
           "owner": {
             "id": "mailto:<redacted:email>",
@@ -434,8 +435,7 @@
             "offline_access",
             "jobs"
           ],
-          "trust": "untrusted",
-          "source": "catalogs"
+          "trust": "untrusted"
         }
       }
     }
@@ -807,11 +807,11 @@
     }
   ],
   "grants": {
-    "publicKey": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEALI5r2SSTqJpjQiZ0fU7XEEeBrEvU3LhXG2KsGJfTprs=\n-----END PUBLIC KEY-----\n",
+    "publicKey": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAgUBt7rjokY5xkfl1tdZIIrORurtWMvxxAe10CD1NnDs=\n-----END PUBLIC KEY-----\n",
     "cases": [
       {
         "name": "valid",
-        "token": "eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoiaG9zdF8yMDI2XzEyIiwidHlwIjoicGx1Z2luLWNvbnRyYWN0LWFjdCtqd3QifQ.eyJhdWQiOiJAd2UtdGhlLXJlYmVsLWFsbGlhbmNlL2RhdGFicmlja3MtcGx1Z2luIiwiY29uc3VtZXIiOiJjb25zdW1lcjppbmJveCIsImNhcGFiaWxpdHkiOiJkYXRhYnJpY2tzLndyaXRlIiwiYWNjb3VudCI6IndvcmsiLCJzY29wZSI6e30sImFjdCI6ImRhdGFicmlja3Mud3JpdGUiLCJkaWdlc3QiOiJzaGEyNTY6NmY2ZDVkYWJhNjVhMGFhNGFkNmMxNTAzYjRjNTdmZjljOTkwOWI1YTU5OGFhMmRjMjA2MzRiMjQ0NjUyZDVlYyIsIm1hbmlmZXN0Ijoic2hhMjU2OjhmZDIyZWE4M2ZjN2U0YTE3MDlmMDFlYzc1NGE1NGVmZDY5Y2Y4MDNlMjZjNzFlOTNkZjhhNjQzZTY2OGE5MjIiLCJpYXQiOjE3OTk5OTk5OTUsImV4cCI6MTgwMDAwMDA1NSwianRpIjoiZGF0YWJyaWNrc19maXh0dXJlX3ZhbGlkXzEiLCJjZm0iOnRydWV9.e1vfcJPnin-AfxwJ9PaqX08JTj-comqIra56Jd-0bJ_vq3dJaeUt7AFDi601e4-hOMwoXbGSqgpmZ0sopdJKAw",
+        "token": "eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoiaG9zdF8yMDI2XzEyIiwidHlwIjoicGx1Z2luLWNvbnRyYWN0LWFjdCtqd3QifQ.eyJhdWQiOiJAd2UtdGhlLXJlYmVsLWFsbGlhbmNlL2RhdGFicmlja3MtcGx1Z2luIiwiY29uc3VtZXIiOiJjb25zdW1lcjppbmJveCIsImNhcGFiaWxpdHkiOiJkYXRhYnJpY2tzLndyaXRlIiwiYWNjb3VudCI6IndvcmsiLCJzY29wZSI6e30sImFjdCI6ImRhdGFicmlja3Mud3JpdGUiLCJkaWdlc3QiOiJzaGEyNTY6NmY2ZDVkYWJhNjVhMGFhNGFkNmMxNTAzYjRjNTdmZjljOTkwOWI1YTU5OGFhMmRjMjA2MzRiMjQ0NjUyZDVlYyIsIm1hbmlmZXN0Ijoic2hhMjU2OmM3MTIxZmI1Mzc2YjBlZjc0MmRlZjdlY2Q5ZjMyNDlkMzEyNWNkOGFmZGNhMDE2Y2MyZTNmZjBmYzQ0YTBhZTEiLCJpYXQiOjE3OTk5OTk5OTUsImV4cCI6MTgwMDAwMDA1NSwianRpIjoiZGF0YWJyaWNrc19maXh0dXJlX3ZhbGlkXzEiLCJjZm0iOnRydWV9.m6Fboa5pINqq0G4YjDs71OGYE4VpaQvmTgQImYPLO893lWrH_OyDuIx0YK_yyHOwIkWHCc4WSzFw3S9lmvK1CA",
         "input": {
           "planId": "plan_fixture_1"
         },
@@ -825,7 +825,7 @@
           "capability": "databricks.write",
           "account": "work",
           "scope": {},
-          "manifest": "sha256:8fd22ea83fc7e4a1709f01ec754a54efd69cf803e26c71e93df8a643e668a922",
+          "manifest": "sha256:c7121fb5376b0ef742def7ecd9f3249d3125cd8afdca016cc2e3ff0fc44a0ae1",
           "now": 1800000000
         },
         "store": {
@@ -837,7 +837,7 @@
       },
       {
         "name": "wrong-audience",
-        "token": "eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoiaG9zdF8yMDI2XzEyIiwidHlwIjoicGx1Z2luLWNvbnRyYWN0LWFjdCtqd3QifQ.eyJhdWQiOiJAd2UtdGhlLXJlYmVsLWFsbGlhbmNlL290aGVyLXBsdWdpbiIsImNvbnN1bWVyIjoiY29uc3VtZXI6aW5ib3giLCJjYXBhYmlsaXR5IjoiZGF0YWJyaWNrcy53cml0ZSIsImFjY291bnQiOiJ3b3JrIiwic2NvcGUiOnt9LCJhY3QiOiJkYXRhYnJpY2tzLndyaXRlIiwiZGlnZXN0Ijoic2hhMjU2OjZmNmQ1ZGFiYTY1YTBhYTRhZDZjMTUwM2I0YzU3ZmY5Yzk5MDliNWE1OThhYTJkYzIwNjM0YjI0NDY1MmQ1ZWMiLCJtYW5pZmVzdCI6InNoYTI1Njo4ZmQyMmVhODNmYzdlNGExNzA5ZjAxZWM3NTRhNTRlZmQ2OWNmODAzZTI2YzcxZTkzZGY4YTY0M2U2NjhhOTIyIiwiaWF0IjoxNzk5OTk5OTk1LCJleHAiOjE4MDAwMDAwNTUsImp0aSI6ImRhdGFicmlja3NfZml4dHVyZV93cm9uZ19hdWRpZW5jZV8xIiwiY2ZtIjp0cnVlfQ.DrNaYwXR6xUiQUKdXwQlzMts7cTKLtumR06GQPOe-eX-KlYthPxytSOxExNx9Yqtp1WnAfEEh2GavXjpluDtBw",
+        "token": "eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoiaG9zdF8yMDI2XzEyIiwidHlwIjoicGx1Z2luLWNvbnRyYWN0LWFjdCtqd3QifQ.eyJhdWQiOiJAd2UtdGhlLXJlYmVsLWFsbGlhbmNlL290aGVyLXBsdWdpbiIsImNvbnN1bWVyIjoiY29uc3VtZXI6aW5ib3giLCJjYXBhYmlsaXR5IjoiZGF0YWJyaWNrcy53cml0ZSIsImFjY291bnQiOiJ3b3JrIiwic2NvcGUiOnt9LCJhY3QiOiJkYXRhYnJpY2tzLndyaXRlIiwiZGlnZXN0Ijoic2hhMjU2OjZmNmQ1ZGFiYTY1YTBhYTRhZDZjMTUwM2I0YzU3ZmY5Yzk5MDliNWE1OThhYTJkYzIwNjM0YjI0NDY1MmQ1ZWMiLCJtYW5pZmVzdCI6InNoYTI1NjpjNzEyMWZiNTM3NmIwZWY3NDJkZWY3ZWNkOWYzMjQ5ZDMxMjVjZDhhZmRjYTAxNmNjMmUzZmYwZmM0NGEwYWUxIiwiaWF0IjoxNzk5OTk5OTk1LCJleHAiOjE4MDAwMDAwNTUsImp0aSI6ImRhdGFicmlja3NfZml4dHVyZV93cm9uZ19hdWRpZW5jZV8xIiwiY2ZtIjp0cnVlfQ.oa2xe_GTVKOHVOjHDU9hnP47kqX9SpEcxuGEmwp9lOY0K0jK-RNm9VCFeW2DfDIwZ-zNx-JbP7kjqXLA8XdwBw",
         "input": {
           "planId": "plan_fixture_1"
         },
@@ -851,7 +851,7 @@
           "capability": "databricks.write",
           "account": "work",
           "scope": {},
-          "manifest": "sha256:8fd22ea83fc7e4a1709f01ec754a54efd69cf803e26c71e93df8a643e668a922",
+          "manifest": "sha256:c7121fb5376b0ef742def7ecd9f3249d3125cd8afdca016cc2e3ff0fc44a0ae1",
           "now": 1800000000
         },
         "store": {
@@ -864,7 +864,7 @@
       },
       {
         "name": "digest-mismatch",
-        "token": "eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoiaG9zdF8yMDI2XzEyIiwidHlwIjoicGx1Z2luLWNvbnRyYWN0LWFjdCtqd3QifQ.eyJhdWQiOiJAd2UtdGhlLXJlYmVsLWFsbGlhbmNlL2RhdGFicmlja3MtcGx1Z2luIiwiY29uc3VtZXIiOiJjb25zdW1lcjppbmJveCIsImNhcGFiaWxpdHkiOiJkYXRhYnJpY2tzLndyaXRlIiwiYWNjb3VudCI6IndvcmsiLCJzY29wZSI6e30sImFjdCI6ImRhdGFicmlja3Mud3JpdGUiLCJkaWdlc3QiOiJzaGEyNTY6NmY2ZDVkYWJhNjVhMGFhNGFkNmMxNTAzYjRjNTdmZjljOTkwOWI1YTU5OGFhMmRjMjA2MzRiMjQ0NjUyZDVlYyIsIm1hbmlmZXN0Ijoic2hhMjU2OjhmZDIyZWE4M2ZjN2U0YTE3MDlmMDFlYzc1NGE1NGVmZDY5Y2Y4MDNlMjZjNzFlOTNkZjhhNjQzZTY2OGE5MjIiLCJpYXQiOjE3OTk5OTk5OTUsImV4cCI6MTgwMDAwMDA1NSwianRpIjoiZGF0YWJyaWNrc19maXh0dXJlX2RpZ2VzdF8xIiwiY2ZtIjp0cnVlfQ.yRtXbYENoNCs025GjwsZoCrxZtw1wAlZ319a2gJ-yvo3l1zKZHXhl5v4XSVF4vjbhTLNmGHOljkdszJCnUtrCw",
+        "token": "eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoiaG9zdF8yMDI2XzEyIiwidHlwIjoicGx1Z2luLWNvbnRyYWN0LWFjdCtqd3QifQ.eyJhdWQiOiJAd2UtdGhlLXJlYmVsLWFsbGlhbmNlL2RhdGFicmlja3MtcGx1Z2luIiwiY29uc3VtZXIiOiJjb25zdW1lcjppbmJveCIsImNhcGFiaWxpdHkiOiJkYXRhYnJpY2tzLndyaXRlIiwiYWNjb3VudCI6IndvcmsiLCJzY29wZSI6e30sImFjdCI6ImRhdGFicmlja3Mud3JpdGUiLCJkaWdlc3QiOiJzaGEyNTY6NmY2ZDVkYWJhNjVhMGFhNGFkNmMxNTAzYjRjNTdmZjljOTkwOWI1YTU5OGFhMmRjMjA2MzRiMjQ0NjUyZDVlYyIsIm1hbmlmZXN0Ijoic2hhMjU2OmM3MTIxZmI1Mzc2YjBlZjc0MmRlZjdlY2Q5ZjMyNDlkMzEyNWNkOGFmZGNhMDE2Y2MyZTNmZjBmYzQ0YTBhZTEiLCJpYXQiOjE3OTk5OTk5OTUsImV4cCI6MTgwMDAwMDA1NSwianRpIjoiZGF0YWJyaWNrc19maXh0dXJlX2RpZ2VzdF8xIiwiY2ZtIjp0cnVlfQ.UyGgCN46BOl6b4ETQll0Rd3RNzWnD27OaXXdVHreVWOBLSO2fzJlRWXyf-8oE66rL0D1fSE7CbOgZatBd0BoBA",
         "input": {
           "planId": "plan_fixture_2"
         },
@@ -878,7 +878,7 @@
           "capability": "databricks.write",
           "account": "work",
           "scope": {},
-          "manifest": "sha256:8fd22ea83fc7e4a1709f01ec754a54efd69cf803e26c71e93df8a643e668a922",
+          "manifest": "sha256:c7121fb5376b0ef742def7ecd9f3249d3125cd8afdca016cc2e3ff0fc44a0ae1",
           "now": 1800000000
         },
         "store": {
@@ -891,7 +891,7 @@
       },
       {
         "name": "expired",
-        "token": "eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoiaG9zdF8yMDI2XzEyIiwidHlwIjoicGx1Z2luLWNvbnRyYWN0LWFjdCtqd3QifQ.eyJhdWQiOiJAd2UtdGhlLXJlYmVsLWFsbGlhbmNlL2RhdGFicmlja3MtcGx1Z2luIiwiY29uc3VtZXIiOiJjb25zdW1lcjppbmJveCIsImNhcGFiaWxpdHkiOiJkYXRhYnJpY2tzLndyaXRlIiwiYWNjb3VudCI6IndvcmsiLCJzY29wZSI6e30sImFjdCI6ImRhdGFicmlja3Mud3JpdGUiLCJkaWdlc3QiOiJzaGEyNTY6NmY2ZDVkYWJhNjVhMGFhNGFkNmMxNTAzYjRjNTdmZjljOTkwOWI1YTU5OGFhMmRjMjA2MzRiMjQ0NjUyZDVlYyIsIm1hbmlmZXN0Ijoic2hhMjU2OjhmZDIyZWE4M2ZjN2U0YTE3MDlmMDFlYzc1NGE1NGVmZDY5Y2Y4MDNlMjZjNzFlOTNkZjhhNjQzZTY2OGE5MjIiLCJpYXQiOjE3OTk5OTk4ODAsImV4cCI6MTc5OTk5OTk0MCwianRpIjoiZGF0YWJyaWNrc19maXh0dXJlX2V4cGlyZWRfMSIsImNmbSI6dHJ1ZX0.cBJZaWGX_5kaq5Zgr5wEaHSz0f1_3_lg4rmQsIElXpRF0B688lKg8ihxSFVGuD20dPi5WWtp7dq5No6pUrteCQ",
+        "token": "eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoiaG9zdF8yMDI2XzEyIiwidHlwIjoicGx1Z2luLWNvbnRyYWN0LWFjdCtqd3QifQ.eyJhdWQiOiJAd2UtdGhlLXJlYmVsLWFsbGlhbmNlL2RhdGFicmlja3MtcGx1Z2luIiwiY29uc3VtZXIiOiJjb25zdW1lcjppbmJveCIsImNhcGFiaWxpdHkiOiJkYXRhYnJpY2tzLndyaXRlIiwiYWNjb3VudCI6IndvcmsiLCJzY29wZSI6e30sImFjdCI6ImRhdGFicmlja3Mud3JpdGUiLCJkaWdlc3QiOiJzaGEyNTY6NmY2ZDVkYWJhNjVhMGFhNGFkNmMxNTAzYjRjNTdmZjljOTkwOWI1YTU5OGFhMmRjMjA2MzRiMjQ0NjUyZDVlYyIsIm1hbmlmZXN0Ijoic2hhMjU2OmM3MTIxZmI1Mzc2YjBlZjc0MmRlZjdlY2Q5ZjMyNDlkMzEyNWNkOGFmZGNhMDE2Y2MyZTNmZjBmYzQ0YTBhZTEiLCJpYXQiOjE3OTk5OTk4ODAsImV4cCI6MTc5OTk5OTk0MCwianRpIjoiZGF0YWJyaWNrc19maXh0dXJlX2V4cGlyZWRfMSIsImNmbSI6dHJ1ZX0.UjvAEf3LEzMLyy42LrSuBs2Mwc1TvjP69k18l42B3qJtQvCUjNG4RhzWA9g1G4UyAzoTZmK8Wq7FBNZLfPR2CA",
         "input": {
           "planId": "plan_fixture_1"
         },
@@ -905,7 +905,7 @@
           "capability": "databricks.write",
           "account": "work",
           "scope": {},
-          "manifest": "sha256:8fd22ea83fc7e4a1709f01ec754a54efd69cf803e26c71e93df8a643e668a922",
+          "manifest": "sha256:c7121fb5376b0ef742def7ecd9f3249d3125cd8afdca016cc2e3ff0fc44a0ae1",
           "now": 1800000000
         },
         "store": {
@@ -918,7 +918,7 @@
       },
       {
         "name": "replayed",
-        "token": "eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoiaG9zdF8yMDI2XzEyIiwidHlwIjoicGx1Z2luLWNvbnRyYWN0LWFjdCtqd3QifQ.eyJhdWQiOiJAd2UtdGhlLXJlYmVsLWFsbGlhbmNlL2RhdGFicmlja3MtcGx1Z2luIiwiY29uc3VtZXIiOiJjb25zdW1lcjppbmJveCIsImNhcGFiaWxpdHkiOiJkYXRhYnJpY2tzLndyaXRlIiwiYWNjb3VudCI6IndvcmsiLCJzY29wZSI6e30sImFjdCI6ImRhdGFicmlja3Mud3JpdGUiLCJkaWdlc3QiOiJzaGEyNTY6NmY2ZDVkYWJhNjVhMGFhNGFkNmMxNTAzYjRjNTdmZjljOTkwOWI1YTU5OGFhMmRjMjA2MzRiMjQ0NjUyZDVlYyIsIm1hbmlmZXN0Ijoic2hhMjU2OjhmZDIyZWE4M2ZjN2U0YTE3MDlmMDFlYzc1NGE1NGVmZDY5Y2Y4MDNlMjZjNzFlOTNkZjhhNjQzZTY2OGE5MjIiLCJpYXQiOjE3OTk5OTk5OTUsImV4cCI6MTgwMDAwMDA1NSwianRpIjoiZGF0YWJyaWNrc19maXh0dXJlX3ZhbGlkXzEiLCJjZm0iOnRydWV9.e1vfcJPnin-AfxwJ9PaqX08JTj-comqIra56Jd-0bJ_vq3dJaeUt7AFDi601e4-hOMwoXbGSqgpmZ0sopdJKAw",
+        "token": "eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoiaG9zdF8yMDI2XzEyIiwidHlwIjoicGx1Z2luLWNvbnRyYWN0LWFjdCtqd3QifQ.eyJhdWQiOiJAd2UtdGhlLXJlYmVsLWFsbGlhbmNlL2RhdGFicmlja3MtcGx1Z2luIiwiY29uc3VtZXIiOiJjb25zdW1lcjppbmJveCIsImNhcGFiaWxpdHkiOiJkYXRhYnJpY2tzLndyaXRlIiwiYWNjb3VudCI6IndvcmsiLCJzY29wZSI6e30sImFjdCI6ImRhdGFicmlja3Mud3JpdGUiLCJkaWdlc3QiOiJzaGEyNTY6NmY2ZDVkYWJhNjVhMGFhNGFkNmMxNTAzYjRjNTdmZjljOTkwOWI1YTU5OGFhMmRjMjA2MzRiMjQ0NjUyZDVlYyIsIm1hbmlmZXN0Ijoic2hhMjU2OmM3MTIxZmI1Mzc2YjBlZjc0MmRlZjdlY2Q5ZjMyNDlkMzEyNWNkOGFmZGNhMDE2Y2MyZTNmZjBmYzQ0YTBhZTEiLCJpYXQiOjE3OTk5OTk5OTUsImV4cCI6MTgwMDAwMDA1NSwianRpIjoiZGF0YWJyaWNrc19maXh0dXJlX3ZhbGlkXzEiLCJjZm0iOnRydWV9.m6Fboa5pINqq0G4YjDs71OGYE4VpaQvmTgQImYPLO893lWrH_OyDuIx0YK_yyHOwIkWHCc4WSzFw3S9lmvK1CA",
         "input": {
           "planId": "plan_fixture_1"
         },
@@ -932,7 +932,7 @@
           "capability": "databricks.write",
           "account": "work",
           "scope": {},
-          "manifest": "sha256:8fd22ea83fc7e4a1709f01ec754a54efd69cf803e26c71e93df8a643e668a922",
+          "manifest": "sha256:c7121fb5376b0ef742def7ecd9f3249d3125cd8afdca016cc2e3ff0fc44a0ae1",
           "now": 1800000000
         },
         "store": {
@@ -953,7 +953,7 @@
     ],
     "status": {
       "name": "databricks",
-      "version": "0.0.10",
+      "version": "0.0.11",
       "host": {
         "version": "2.6.7",
         "range": "2.6.7",

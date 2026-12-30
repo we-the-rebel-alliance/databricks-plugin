@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.0.11] - 2026-12-30
+
+- Removes inert pre-v0.8.3 `effect: "ask"` prose from `README.md`, `docs/`, `skills/` and the manifest and method descriptions, and states the allow-by-default permission model: `options.access: "all"` allows methods by default, `ask-changes` prompts mutating calls, `read-only` denies them, and explicit user OpenCode rules plus configured option and cost limits always apply.
+- Aligns `README.md` to the canonical ten-section order: What it does, Contract, Highlights, 30-second start, Documentation, Capabilities, Errors, Development, Release and Licence, with the generated capabilities and errors sections under their own headings.
+- Covers all six sources (`databricks.queries`, `databricks.runs`, `databricks.saved`, `databricks.warehouses`, `databricks.jobs`, `databricks.catalogs`) and all ten actions explicitly in `skills/databricks/SKILL.md`, and adds a skill coverage test.
+- Updates install pins, documentation, `SUPPORTED.md`, the conformance fixture, `package.json`, `package-lock.json` and `dist/index.js` to `0.0.11`.
+
 ## 0.0.10 (2026-12-30)
 
 - Updates `@we-the-rebel-alliance/plugin-contract` to `v0.8.3` (`cccf84a31421717b335bde9f7d06bf86e5a863ec`) and rebuilds the bundle.

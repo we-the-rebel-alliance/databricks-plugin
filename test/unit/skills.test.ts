@@ -1,8 +1,24 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
+import { fileURLToPath } from "node:url"
 import { describe, expect, it } from "vitest"
 import { readSkills } from "../../src/skills.js"
+
+const ROOT = fileURLToPath(new URL("../..", import.meta.url))
+const packageJson = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")) as {
+  readonly capabilities: {
+    readonly sources: readonly { readonly id: string }[]
+    readonly actions: readonly { readonly id: string }[]
+  }
+}
+
+function skillText(): string {
+  return readdirSync(join(ROOT, "skills"), { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => readFileSync(join(ROOT, "skills", entry.name, "SKILL.md"), "utf8"))
+    .join("\n")
+}
 
 function read(frontmatter: string, directoryName = "demo"): ReturnType<typeof readSkills> {
   const directory = mkdtempSync(join(tmpdir(), "databricks-skill-"))
@@ -36,5 +52,26 @@ describe("the skill loader", () => {
 
   it("refuses a name that is not its directory", () => {
     expect(() => read("description: A real description", "other")).toThrow(/names "demo", not its directory "other"/)
+  })
+})
+
+describe("the packaged skill coverage", () => {
+  it("covers every declared source and every declared action", () => {
+    const text = skillText()
+    expect(packageJson.capabilities.sources.map((source) => source.id).sort()).toEqual([
+      "databricks.catalogs",
+      "databricks.jobs",
+      "databricks.queries",
+      "databricks.runs",
+      "databricks.saved",
+      "databricks.warehouses",
+    ])
+    for (const source of packageJson.capabilities.sources) {
+      expect(text, `no skill names the ${source.id} source`).toContain(source.id)
+    }
+    expect(packageJson.capabilities.actions).toHaveLength(10)
+    for (const action of packageJson.capabilities.actions) {
+      expect(text, `no skill names the ${action.id} action`).toContain(action.id)
+    }
   })
 })
