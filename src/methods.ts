@@ -99,7 +99,7 @@ export const METHODS = [
     accounts: "optional",
     effect: "ask",
     operations: unique([...READ_PATH, "sql.statements.query"]),
-    description: "One table or view: columns, masks, row filter, view definition and dependencies for free; a sample or lineage carries effect ask because the warehouse statement can bill.",
+    description: "One table or view: columns, masks, row filter, view definition and dependencies for free; a sample or lineage runs a warehouse statement that can bill.",
   },
   {
     name: "warehouses",
@@ -114,7 +114,7 @@ export const METHODS = [
     accounts: "optional",
     effect: "ask",
     operations: unique([...READ_PATH, "sql.statements.query"]),
-    description: "Validate a read without running it: EXPLAIN of the wrapped query, cancelled by Databricks at 50 seconds. It carries effect ask because the warehouse statement can bill.",
+    description: "Validate a read without running it: EXPLAIN of the wrapped query, cancelled by Databricks at 50 seconds. The warehouse statement can bill.",
   },
   {
     name: "query",
@@ -122,7 +122,7 @@ export const METHODS = [
     accounts: "optional",
     effect: "ask",
     operations: unique([...READ_PATH, "sql.statements.query"]),
-    description: "Run one read-only query through the read path, with row and byte caps, on a running warehouse; it carries effect ask because the warehouse statement bills.",
+    description: "Run one read-only query through the read path, with row and byte caps, on a running warehouse; the warehouse statement bills.",
   },
   {
     name: "statement",
@@ -144,7 +144,7 @@ export const METHODS = [
     accounts: "optional",
     effect: "ask",
     operations: unique([...READ_PATH, "sql.statements.query"]),
-    description: "One aggregate query that summarises chosen columns of a table or query; it carries effect ask because the warehouse statement bills.",
+    description: "One aggregate query that summarises chosen columns of a table or query; the warehouse statement bills.",
   },
   {
     name: "jobs",
@@ -253,7 +253,7 @@ export const METHODS = [
     accounts: "optional",
     effect: "ask",
     operations: ["sql.queries.get", "sql.warehouses.get", "sql.statements.query", "sql.statements.get", "unity-catalog.tables.get", "unity-catalog.functions.get", "scim.me.get"],
-    description: "The databricks.saved snapshot: one saved query bound by exact scope and hash on a running warehouse; it carries effect ask because the warehouse statement bills.",
+    description: "The databricks.saved snapshot: one saved query bound by exact scope and hash on a running warehouse; the warehouse statement bills.",
   },
   {
     name: "save",
@@ -262,7 +262,7 @@ export const METHODS = [
     effect: "ask",
     commits: "plan_save",
     operations: unique([...READ_PATH, "sql.statements.query", "sql.statements.get"]),
-    description: "Commit a save plan: run the read and write the full result to a file under the results directory: { planId } only. It carries effect ask before running.",
+    description: "Commit a save plan: run the read and write the full result to a file under the results directory: { planId } only.",
   },
   {
     name: "write",
@@ -271,7 +271,7 @@ export const METHODS = [
     effect: "ask",
     commits: "plan_write",
     operations: unique([...CHANGE_PATH, "sql.statements.change"]),
-    description: "Commit a write plan: { planId } only. It carries effect ask before running the SQL change.",
+    description: "Commit a write plan: { planId } only.",
   },
   {
     name: "delete",
@@ -280,7 +280,7 @@ export const METHODS = [
     effect: "ask",
     commits: "plan_delete",
     operations: unique([...CHANGE_PATH, "sql.statements.change"]),
-    description: "Commit a delete plan: { planId } only. It carries effect ask before running the destructive change.",
+    description: "Commit a delete plan: { planId } only.",
   },
   {
     name: "share",
@@ -289,7 +289,7 @@ export const METHODS = [
     effect: "ask",
     commits: "plan_share",
     operations: unique([...CHANGE_PATH, "sql.statements.change"]),
-    description: "Commit a share plan (grants, owners, masks, filters, tags): { planId } only. It carries effect ask before running the change.",
+    description: "Commit a share plan (grants, owners, masks, filters, tags): { planId } only.",
   },
   {
     name: "export",
@@ -298,7 +298,7 @@ export const METHODS = [
     effect: "ask",
     commits: "plan_export",
     operations: unique([...CHANGE_PATH, "sql.statements.change"]),
-    description: "Commit an export plan, where data leaves the governed boundary: { planId } only. It carries effect ask before running the change.",
+    description: "Commit an export plan, where data leaves the governed boundary: { planId } only.",
   },
   {
     name: "run",
@@ -307,7 +307,7 @@ export const METHODS = [
     effect: "ask",
     commits: "plan_run",
     operations: unique([...CHANGE_PATH, "sql.statements.change", "jobs.jobs.get", "jobs.jobs.runNow", "jobs.runs.submit"]),
-    description: "Commit a run plan: a SQL script, EXECUTE IMMEDIATE or CALL, a job run, or a one-time notebook run: { planId } only. It carries effect ask before running.",
+    description: "Commit a run plan: a SQL script, EXECUTE IMMEDIATE or CALL, a job run, or a one-time notebook run: { planId } only.",
   },
   {
     name: "admin",
@@ -316,7 +316,7 @@ export const METHODS = [
     effect: "ask",
     commits: "plan_admin",
     operations: unique([...CHANGE_PATH, "sql.statements.change", "sql.warehouses.edit"]),
-    description: "Commit an admin plan (connections, credentials, locations, warehouse edits): { planId } only. SQL admin statements carry effect ask and bill; a control-plane warehouse edit is free.",
+    description: "Commit an admin plan (connections, credentials, locations, warehouse edits): { planId } only. SQL admin statements bill at the warehouse rate; a control-plane warehouse edit is free.",
   },
   {
     name: "cancel",
@@ -343,7 +343,7 @@ export const METHODS = [
     effect: "ask",
     commits: "plan_start",
     operations: ["sql.warehouses.get", "sql.warehouses.start"],
-    description: "Commit a start plan for a stopped SQL warehouse; it carries effect ask and bills until it auto-stops: { planId } only.",
+    description: "Commit a start plan for a stopped SQL warehouse; it bills until it auto-stops: { planId } only.",
   },
   {
     name: "probe",

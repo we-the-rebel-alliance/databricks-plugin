@@ -43,11 +43,12 @@ refuses when `maxRunSize` is set and the warehouse size is unknown. A completed 
 measured usage: whole DBU counts when available and billed USD microdollars. No unpriced call or database unit is
 converted to dollars and no zero placeholder is reported.
 
-Every read that can submit a billed statement carries `effect: ask`; every commit that can spend (`save`, `write`,
-`delete`, `share`, `export`, `run`, `admin`, `start`) also carries `effect: ask`. Under `options.access`, `all` allows
-methods by default, `ask-changes` asks for every mutating method and `read-only` denies every mutating method; an
-`effect: "deny"` and any user OpenCode rule always apply. Previews resolve their targets and report units, a finite
-conditional upper bound in whole USD microdollars, unverified price provenance and what remains unknown. A free preview
+Every read that can submit a billed statement and every commit that can spend (`save`, `write`, `delete`, `share`,
+`export`, `run`, `admin`, `start`) runs on metered warehouse or compute capacity under the same access rules. Under
+`options.access`, `all` allows methods by default, `ask-changes` prompts mutating calls and `read-only` denies them;
+explicit user OpenCode rules, `effect: "deny"` and configured option and cost limits always apply. Previews resolve
+their targets and report units, a finite conditional upper bound in whole USD microdollars, unverified price provenance
+and what remains unknown. A free preview
 sends no statement: `plan_save` defers a path-sensitive read's `current_path()` check to paid execution, and runs it
 when confirmed. Auto-stop 0 or another unknown bound yields null bounds and an explicit gap, never a zero-dollar price.
 On stock OpenCode paid operations carry an unknown-price cost shape in vendor units; a configured rate, plugin budget

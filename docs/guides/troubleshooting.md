@@ -20,10 +20,10 @@ aliases `status` lists. `status` is the real list.
 
 A read or a plan never starts a warehouse. Its refusal names `databricks_start`, whose plan is `databricks_plan_start`:
 the plan checks the start policy and answers the least estimate and conditional upper bound for a start. A commit for a
-stopped warehouse carries `effect: "ask"` and an unknown-price cost in vendor units; `ask-changes` asks fresh and
-`read-only` refuses it, while `all` allows it unless your OpenCode rules ask or deny. A plan for an already running
-warehouse sends nothing and remains a free no-op. Use a warehouse that is already running, or change the access level or
-rules to suit your confirmation policy.
+stopped warehouse bills until it auto-stops and uses an unknown-price cost in vendor units; `ask-changes` asks fresh and
+`read-only` denies it, while `all` allows it by default unless explicit user OpenCode rules ask or deny, and configured
+option and cost limits always apply. A plan for an already running warehouse sends nothing and remains a free no-op.
+Use a warehouse that is already running, or change the access level or rules to suit your confirmation policy.
 
 ## A read is refused as more than one statement
 
@@ -51,7 +51,7 @@ Use `status` if the state is still unclear.
 
 ## `HOST_UNTESTED`
 
-`v0.0.10` is a release for OpenCode 2.6.7; other releases start and `status` reports them as untested. Only a
+`v0.0.11` is a release for OpenCode 2.6.7; other releases start and `status` reports them as untested. Only a
 missing host function refuses. `allowUntestedHost` is accepted and has no effect.
 
 ## The docs site does not build

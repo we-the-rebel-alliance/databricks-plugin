@@ -30,10 +30,10 @@ with no default), persisted per account, workspace host and UTC day in `$XDG_STA
 query submission. A warehouse with an unknown size is refused when `maxRunSize` is set. A page reports only
 independently verified measured usage: DBU counts when whole and billed USD microdollars, never a fabricated zero or an
 unverified configured-rate estimate. Reads that can submit a billed statement (`query`,
-`explain`, `profile`, `table` with sample or lineage, `saved_read`) carry `effect: ask`. The default `access: "all"` allows
-methods by default; `ask-changes` asks for every mutating method and `read-only` denies them, while `effect: "deny"` and
-user OpenCode rules always apply. Paid operations use an unknown-price cost in vendor units; metadata-only `table` reads
-stay free.
+`explain`, `profile`, `table` with sample or lineage, `saved_read`) run on a metered warehouse. Permissions are
+allow-by-default under `options.access: "all"`; `ask-changes` prompts mutating calls and `read-only` denies them, while
+explicit user OpenCode rules and configured option and cost limits always apply. Paid operations use an unknown-price
+cost in vendor units; metadata-only `table` reads stay free.
 
 ## Methods
 
@@ -53,11 +53,12 @@ Every non-read method has its own plan method: the six change classes have `plan
 `run` is class `delete`: a SQL script, a job run or a notebook run can change or drop anything its identity can reach,
 and its effects are not known before it runs. The stricter class is the safe one.
 
-`start` is class `write` with effect `ask`: it is the only method that starts a warehouse, it is asked at `ask-changes`,
-denied at `read-only`, and allowed by default at `all` unless your OpenCode rules ask or deny. Every commit that can
-spend (`save`, `write`, `delete`, `share`, `export`, `run`, `admin`, `start`) carries `effect: ask`. A read or a plan
-never starts one: a stopped warehouse refuses with the start method as its next step, so the start's bill is never
-hidden inside a change the person approved for another reason.
+`start` is class `write`: it is the only method that starts a warehouse, it is asked at `ask-changes`, denied at
+`read-only`, and allowed by default at `all` unless explicit user OpenCode rules ask or deny. Every commit that can
+spend (`save`, `write`, `delete`, `share`, `export`, `run`, `admin`, `start`) bills at the warehouse or compute rate,
+and configured option and cost limits always apply and refuse when exceeded. A read or a plan never starts one: a
+stopped warehouse refuses with the start method as its next step, so the start's bill is never hidden inside a change
+the person approved for another reason.
 
 Every preview resolves its targets and answers a `cost` object with the units, a conditional upper bound in whole USD
 microdollars (`boundUsdMicros`), an estimate field clearly separated from a guaranteed upper bound (which stays null),
@@ -83,8 +84,9 @@ elapsed execution time when a statement finishes; billed usage is reconciled sep
 - Each action's input is the preview method's input without the account selector, and every rendered property carries a
   title, so a host can render the fields before the person commits. A declined export is never run.
 - A commit over RPC may carry a host-signed action grant. The plugin reads the host's published Ed25519 public key and
-  records each grant's `jti` once in OpenCode storage. At `ask-changes` every mutating method asks fresh, at `read-only`
-  every mutating method is denied, and at `all` an allow rule applies unless a user OpenCode rule says otherwise.
+  records each grant's `jti` once in OpenCode storage. At `ask-changes` every mutating method prompts fresh, at
+  `read-only` every mutating method is denied, and at `all` an allow rule applies unless explicit user OpenCode rules
+  say otherwise; configured option and cost limits always apply.
   Replaying a completed plan returns its first result without dispatching again; an uncertain submit stays used and is
   never retried automatically.
 

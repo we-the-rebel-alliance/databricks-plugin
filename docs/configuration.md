@@ -39,7 +39,7 @@ An example with two accounts:
 {
   "plugins": [
     {
-      "package": "github:we-the-rebel-alliance/databricks-plugin#v0.0.10",
+      "package": "github:we-the-rebel-alliance/databricks-plugin#v0.0.11",
       "options": {
         "access": "ask-changes",
         "accounts": {
