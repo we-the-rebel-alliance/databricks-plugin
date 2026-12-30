@@ -37,38 +37,42 @@ plugin-contract · REST · OpenMono docs
 
 Databricks for OpenCode, for data engineers, analysts and platform teams: browse the Databricks catalogue, preview one
 read-only statement at a time, read SQL warehouses, Query History, jobs and saved queries, and change any of them only
-through a plan and a commit. Free metadata reads and previews stay available; paid operations ask fresh every time on
-stock OpenCode, with an honest unknown-price cost in vendor units and no zero USD placeholder. Each account alias is one
-workspace and one OpenCode integration, so two workspaces never share a credential, a permission rule or a cursor.
+through a plan and a commit. The default `access: "all"` allows the plugin's methods by default, while `ask-changes`
+asks on every mutating method and `read-only` denies them; `effect: "deny"` and your own OpenCode rules always apply.
+Free metadata reads and previews stay available, paid operations carry `effect: "ask"`, and a plan cost is an honest
+unknown-price shape in vendor units with no zero USD placeholder. Each account alias is one workspace and one OpenCode
+integration, so two workspaces never share a credential, a permission rule or a cursor.
 
 ## What it does
 
 - Browse catalogues, schemas, tables, functions and volumes, and read one table's columns, comment, owner
-  and lineage for free. A table sample or lineage query is paid and asks fresh every time on stock OpenCode.
+  and lineage for free. A table sample or lineage query is paid and carries `effect: "ask"`.
 - Preview one read-only SQL statement or EXPLAIN with resolved targets and a finite conditional USD estimate in whole
-  microdollars; on stock OpenCode the plan cost is the unknown-price shape in vendor units and the paid call asks fresh
-  every time. A hosted or signed-grant authority keeps an exact USD bound.
-- Read SQL warehouses, statements, Query History, jobs and runs, workspace objects and saved queries.
+  microdollars; on stock OpenCode the plan cost is the unknown-price shape in vendor units. A hosted or signed-grant
+  authority keeps an exact USD bound.
+- Read SQL warehouses, statements, Query History, jobs and runs, workspace objects and saved queries, and read
+  warehouses, jobs and catalogs as free pull-only table snapshots.
 - Plan and commit changes: writes, deletes, shares, exports, job and notebook runs, admin changes, saved files,
-  cancelled statements and runs, and warehouse stops and starts. Paid commits ask fresh every time on stock OpenCode;
-  free control-plane commits remain available. Configured option limits such as `budget`, `maxRows`, `maxStartSize`,
-  `maxRunSize`, `maxRunSeconds`, `maxSaveRows` and `maxSaveBytes` still refuse when exceeded.
-- Read new statements and finished job runs as events for automations, with a cursor that survives a restart.
+  cancelled statements and runs, and warehouse stops and starts. Paid commits carry `effect: "ask"`; at `ask-changes`
+  every mutating method asks, at `read-only` every mutating method is denied, and free control-plane commits remain
+  available at every level. Configured option limits such as `budget`, `maxRows`, `maxStartSize`, `maxRunSize`,
+  `maxRunSeconds`, `maxSaveRows` and `maxSaveBytes` still refuse when exceeded.
+- Read new statements and finished job runs as events for automations, with a cursor that survives a restart, and read warehouses, jobs and catalogs as free table snapshots.
 - Keep several workspaces apart as account aliases, one OpenCode integration each.
 
 ## Contract
 
-- **For:** data engineers, analysts and platform teams who work in Databricks through OpenCode: browse the Databricks catalogue, preview one read-only statement at a time with a finite conditional cost estimate, read SQL warehouses, Query History, jobs and saved queries, and plan then commit writes, deletes, shares, exports, job and notebook runs, admin changes, saves, cancellations and warehouse stops and starts, with one integration per account alias. Paid statements and starts ask fresh every time on stock OpenCode with an unknown-price cost in vendor units; free metadata reads, previews and uncharged control-plane paths stay available, and configured option limits still refuse when exceeded.
+- **For:** data engineers, analysts and platform teams who work in Databricks through OpenCode: browse the Databricks catalogue, preview one read-only statement at a time with a finite conditional cost estimate, read SQL warehouses, Query History, jobs and saved queries, and plan then commit writes, deletes, shares, exports, job and notebook runs, admin changes, saves, cancellations and warehouse stops and starts, with one integration per account alias. Access defaults to allow-by-default at `all`, while `ask-changes` asks for mutating methods and `read-only` denies them; paid methods carry `effect: "ask"` with an unknown-price cost in vendor units, free metadata reads, previews and uncharged control-plane paths stay available, and configured option limits still refuse when exceeded.
 - **Not for:** hosting the agent, storing credentials, deploying the service or defining the shared contract or conformance kit. OpenCode holds the host and its credential store, `deploy` runs our managed service, `plugin-contract` holds the shared contract and conformance kit, and another vendor's plugin holds its data. It is not for provisioning Databricks workspaces or account administration; the Databricks account console holds those.
-- **Publishes:** each GitHub Release `v0.0.N` for package version `0.0.N`, currently `v0.0.9` for `0.0.9`: the npm tarball `we-the-rebel-alliance-databricks-plugin-0.0.9.tgz` with the committed `dist/index.js` bundle (plugin-contract v2, manifest version 2, OpenCode plugin API 2.6.7), `conformance.json` from `plugin-kit check --json`, and `SHA256SUMS` over both. There is no npm publish; the docs site is published from `master`.
-- **Consumes:** `@we-the-rebel-alliance/plugin-contract` v0.8.1, at commit `ac7885054679c116c4df5633dfd6a258063fd324`; `@opencode/plugin` 2.6.7, pinned in `package.json` and `package-lock.json`, targeting OpenCode `2.6.7` with `tested` empty and other releases starting with untested status; the Databricks REST API 2.0, 2.1 and 2.2 at each account's workspace, the vendor's versioned API, with no Databricks MCP server; and the Apache Spark v4.3.0 grammar, pinned in `grammar/spark/PIN.json` to commit `98bc0212c94705434471627068f41e374ccab143` and two file SHA-256 digests.
+- **Publishes:** each GitHub Release `v0.0.N` for package version `0.0.N`, currently `v0.0.10` for `0.0.10`: the npm tarball `we-the-rebel-alliance-databricks-plugin-0.0.10.tgz` with the committed `dist/index.js` bundle (plugin-contract v2, manifest version 2, OpenCode plugin API 2.6.7), `conformance.json` from `plugin-kit check --json`, and `SHA256SUMS` over both. There is no npm publish; the docs site is published from `master`.
+- **Consumes:** `@we-the-rebel-alliance/plugin-contract` v0.8.3, at commit `cccf84a31421717b335bde9f7d06bf86e5a863ec`; `@opencode/plugin` 2.6.7, pinned in `package.json` and `package-lock.json`, targeting OpenCode `2.6.7` with `tested` empty and other releases starting with untested status; the Databricks REST API 2.0, 2.1 and 2.2 at each account's workspace, the vendor's versioned API, with no Databricks MCP server; and the Apache Spark v4.3.0 grammar, pinned in `grammar/spark/PIN.json` to commit `98bc0212c94705434471627068f41e374ccab143` and two file SHA-256 digests.
 - **Run by:** the OpenCode hosts that install the release tag: our managed OpenCode host and a person's own OpenCode. `deploy` does not run or pin it.
 
 ### Connection display
 
 Hosts can load `./package.json` and `./presentation.v1.json` from the installed package without starting the plugin.
 Use `./icon.svg`, `./icon-128.png` or `./icon-256.png` for the plugin. Supply your own product name, logo and theme through
-[the presentation API](https://github.com/we-the-rebel-alliance/plugin-contract/blob/v0.8.1/docs/reference/presentation.md).
+[the presentation API](https://github.com/we-the-rebel-alliance/plugin-contract/blob/v0.8.3/docs/reference/presentation.md).
 The host chooses an available account method and verifies the selected account after approval.
 Show only the scopes the current connection requests, then the scopes the provider actually grants.
 
@@ -79,37 +83,38 @@ Show only the scopes the current connection requests, then the scopes the provid
 - **Plan then commit.** Every non-read method has a plan that previews the resolved targets, the warehouse, the units,
   a finite conditional USD estimate or the stock-OpenCode unknown-price cost in vendor units, and what remains unknown;
   the commit takes only the plan id and runs once.
-- **No hidden spend, fresh forced questions.** Free metadata reads and previews stay available. A read or a plan never
+- **No hidden spend, honest cost metadata.** Free metadata reads and previews stay available. A read or a plan never
   starts a warehouse; `plan_start` previews the least estimate and conditional bound for a start, and `start` commits it.
-  On stock OpenCode every paid operation, including SQL reads, the saved source read, SQL and job commits and a
-  stopped-warehouse start, asks fresh every time with metadata `required: true` and the input, and no saved answer; its
-  plan cost is `{ kind: "unknown", unit: "DBU" }` (or `seconds`, `rows`, `bytes` as fits) and never `usd_micros: 0`.
-  Configured rates have no verified source or date, configured option limits still refuse when exceeded, local budgets
-  are not host authority, and a finished statement settles its reservation from elapsed execution time; an uncertain
-  outcome keeps the reservation without inviting a retry.
+  Paid methods carry `effect: "ask"`; at `ask-changes` every mutating method asks fresh with metadata `required: true`
+  and the input, and no saved answer, while `read-only` denies mutating methods and `all` allows them by default unless
+  your own OpenCode rules say otherwise. On stock OpenCode a plan cost is `{ kind: "unknown", unit: "DBU" }` (or
+  `seconds`, `rows`, `bytes` as fits) and never `usd_micros: 0`. Configured rates have no verified source or date,
+  configured option limits still refuse when exceeded, local budgets are not host authority, and a finished statement
+  settles its reservation from elapsed execution time; an uncertain outcome keeps the reservation without inviting a
+  retry.
 - **What works on stock OpenCode.** Metadata reads, previews, reads, query, explain, profile, table samples and lineage,
-  saved reads, saves, SQL and job commits, cancels, stops and starts work under the person's OpenCode permission rules
-  and the fresh forced questions above.
-- **Three access levels.** `all`, `ask-changes` and `read-only` set the ceiling for every generated permission rule.
+  saved reads, saves, SQL and job commits, cancels, stops and starts work under the person's OpenCode permission rules,
+  with `effect: "ask"` declared on paid methods and fresh asks at `ask-changes`.
+- **Three access levels.** `all` allows methods by default, `ask-changes` asks for every mutating method and `read-only`
+  denies every mutating method; `effect: "deny"` and user OpenCode rules always apply.
 - **One integration per alias.** `databricks` is the default account; `databricks-work` and `databricks-personal` are
   others.
 - **Metadata-only events.** Statements and finished job runs arrive as events, ordered by end time and id, so a
   same-timestamp event is never skipped across a page.
 - **Caps and PII rules.** Rows are inline under the account's rules; `plan_save` previews a file without sending a
-  statement and `save` writes larger results as CSV, JSONL, Parquet or Arrow after the forced confirmation and within
-  `maxSaveRows` and `maxSaveBytes`.
+  statement and `save` writes larger results as CSV, JSONL, Parquet or Arrow within `maxSaveRows` and `maxSaveBytes`.
 - **No runtime dependencies.** The committed bundle carries the contract and the SQL parser.
 
 ## 30-second start
 
 ```sh
-opencode plugin add github:we-the-rebel-alliance/databricks-plugin#v0.0.9
+opencode plugin add github:we-the-rebel-alliance/databricks-plugin#v0.0.10
 opencode auth login databricks
 ```
 
 In an app without a terminal, open its list of providers in the settings and sign in there.
 
-`v0.0.9` is a release for OpenCode 2.6.7.
+`v0.0.10` is a release for OpenCode 2.6.7.
 The host-owned sign-in asks for the workspace URL and the public client ID of the app connection an account admin
 creates once, shows the scopes requested at review and reports the scopes Databricks actually grants after verification.
 Then ask the agent to list your warehouses or read a table.
@@ -168,6 +173,9 @@ The declaration below is generated from the manifest.
 | `start` | write | optional | `sql.warehouses.get`, `sql.warehouses.start` |
 | `probe` | read | optional | `scim.me.get` |
 | `saved_list` | read | optional | `sql.queries.list` |
+| `warehouses_read` | read | optional | `sql.warehouses.list` |
+| `jobs_read` | read | optional | `jobs.jobs.list`, `jobs.runs.list` |
+| `catalogs_read` | read | optional | `unity-catalog.catalogs.list` |
 
 ### Sources
 
@@ -176,6 +184,9 @@ The declaration below is generated from the manifest.
 | `databricks.queries` | events | `x-databricks/query` | `events_list` | code | true | `sql.history.queries.list`, `scim.me.get` | free |
 | `databricks.runs` | events | `x-databricks/run` | `events_list` | work | true | `jobs.runs.list`, `jobs.runs.get`, `scim.me.get` | free |
 | `databricks.saved` | snapshot | `table` | `saved_read` | work | true | `sql.queries.get`, `sql.warehouses.get`, `sql.statements.query`, `sql.statements.get`, `unity-catalog.tables.get`, `unity-catalog.functions.get`, `scim.me.get` | metered |
+| `databricks.warehouses` | snapshot | `table` | `warehouses_read` | work | true | `sql.warehouses.list` | free |
+| `databricks.jobs` | snapshot | `table` | `jobs_read` | work | true | `jobs.jobs.list`, `jobs.runs.list` | free |
+| `databricks.catalogs` | snapshot | `table` | `catalogs_read` | work | true | `unity-catalog.catalogs.list` | free |
 
 ### Actions
 

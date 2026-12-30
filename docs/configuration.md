@@ -1,12 +1,14 @@
 # Configuration
 
-Every option is set under the plugin's `options` in `opencode.json`. `access` is the ceiling the generated permission
-rules enforce; `accounts` maps an alias to its workspace profile.
+Every option is set under the plugin's `options` in `opencode.json`. `access` sets the generated permission rules:
+`all` allows methods by default, `ask-changes` asks for every mutating method and `read-only` denies every mutating
+method, while `effect: "deny"` and your own OpenCode rules always apply. `accounts` maps an alias to its workspace
+profile.
 
 <!-- generated:configuration -->
 | Option | Type | Default | Description |
 |---|---|---|---|
-| `access` | `all` \| `ask-changes` \| `read-only` | `"all"` | How much the plugin's methods may do: all, ask-changes or read-only. |
+| `access` | `all` \| `ask-changes` \| `read-only` | `"all"` | Access level: all allows methods by default, ask-changes asks for mutating methods, read-only denies them; effect deny and user rules always apply. |
 | `host` | string | none | The default workspace URL from operator settings, such as https://dbc-1234.cloud.databricks.com. |
 | `accounts` | object | none | One profile per account alias; each alias is one Databricks workspace. |
 | `allowCustomHost` | boolean | `false` | Allow a workspace host that is not a Databricks domain, such as a private link. |
@@ -37,7 +39,7 @@ An example with two accounts:
 {
   "plugins": [
     {
-      "package": "github:we-the-rebel-alliance/databricks-plugin#v0.0.9",
+      "package": "github:we-the-rebel-alliance/databricks-plugin#v0.0.10",
       "options": {
         "access": "ask-changes",
         "accounts": {

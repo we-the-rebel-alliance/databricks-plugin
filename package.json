@@ -1,6 +1,6 @@
 {
   "name": "@we-the-rebel-alliance/databricks-plugin",
-  "version": "0.0.9",
+  "version": "0.0.10",
   "private": true,
   "description": "Gives an agent Databricks data, SQL, jobs and saved-result reads, with plan-then-commit changes",
   "keywords": [
@@ -59,7 +59,7 @@
     "@opencode/plugin": "2.6.7",
     "@opencode/sdk": "2.6.7",
     "@types/node": "24.19.2",
-    "@we-the-rebel-alliance/plugin-contract": "git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.8.1",
+    "@we-the-rebel-alliance/plugin-contract": "git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.8.3",
     "antlr4ng": "3.0.16",
     "esbuild": "0.28.2",
     "typescript": "5.9.3",
@@ -144,7 +144,7 @@
             "ask-changes",
             "read-only"
           ],
-          "description": "How much the plugin's methods may do: all, ask-changes or read-only.",
+          "description": "Access level: all allows methods by default, ask-changes asks for mutating methods, read-only denies them; effect deny and user rules always apply.",
           "title": "Access level"
         },
         "host": {
@@ -1102,6 +1102,28 @@
         "operations": [
           "sql.queries.list"
         ]
+      },
+      "warehouses_read": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "sql.warehouses.list"
+        ]
+      },
+      "jobs_read": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "jobs.jobs.list",
+          "jobs.runs.list"
+        ]
+      },
+      "catalogs_read": {
+        "class": "read",
+        "accounts": "optional",
+        "operations": [
+          "unity-catalog.catalogs.list"
+        ]
       }
     },
     "sources": [
@@ -1234,13 +1256,89 @@
         },
         "maxBytes": 262144,
         "category": "work"
+      },
+      {
+        "id": "databricks.warehouses",
+        "kind": "snapshot",
+        "output": "table",
+        "method": "warehouses_read",
+        "input": {
+          "source": "warehouses"
+        },
+        "service": {
+          "id": "databricks.sql",
+          "label": "SQL"
+        },
+        "operations": [
+          "sql.warehouses.list"
+        ],
+        "cadence": {
+          "suggestMinutes": 15
+        },
+        "private": true,
+        "cost": {
+          "class": "free"
+        },
+        "maxBytes": 262144,
+        "category": "work"
+      },
+      {
+        "id": "databricks.jobs",
+        "kind": "snapshot",
+        "output": "table",
+        "method": "jobs_read",
+        "input": {
+          "source": "jobs"
+        },
+        "service": {
+          "id": "databricks.jobs",
+          "label": "Jobs"
+        },
+        "operations": [
+          "jobs.jobs.list",
+          "jobs.runs.list"
+        ],
+        "cadence": {
+          "suggestMinutes": 5
+        },
+        "private": true,
+        "cost": {
+          "class": "free"
+        },
+        "maxBytes": 262144,
+        "category": "work"
+      },
+      {
+        "id": "databricks.catalogs",
+        "kind": "snapshot",
+        "output": "table",
+        "method": "catalogs_read",
+        "input": {
+          "source": "catalogs"
+        },
+        "service": {
+          "id": "databricks.sql",
+          "label": "SQL"
+        },
+        "operations": [
+          "unity-catalog.catalogs.list"
+        ],
+        "cadence": {
+          "suggestMinutes": 60
+        },
+        "private": true,
+        "cost": {
+          "class": "free"
+        },
+        "maxBytes": 262144,
+        "category": "work"
       }
     ],
     "actions": [
       {
         "id": "databricks.write",
         "title": "Write data or schema",
-        "description": "Plan and commit one SQL change that writes data, schema or metadata on a running SQL warehouse; the statement bills and the commit asks every time.",
+        "description": "Plan and commit one SQL change that writes data, schema or metadata on a running SQL warehouse; the statement bills and the commit carries effect ask.",
         "reversible": false,
         "effects": [
           "spend",
@@ -1504,7 +1602,7 @@
       {
         "id": "databricks.delete",
         "title": "Delete data or an object",
-        "description": "Plan and commit one destructive SQL change on a running SQL warehouse; the statement bills and the commit asks every time.",
+        "description": "Plan and commit one destructive SQL change on a running SQL warehouse; the statement bills and the commit carries effect ask.",
         "reversible": false,
         "effects": [
           "spend",
@@ -1768,7 +1866,7 @@
       {
         "id": "databricks.share",
         "title": "Change access or governance",
-        "description": "Plan and commit one SQL change to grants, ownership, column masks, row filters or tags; the statement bills and the commit asks every time.",
+        "description": "Plan and commit one SQL change to grants, ownership, column masks, row filters or tags; the statement bills and the commit carries effect ask.",
         "reversible": false,
         "effects": [
           "spend",
@@ -2033,7 +2131,7 @@
       {
         "id": "databricks.export",
         "title": "Export data",
-        "description": "Plan and commit one SQL export where data leaves the governed boundary; the statement bills and the commit asks every time.",
+        "description": "Plan and commit one SQL export where data leaves the governed boundary; the statement bills and the commit carries effect ask.",
         "reversible": false,
         "effects": [
           "spend",
@@ -2297,7 +2395,7 @@
       {
         "id": "databricks.run",
         "title": "Run code or a job",
-        "description": "Plan and commit a SQL script, EXECUTE IMMEDIATE, CALL, job run or one-time notebook run whose effects and cost are unknown until it runs; the commit always asks before running.",
+        "description": "Plan and commit a SQL script, EXECUTE IMMEDIATE, CALL, job run or one-time notebook run whose effects and cost are unknown until it runs; the commit carries effect ask before running.",
         "reversible": false,
         "effects": [
           "spend",
@@ -2561,7 +2659,7 @@
       {
         "id": "databricks.admin",
         "title": "Make an administrative change",
-        "description": "Plan and commit an administrative change to connections, credentials, storage locations or SQL warehouse settings; SQL admin statements bill and always ask, while a control-plane warehouse edit is free.",
+        "description": "Plan and commit an administrative change to connections, credentials, storage locations or SQL warehouse settings; SQL admin statements bill and carry effect ask, while a control-plane warehouse edit is free.",
         "reversible": false,
         "effects": [
           "spend",
@@ -2825,7 +2923,7 @@
       {
         "id": "databricks.save",
         "title": "Save a query result to a file",
-        "description": "Plan and commit a read that writes its full result to a local file under the results directory; the warehouse statement bills and the commit always asks.",
+        "description": "Plan and commit a read that writes its full result to a local file under the results directory; the warehouse statement bills and the commit carries effect ask.",
         "reversible": false,
         "effects": [
           "spend",
@@ -3347,7 +3445,7 @@
       {
         "id": "databricks.start",
         "title": "Start a SQL warehouse",
-        "description": "Plan and commit starting a stopped SQL warehouse; it bills at estimated rates until it auto-stops and always asks before starting.",
+        "description": "Plan and commit starting a stopped SQL warehouse; it bills at estimated rates until it auto-stops and carries effect ask before starting.",
         "reversible": false,
         "effects": [
           "spend"

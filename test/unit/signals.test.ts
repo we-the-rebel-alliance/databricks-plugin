@@ -120,8 +120,8 @@ describe("the advertised changed signal", () => {
   it("declares only the changed event, and bus only on sources that have a changed emitter", () => {
     expect(Object.keys(manifest.events)).toEqual(["changed"])
     for (const source of manifest.sources) {
-      if (source.id === "databricks.saved") expect(source.signals).toBeUndefined()
-      else expect(source.signals).toEqual(["bus"])
+      if (source.id === "databricks.queries" || source.id === "databricks.runs") expect(source.signals).toEqual(["bus"])
+      else expect(source.signals).toBeUndefined()
     }
   })
 })

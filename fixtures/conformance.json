@@ -252,6 +252,192 @@
           ]
         }
       }
+    },
+    "databricks.warehouses": {
+      "snapshot": {
+        "answer": {
+          "data": {
+            "columns": [
+              {
+                "key": "id",
+                "label": "id"
+              },
+              {
+                "key": "name",
+                "label": "name"
+              },
+              {
+                "key": "state",
+                "label": "state"
+              },
+              {
+                "key": "size",
+                "label": "size"
+              },
+              {
+                "key": "type",
+                "label": "type"
+              },
+              {
+                "key": "autoStopMinutes",
+                "label": "autoStopMinutes"
+              },
+              {
+                "key": "usdPerHour",
+                "label": "usdPerHour"
+              },
+              {
+                "key": "mayStart",
+                "label": "mayStart"
+              }
+            ],
+            "rows": [
+              {
+                "id": "wh-small",
+                "name": "Small warehouse",
+                "state": "RUNNING",
+                "size": "Small",
+                "type": "serverless",
+                "autoStopMinutes": 5,
+                "usdPerHour": 0.7,
+                "mayStart": true
+              }
+            ]
+          },
+          "asOf": "2026-11-20T09:00:00.000Z",
+          "trust": "untrusted"
+        }
+      },
+      "probe": {
+        "answer": {
+          "account": "work",
+          "owner": {
+            "id": "mailto:<redacted:email>",
+            "label": "Ana Silva"
+          },
+          "scopes": [
+            "sql",
+            "unity-catalog",
+            "query-history",
+            "openid",
+            "email",
+            "profile",
+            "offline_access",
+            "jobs"
+          ],
+          "trust": "untrusted",
+          "source": "warehouses"
+        }
+      }
+    },
+    "databricks.jobs": {
+      "snapshot": {
+        "answer": {
+          "data": {
+            "columns": [
+              {
+                "key": "id",
+                "label": "id"
+              },
+              {
+                "key": "name",
+                "label": "name"
+              },
+              {
+                "key": "creator",
+                "label": "creator"
+              },
+              {
+                "key": "lastRunState",
+                "label": "lastRunState"
+              }
+            ],
+            "rows": [
+              {
+                "id": 7,
+                "name": "nightly-refresh",
+                "creator": "Ana Silva",
+                "lastRunState": "SUCCESS"
+              }
+            ]
+          },
+          "asOf": "2026-11-20T09:00:00.000Z",
+          "trust": "untrusted"
+        }
+      },
+      "probe": {
+        "answer": {
+          "account": "work",
+          "owner": {
+            "id": "mailto:<redacted:email>",
+            "label": "Ana Silva"
+          },
+          "scopes": [
+            "sql",
+            "unity-catalog",
+            "query-history",
+            "openid",
+            "email",
+            "profile",
+            "offline_access",
+            "jobs"
+          ],
+          "trust": "untrusted",
+          "source": "jobs"
+        }
+      }
+    },
+    "databricks.catalogs": {
+      "snapshot": {
+        "answer": {
+          "data": {
+            "columns": [
+              {
+                "key": "name",
+                "label": "name"
+              },
+              {
+                "key": "comment",
+                "label": "comment"
+              },
+              {
+                "key": "owner",
+                "label": "owner"
+              }
+            ],
+            "rows": [
+              {
+                "name": "main",
+                "comment": "Main catalog",
+                "owner": "Ana Silva"
+              }
+            ]
+          },
+          "asOf": "2026-11-20T09:00:00.000Z",
+          "trust": "untrusted"
+        }
+      },
+      "probe": {
+        "answer": {
+          "account": "work",
+          "owner": {
+            "id": "mailto:<redacted:email>",
+            "label": "Ana Silva"
+          },
+          "scopes": [
+            "sql",
+            "unity-catalog",
+            "query-history",
+            "openid",
+            "email",
+            "profile",
+            "offline_access",
+            "jobs"
+          ],
+          "trust": "untrusted",
+          "source": "catalogs"
+        }
+      }
     }
   },
   "actions": [
@@ -767,7 +953,7 @@
     ],
     "status": {
       "name": "databricks",
-      "version": "0.0.9",
+      "version": "0.0.10",
       "host": {
         "version": "2.6.7",
         "range": "2.6.7",

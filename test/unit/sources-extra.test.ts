@@ -131,6 +131,9 @@ describe("source declarations and links", () => {
       ["databricks.queries", "code", true],
       ["databricks.runs", "work", true],
       ["databricks.saved", "work", true],
+      ["databricks.warehouses", "work", true],
+      ["databricks.jobs", "work", true],
+      ["databricks.catalogs", "work", true],
     ])
     for (const source of manifest.sources) {
       expect(source.identityService).toBeUndefined()

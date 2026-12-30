@@ -13,8 +13,9 @@ return {
 
 A missed bus event costs a re-read, never data. `databricks.queries` reads your own statements and is classified `code`;
 `databricks.runs` reads workspace job runs and is classified `work`. Both stay personal, and a `changed` nudge follows a
-successful provider write scoped to the capability and account. `databricks.saved` is a pull-only snapshot of arbitrary
-saved-query result rows (`work`, personal) and advertises no bus signal.
+successful provider write scoped to the capability and account. `databricks.saved`, `databricks.warehouses`,
+`databricks.jobs` and `databricks.catalogs` are pull-only snapshots (`work`, personal) and advertise no bus signal. The
+warehouses, jobs and catalogs snapshots are free tables from control-plane list reads.
 
 <!-- generated:automations -->
 | Source | Method | Provider floor | Suggested | Signals |

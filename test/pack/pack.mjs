@@ -29,11 +29,11 @@ try {
   execFileSync("tar", ["-xzf", archive, "-C", extract])
   const packedDir = join(extract, "package")
   const manifest = JSON.parse(readFileSync(join(packedDir, "package.json"), "utf8"))
-  if (manifest.version !== "0.0.9") throw new Error(`the packed version is ${manifest.version}, not 0.0.9`)
+  if (manifest.version !== "0.0.10") throw new Error(`the packed version is ${manifest.version}, not 0.0.10`)
   if (manifest.exports?.["./server"] !== "./dist/index.js") throw new Error("the packed package does not export ./server from dist/index.js")
   if (manifest.capabilities?.version !== 2 || manifest.capabilities?.plugin?.name !== "databricks") throw new Error("the packed manifest is not the databricks v2 manifest")
   if (manifest.capabilities.plugin.host.opencode !== "2.6.7" || manifest.capabilities.plugin.host.tested.length !== 0) throw new Error("the packed host declaration is not the exact 2.6.7 beta host")
-  if (manifest.capabilities.sources.length !== 3 || manifest.capabilities.sources.some((source) => typeof source.category !== "string" || source.private !== true)) {
+  if (manifest.capabilities.sources.length !== 6 || manifest.capabilities.sources.some((source) => typeof source.category !== "string" || source.private !== true)) {
     throw new Error("the packed sources do not carry explicit categories and private: true")
   }
   if (manifest.capabilities.actions.length !== 10 || manifest.capabilities.actions.some((action) => !action.title || !action.description || action.reversible !== false || !Array.isArray(action.effects))) {
@@ -49,7 +49,7 @@ try {
     if (run.failure !== undefined || run.refusal !== undefined || run.definition?.id !== "databricks") {
       throw new Error(`the packed plugin did not load: ${run.failure ?? run.refusal ?? "wrong id"}`)
     }
-    if (run.tools.length !== 38) throw new Error(`the packed plugin loaded ${run.tools.length} tools, not 38`)
+    if (run.tools.length !== 41) throw new Error(`the packed plugin loaded ${run.tools.length} tools, not 41`)
   } finally {
     await run.close()
   }
@@ -72,7 +72,7 @@ try {
   readFileSync(join(installedDir, "dist", "index.js"))
   readFileSync(join(installedDir, "skills", "databricks", "SKILL.md"))
 
-  console.log(`pack: ${files.length} files, ${bytes.length} bytes, sha256 ${digest}, host-loaded 38 tools, clean install verified`)
+  console.log(`pack: ${files.length} files, ${bytes.length} bytes, sha256 ${digest}, host-loaded 41 tools, clean install verified`)
 } finally {
   rmSync(work, { recursive: true, force: true })
   rmSync(isolated, { recursive: true, force: true })

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.0.10 (2026-12-30)
+
+- Updates `@we-the-rebel-alliance/plugin-contract` to `v0.8.3` (`cccf84a31421717b335bde9f7d06bf86e5a863ec`) and rebuilds the bundle.
+- Adapts to allow-by-default permissions under `options.access: "all"`: `ask-changes` asks for mutating methods, `read-only` denies them, `effect: "deny"` and user OpenCode rules always apply, and the removed `methodRequiresAsk` access helper is no longer used.
+- Adds three free snapshot sources backed by existing control-plane reads: `databricks.warehouses` (`warehouses_read`, table of warehouses with state, size and estimated hourly rate), `databricks.jobs` (`jobs_read`, table of jobs with creator and latest run state) and `databricks.catalogs` (`catalogs_read`, table of Unity Catalog catalogs with comment and owner).
+- Audits the declared actions and confirms every mutating provider operation is covered by a plan-and-commit action.
+- Updates the manifest descriptions, generated documentation, skills, fixtures and tests for the new sources and the contract change.
+
 ## 0.0.9 (2026-12-28)
 
 - Updates `@we-the-rebel-alliance/plugin-contract` to `v0.8.1` (`ac7885054679c116c4df5633dfd6a258063fd324`) and rebuilds the bundle.

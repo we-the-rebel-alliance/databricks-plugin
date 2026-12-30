@@ -16,7 +16,7 @@ credentials: one OpenCode integration per account alias. The provider client liv
 | Thing | Value |
 |---|---|
 | Plugin id, tool namespace, RPC id | `databricks` |
-| Capability ids | `databricks.queries`, `databricks.runs`, `databricks.saved` |
+| Capability ids | `databricks.queries`, `databricks.runs`, `databricks.saved`, `databricks.warehouses`, `databricks.jobs`, `databricks.catalogs` |
 | Accounts | `integration`: `databricks` for `default`, `databricks-<alias>` for others |
 | Permission actions | `databricks.<method>`, on resources `<alias>:<operation>` |
 

@@ -31,6 +31,7 @@ import type { Call } from "../types.js"
 export interface TableData {
   readonly columns: readonly { readonly key: string; readonly label: string }[]
   readonly rows: readonly Record<string, string | number | boolean | null>[]
+  readonly truncated?: boolean
 }
 
 export interface SnapshotAnswer {

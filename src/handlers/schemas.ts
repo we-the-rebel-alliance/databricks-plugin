@@ -205,6 +205,9 @@ export const Inputs = {
   start: CommitInput,
   probe: z.strictObject({ account: AccountInput, source: z.string().max(64).optional() }),
   saved_list: z.strictObject({ account: AccountInput, source: z.string().max(64).optional() }),
+  warehouses_read: z.strictObject({ account: AccountInput, source: z.string().max(64).optional() }),
+  jobs_read: z.strictObject({ account: AccountInput, source: z.string().max(64).optional() }),
+  catalogs_read: z.strictObject({ account: AccountInput, source: z.string().max(64).optional() }),
 } as const satisfies Record<MethodName, z.ZodType>
 
 // ── outputs ──────────────────────────────────────────────────────────────
@@ -219,6 +222,24 @@ const PlanOutput = z.object({
   cost: z.unknown().optional(),
   trust: z.literal("untrusted"),
   plan: z.unknown().optional(),
+})
+
+/** The source contract's `table` snapshot for a free control-plane list read. */
+const SnapshotOutput = z.object({
+  data: z.object({
+    columns: z.array(z.object({ key: z.string(), label: z.string() })).max(8),
+    rows: z.array(z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()]))).max(100),
+    truncated: z.boolean().optional(),
+  }),
+  asOf: z.string(),
+  cost: z
+    .object({
+      units: z.array(z.object({ per: z.string(), count: z.number().int().min(0) })).optional(),
+      usd: z.number().min(0).optional(),
+      usd_micros: z.number().int().min(0).optional(),
+    })
+    .optional(),
+  trust: z.literal("untrusted"),
 })
 
 export const Outputs = {
@@ -344,18 +365,10 @@ export const Outputs = {
     refused: z.array(z.unknown()).optional(),
     plugin: z.string().optional(),
   }),
-  saved_read: z.object({
-    data: z.object({ columns: z.array(z.object({ key: z.string(), label: z.string() })).max(8), rows: z.array(z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()]))).max(100) }),
-    asOf: z.string(),
-    cost: z
-      .object({
-        units: z.array(z.object({ per: z.string(), count: z.number().int().min(0) })).optional(),
-        usd: z.number().min(0).optional(),
-        usd_micros: z.number().int().min(0).optional(),
-      })
-      .optional(),
-    trust: z.literal("untrusted"),
-  }),
+  saved_read: SnapshotOutput,
+  warehouses_read: SnapshotOutput,
+  jobs_read: SnapshotOutput,
+  catalogs_read: SnapshotOutput,
   save: z.object({ ...Base, ...Untrusted, output: z.unknown().optional(), path: z.string().optional(), format: z.enum(["csv", "jsonl", "parquet", "arrow"]).optional(), rows: z.number().optional(), bytes: z.number().optional(), sha256: z.string().optional(), statementId: z.string().optional(), warehouse: WarehouseUse.optional(), charts: z.object({ path: z.string(), format: z.string(), rows: z.number(), fitsCharts: z.boolean() }).optional() }),
   write: z.object({ ...Base, ...Untrusted, output: z.unknown().optional(), statementId: z.string().optional(), url: z.string().optional(), rowsAffected: z.number().optional(), durationMs: z.number().optional(), warehouse: WarehouseUse.optional() }),
   delete: z.object({ ...Base, ...Untrusted, output: z.unknown().optional(), statementId: z.string().optional(), url: z.string().optional(), rowsAffected: z.number().optional(), durationMs: z.number().optional(), warehouse: WarehouseUse.optional() }),
