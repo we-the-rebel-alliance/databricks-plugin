@@ -42,7 +42,7 @@ interface RpcResult {
   readonly message?: string
 }
 
-async function setup() {
+async function setup(access: "all" | "ask-changes" | "read-only" = "all") {
   const account = {
     alias: "work",
     host: HOST,
@@ -60,7 +60,7 @@ async function setup() {
   }
   const fake = fakeDatabricks({ accounts: [account] })
   const auth = fakeAuth([account], { work: { warehouse: "wh-work", catalog: "main", schema: "sales" } })
-  const options = loadOptions({ access: "all", maxSavedReadsPerDay: 10, maxRunSize: "Small", accounts: { work: { warehouse: "wh-work", catalog: "main", schema: "sales" } }, resultsDir: join(dir, "results") })
+  const options = loadOptions({ access, maxSavedReadsPerDay: 10, maxRunSize: "Small", accounts: { work: { warehouse: "wh-work", catalog: "main", schema: "sales" } }, resultsDir: join(dir, "results") })
   const clock = { now: () => NOW, uuid: () => "fake-uuid" }
   const ledger = createLedger({ path: join(dir, "spend.jsonl"), now: () => new Date(NOW) })
   const databricks = createDatabricksClient({ auth, fetch: fake.fetch, clock, maxAttempts: 1, retryBaseMs: 1 })
@@ -79,7 +79,7 @@ async function setup() {
   const tools = new Map<string, { name: string; options: { permission: string }; execute(input: unknown, context: unknown): Promise<{ output: unknown; content: string }> }>()
   const agents = [{ id: "build", permissions: [] as { action: string; resource: string; effect: "allow" | "deny" | "ask" }[] }]
   const context = {
-    options: { access: "all", maxSavedReadsPerDay: 10, maxRunSize: "Small", accounts: { work: {} } },
+    options: { access, maxSavedReadsPerDay: 10, maxRunSize: "Small", accounts: { work: {} } },
     agent: {
       async transform(callback: (editor: { list(): typeof agents; update(id: string, update: (agent: { permissions: unknown[] }) => void): void }) => void) {
         callback({
@@ -156,11 +156,11 @@ async function setup() {
       return { ok: false, code: /^([A-Z][A-Z0-9_]+):/u.exec(message)?.[1] ?? "UNAVAILABLE", message }
     }
   }
-  return { fake, rpc, tool, permissionCalls, close: () => registration.dispose() }
+  return { fake, rpc, tool, permissionCalls, close: () => registration.dispose(), agents }
 }
 
 describe("the production doors and the paid gate", () => {
-  it("runs paid tool and RPC calls on stock OpenCode, forces a fresh ask with unknown price, and keeps previews free", async () => {
+  it("allows paid tool and RPC calls by default on stock OpenCode, records permission metadata, and keeps previews free", async () => {
     const { fake, rpc, tool, permissionCalls, close } = await setup()
     try {
       const q1Hash = createHash("sha256").update("SELECT 1").digest("hex")
@@ -181,11 +181,14 @@ describe("the production doors and the paid gate", () => {
       const submittedAfterPaid = fake.state.statementsSubmitted.length
       expect(submittedAfterPaid, "each paid read ran its statement").toBeGreaterThanOrEqual(6)
 
-      const forcedRead = permissionCalls.find((entry) => entry.action === "databricks.query" && (entry.source as { type?: string } | undefined)?.type === "tool")
-      expect(forcedRead).toMatchObject({ metadata: { required: true } })
-      expect(forcedRead?.metadata).toHaveProperty("input")
-      expect(forcedRead).not.toHaveProperty("save")
-      expect(JSON.stringify(forcedRead?.metadata)).toContain("sql")
+      const paidReads = permissionCalls.filter((entry) => entry.action === "databricks.query" && (entry.source as { type?: string } | undefined)?.type === "tool")
+      expect(paidReads.length).toBeGreaterThanOrEqual(2)
+      for (const paidRead of paidReads) {
+        expect(paidRead.metadata).toHaveProperty("input")
+        expect(paidRead.metadata).not.toHaveProperty("required")
+        expect(JSON.stringify(paidRead.metadata)).toContain("sql")
+      }
+      expect(paidReads.some((entry) => "save" in entry)).toBe(true)
 
       const free = await tool("databricks.warehouses", { account: "work" })
       expect(free.ok, free.message).toBe(true)
@@ -213,9 +216,54 @@ describe("the production doors and the paid gate", () => {
       const committed = await rpc("write", { planId: planned.planId })
       expect(committed.ok, committed.message).toBe(true)
       const commitAsk = permissionCalls.slice(beforeCommit).find((entry) => entry.action === "databricks.write")
+      expect(commitAsk?.metadata).not.toHaveProperty("required")
+      expect(commitAsk).not.toHaveProperty("save")
+      expect(JSON.stringify(commitAsk?.metadata)).toContain("CREATE TABLE main.sales.new_orders")
+    } finally {
+      await close()
+    }
+  }, 30_000)
+
+  it("asks fresh with required metadata for every mutating call at ask-changes and leaves reads alone", async () => {
+    const { rpc, tool, permissionCalls, close } = await setup("ask-changes")
+    try {
+      const read = await rpc("query", { account: "work", sql: "SELECT * FROM main.sales.orders", wait: 0 })
+      expect(read.ok, read.message).toBe(true)
+      const readAsk = permissionCalls.find((entry) => entry.action === "databricks.query")
+      expect(readAsk?.metadata).not.toHaveProperty("required")
+
+      const preview = (await rpc("plan_write", { account: "work", sql: "CREATE TABLE main.sales.new_orders (id INT)", warehouse: "wh-work" })) as RpcResult
+      expect(preview.ok, preview.message).toBe(true)
+      const planned = preview.output as { planId: string }
+      const committed = await rpc("write", { planId: planned.planId })
+      expect(committed.ok, committed.message).toBe(true)
+      const commitAsk = permissionCalls.find((entry) => entry.action === "databricks.write")
       expect(commitAsk).toMatchObject({ metadata: { required: true } })
       expect(commitAsk).not.toHaveProperty("save")
-      expect((commitAsk?.metadata as { input?: { cost?: string } } | undefined)?.input?.cost).toMatch(/^price unknown: unit DBU, limit /)
+
+      const startPreview = (await rpc("plan_start", { account: "work", warehouse: "wh-work" })) as RpcResult
+      expect(startPreview.ok, startPreview.message).toBe(true)
+      const startPlan = startPreview.output as { planId: string }
+      const toolStart = await tool("databricks.start", { planId: startPlan.planId })
+      expect(toolStart.ok, toolStart.message).toBe(true)
+      const startAsk = permissionCalls.find((entry) => entry.action === "databricks.start")
+      expect(startAsk).toMatchObject({ metadata: { required: true } })
+      expect(startAsk).not.toHaveProperty("save")
+    } finally {
+      await close()
+    }
+  }, 30_000)
+
+  it("denies every mutating method at read-only while free reads and previews stay available", async () => {
+    const { rpc, close } = await setup("read-only")
+    try {
+      const read = await rpc("query", { account: "work", sql: "SELECT * FROM main.sales.orders", wait: 0 })
+      expect(read.ok, read.message).toBe(true)
+      const preview = await rpc("plan_write", { account: "work", sql: "CREATE TABLE main.sales.new_orders (id INT)", warehouse: "wh-work" })
+      expect(preview.ok, preview.message).toBe(true)
+      const planned = preview.output as { planId: string }
+      const denied = await rpc("write", { planId: planned.planId })
+      expect(denied).toMatchObject({ ok: false, code: "PERMISSION_DENIED" })
     } finally {
       await close()
     }

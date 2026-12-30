@@ -7,6 +7,7 @@ import type { Handler } from "../types.js"
 import { sourceAccountOf } from "./errors.js"
 import { eventsPage, type PageRequest } from "./events.js"
 import { savedRead } from "./saved.js"
+import { catalogsSnapshot, jobsSnapshot, warehousesSnapshot } from "./snapshots.js"
 
 export { default as probe } from "./probe.js"
 export { default as savedList } from "../saved_list.js"
@@ -33,5 +34,19 @@ const savedReadHandler: Handler<"saved_read"> = async (input, call, deps) => {
   return savedRead(deps, { account, ...(input.scope === undefined ? {} : { scope: input.scope }) }, call)
 }
 
-export const SOURCE_HANDLERS = { events_list: eventsList, saved_read: savedReadHandler } as const
-export { eventsList }
+/** The three free table snapshots, each from an existing control-plane list read. */
+const warehousesRead: Handler<"warehouses_read"> = async (input, call, deps) =>
+  warehousesSnapshot(deps, { ...(input.account === undefined ? {} : { account: input.account }) }, call)
+const jobsRead: Handler<"jobs_read"> = async (input, call, deps) =>
+  jobsSnapshot(deps, { ...(input.account === undefined ? {} : { account: input.account }) }, call)
+const catalogsRead: Handler<"catalogs_read"> = async (input, call, deps) =>
+  catalogsSnapshot(deps, { ...(input.account === undefined ? {} : { account: input.account }) }, call)
+
+export const SOURCE_HANDLERS = {
+  events_list: eventsList,
+  saved_read: savedReadHandler,
+  warehouses_read: warehousesRead,
+  jobs_read: jobsRead,
+  catalogs_read: catalogsRead,
+} as const
+export { eventsList, warehousesSnapshot, jobsSnapshot, catalogsSnapshot }

@@ -14,15 +14,21 @@ const SOURCES: Readonly<Record<string, string>> = {
   queries: "queries",
   runs: "runs",
   saved: "saved",
+  warehouses: "warehouses",
+  jobs: "jobs",
+  catalogs: "catalogs",
   "databricks.queries": "queries",
   "databricks.runs": "runs",
   "databricks.saved": "saved",
+  "databricks.warehouses": "warehouses",
+  "databricks.jobs": "jobs",
+  "databricks.catalogs": "catalogs",
 }
 
 const probe: Handler<"probe"> = async (input, call, deps) => {
   const asked = input.source ?? "queries"
   const name = SOURCES[asked]
-  if (name === undefined) throw new RegisterError(refusal("SOURCE_UNKNOWN", `This plugin has no source "${asked}".`, "Pass databricks.queries, databricks.runs or databricks.saved."))
+  if (name === undefined) throw new RegisterError(refusal("SOURCE_UNKNOWN", `This plugin has no source "${asked}".`, "Pass one of databricks.queries, databricks.runs, databricks.saved, databricks.warehouses, databricks.jobs or databricks.catalogs."))
   const liveAliases = deps.auth?.aliases?.() ?? []
   const staticAliases = Object.keys(deps.options.accounts ?? {})
   const knownAliases = (deps.auth?.accounts?.() ?? []).map((entry) => entry.alias)

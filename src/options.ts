@@ -78,7 +78,7 @@ export const OptionsSchema = z.strictObject({
 
 export type Options = Omit<z.output<typeof OptionsSchema>, "oauth"> & { readonly oauth?: OAuthClientOptions | undefined }
 
-const EXAMPLE = `"plugins": [{ "package": "github:we-the-rebel-alliance/databricks-plugin#v0.0.9", "options": { "access": "ask-changes" } }]`
+const EXAMPLE = `"plugins": [{ "package": "github:we-the-rebel-alliance/databricks-plugin#v0.0.10", "options": { "access": "ask-changes" } }]`
 
 /** Bytes for a size option: a number, or "32KiB", "256MiB", "1GiB". */
 export function bytesOf(value: number | string): number {

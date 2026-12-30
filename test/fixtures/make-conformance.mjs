@@ -280,6 +280,63 @@ const fixture = {
         },
       },
     },
+    "databricks.warehouses": {
+      snapshot: {
+        answer: {
+          data: {
+            columns: [
+              { key: "id", label: "id" },
+              { key: "name", label: "name" },
+              { key: "state", label: "state" },
+              { key: "size", label: "size" },
+              { key: "type", label: "type" },
+              { key: "autoStopMinutes", label: "autoStopMinutes" },
+              { key: "usdPerHour", label: "usdPerHour" },
+              { key: "mayStart", label: "mayStart" },
+            ],
+            rows: [{ id: "wh-small", name: "Small warehouse", state: "RUNNING", size: "Small", type: "serverless", autoStopMinutes: 5, usdPerHour: 0.7, mayStart: true }],
+          },
+          asOf,
+          trust: "untrusted",
+        },
+      },
+      probe: probe("warehouses"),
+    },
+    "databricks.jobs": {
+      snapshot: {
+        answer: {
+          data: {
+            columns: [
+              { key: "id", label: "id" },
+              { key: "name", label: "name" },
+              { key: "creator", label: "creator" },
+              { key: "lastRunState", label: "lastRunState" },
+            ],
+            rows: [{ id: 7, name: "nightly-refresh", creator: "Ana Silva", lastRunState: "SUCCESS" }],
+          },
+          asOf,
+          trust: "untrusted",
+        },
+      },
+      probe: probe("jobs"),
+    },
+    "databricks.catalogs": {
+      snapshot: {
+        answer: {
+          data: {
+            columns: [
+              { key: "name", label: "name" },
+              { key: "comment", label: "comment" },
+              { key: "owner", label: "owner" },
+            ],
+            rows: [{ name: "main", comment: "Main catalog", owner: "Ana Silva" }],
+          },
+          asOf,
+          trust: "untrusted",
+        },
+      },
+      probe: probe("catalogs"),
+    },
   },
   actions,
   grants,

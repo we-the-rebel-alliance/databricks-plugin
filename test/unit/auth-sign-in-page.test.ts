@@ -213,7 +213,7 @@ function scopeDescriptionOf(registration: MethodRegistration | undefined, value:
 }
 
 describe("first-account scope and feature inheritance and ceiling", () => {
-  it("caps both default and added accounts to scopes: ['fine'], refuses widening, and clamps stored records", async () => {
+  it("caps both default and added accounts to scopes: ['fine'] and refuses widening", async () => {
     const fake = makeDynamicAuthContext(
       new Map<string, unknown>([
         [
@@ -222,7 +222,7 @@ describe("first-account scope and feature inheritance and ceiling", () => {
             {
               alias: "stored",
               addedAt: new Date(NOW).toISOString(),
-              profile: { features: ["jobs"] },
+              profile: { features: [] },
             },
           ],
         ],
@@ -253,7 +253,7 @@ describe("first-account scope and feature inheritance and ceiling", () => {
       expect(scopeOptionsOf(fake.methods.get("databricks"))).toEqual(["fine"])
       expect(scopeOptionsOf(fake.methods.get("databricks-second"))).toEqual(["fine"])
 
-      // Pre-existing stored record with `features: ["jobs"]` is clamped to `fine` and `[]`.
+      // A stored record inside the first account's ceiling keeps the capped `fine` form and no extra features.
       expect(scopeOptionsOf(fake.methods.get("databricks-stored"))).toEqual(["fine"])
       expect(scopeDescriptionOf(fake.methods.get("databricks-stored"), "fine")).not.toContain("jobs")
 
@@ -301,6 +301,35 @@ describe("first-account scope and feature inheritance and ceiling", () => {
       })
     } finally {
       await tamperedAuth.dispose?.()
+    }
+  })
+
+  it("rejects a stored dynamic record whose features exceed the first account's ceiling", async () => {
+    const fake = makeDynamicAuthContext(
+      new Map<string, unknown>([
+        [
+          "accounts.dynamic.v1",
+          [
+            {
+              alias: "stored",
+              addedAt: new Date(NOW).toISOString(),
+              profile: { features: ["jobs"] },
+            },
+          ],
+        ],
+      ]),
+    )
+    const options = loadOptions({})
+    const auth = await createAuth({ ctx: fake.ctx, manifest, options, now: () => NOW })
+    try {
+      expect(fake.methods.get("databricks-stored")).toBeUndefined()
+      expect(auth.problems.some((problem) => problem.includes("features"))).toBe(true)
+      await expect(auth.addAccount!({ alias: "second", profile: {} })).resolves.toMatchObject({
+        ok: false,
+        code: "ACCOUNT_INVALID",
+      })
+    } finally {
+      await auth.dispose?.()
     }
   })
 
