@@ -29,9 +29,9 @@ flowchart TB
 - a warehouse that is stopped is refused; a start is a separate method;
 - rows are inline only under the account's inline rules; otherwise `save` writes them to a file;
 - a free preview sends no statement and defers a path-sensitive `current_path()` check to paid execution;
-- on stock OpenCode paid dispatch carries an unknown-price cost shape in vendor units, never zero USD, while at
-  `ask-changes` every mutating method asks fresh with required metadata and at `read-only` it is denied; configured
-  option limits still refuse before dispatch.
+- on stock OpenCode paid dispatch uses an unknown-price cost shape in vendor units, never zero USD, while at
+  `ask-changes` every mutating method prompts fresh with required metadata, at `read-only` it is denied, and explicit
+  user OpenCode rules and configured option and cost limits always apply before dispatch.
 
 ## Caches and state
 

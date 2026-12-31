@@ -1,6 +1,6 @@
 {
   "name": "@we-the-rebel-alliance/databricks-plugin",
-  "version": "0.0.10",
+  "version": "0.0.11",
   "private": true,
   "description": "Gives an agent Databricks data, SQL, jobs and saved-result reads, with plan-then-commit changes",
   "keywords": [
@@ -1362,7 +1362,7 @@
       {
         "id": "databricks.write",
         "title": "Write data or schema",
-        "description": "Plan and commit one SQL change that writes data, schema or metadata on a running SQL warehouse; the statement bills and the commit carries effect ask.",
+        "description": "Plan and commit one SQL change that writes data, schema or metadata on a running SQL warehouse; the statement bills at the warehouse rate.",
         "reversible": false,
         "effects": [
           "spend",
@@ -1626,7 +1626,7 @@
       {
         "id": "databricks.delete",
         "title": "Delete data or an object",
-        "description": "Plan and commit one destructive SQL change on a running SQL warehouse; the statement bills and the commit carries effect ask.",
+        "description": "Plan and commit one destructive SQL change on a running SQL warehouse; the statement bills at the warehouse rate.",
         "reversible": false,
         "effects": [
           "spend",
@@ -1890,7 +1890,7 @@
       {
         "id": "databricks.share",
         "title": "Change access or governance",
-        "description": "Plan and commit one SQL change to grants, ownership, column masks, row filters or tags; the statement bills and the commit carries effect ask.",
+        "description": "Plan and commit one SQL change to grants, ownership, column masks, row filters or tags; the statement bills at the warehouse rate.",
         "reversible": false,
         "effects": [
           "spend",
@@ -2155,7 +2155,7 @@
       {
         "id": "databricks.export",
         "title": "Export data",
-        "description": "Plan and commit one SQL export where data leaves the governed boundary; the statement bills and the commit carries effect ask.",
+        "description": "Plan and commit one SQL export where data leaves the governed boundary; the statement bills at the warehouse rate.",
         "reversible": false,
         "effects": [
           "spend",
@@ -2419,7 +2419,7 @@
       {
         "id": "databricks.run",
         "title": "Run code or a job",
-        "description": "Plan and commit a SQL script, EXECUTE IMMEDIATE, CALL, job run or one-time notebook run whose effects and cost are unknown until it runs; the commit carries effect ask before running.",
+        "description": "Plan and commit a SQL script, EXECUTE IMMEDIATE, CALL, job run or one-time notebook run whose effects and cost are unknown until it runs; the commit bills at the compute rate when it runs.",
         "reversible": false,
         "effects": [
           "spend",
@@ -2683,7 +2683,7 @@
       {
         "id": "databricks.admin",
         "title": "Make an administrative change",
-        "description": "Plan and commit an administrative change to connections, credentials, storage locations or SQL warehouse settings; SQL admin statements bill and carry effect ask, while a control-plane warehouse edit is free.",
+        "description": "Plan and commit an administrative change to connections, credentials, storage locations or SQL warehouse settings; SQL admin statements bill at the warehouse rate, while a control-plane warehouse edit is free.",
         "reversible": false,
         "effects": [
           "spend",
@@ -2947,7 +2947,7 @@
       {
         "id": "databricks.save",
         "title": "Save a query result to a file",
-        "description": "Plan and commit a read that writes its full result to a local file under the results directory; the warehouse statement bills and the commit carries effect ask.",
+        "description": "Plan and commit a read that writes its full result to a local file under the results directory; the warehouse statement bills at the warehouse rate.",
         "reversible": false,
         "effects": [
           "spend",
@@ -3469,7 +3469,7 @@
       {
         "id": "databricks.start",
         "title": "Start a SQL warehouse",
-        "description": "Plan and commit starting a stopped SQL warehouse; it bills at estimated rates until it auto-stops and carries effect ask before starting.",
+        "description": "Plan and commit starting a stopped SQL warehouse; it bills at estimated rates until it auto-stops.",
         "reversible": false,
         "effects": [
           "spend"

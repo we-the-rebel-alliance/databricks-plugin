@@ -41,9 +41,11 @@ describe("the release", () => {
   })
 
   test("the changelog's newest section names the package version and a date", () => {
-    const heading = /^## (0\.0\.\d+-beta(?:\.\d+)?|\d+\.\d+\.\d+) \((\d{4}-\d{2}-\d{2})\)$/mu.exec(read("CHANGELOG.md"))
+    const heading = /^## (?:\[(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)\] - |(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?) \()(\d{4}-\d{2}-\d{2})\)?$/mu.exec(
+      read("CHANGELOG.md"),
+    )
     expect(heading, "CHANGELOG.md's newest section is not a version and a date").not.toBeNull()
-    expect(heading?.[1]).toBe(pkg.version)
+    expect(heading?.[1] ?? heading?.[2]).toBe(pkg.version)
   })
 
   test("the lockfile names the package version", () => {

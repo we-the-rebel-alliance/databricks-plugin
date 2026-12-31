@@ -1,6 +1,6 @@
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
-// @we-the-rebel-alliance/databricks-plugin 0.0.10. Built by scripts/build.mjs; do not edit.
+// @we-the-rebel-alliance/databricks-plugin 0.0.11. Built by scripts/build.mjs; do not edit.
 // Bundles yaml 2.9.1 (ISC); see NOTICE.
 var __create = Object.create;
 var __defProp = Object.defineProperty;
@@ -37345,7 +37345,7 @@ var OptionsSchema = strictObject2({
   allowUntestedHost: boolean4().default(false),
   oauth: OAuthOptionSchema.optional()
 });
-var EXAMPLE = `"plugins": [{ "package": "github:we-the-rebel-alliance/databricks-plugin#v0.0.10", "options": { "access": "ask-changes" } }]`;
+var EXAMPLE = `"plugins": [{ "package": "github:we-the-rebel-alliance/databricks-plugin#v0.0.11", "options": { "access": "ask-changes" } }]`;
 function bytesOf(value) {
   if (typeof value === "number") return value;
   const match = /^(\d+)(KiB|MiB|GiB)?$/u.exec(value);
@@ -39831,7 +39831,7 @@ async function createAuth(input) {
 // package.json
 var package_default = {
   name: "@we-the-rebel-alliance/databricks-plugin",
-  version: "0.0.10",
+  version: "0.0.11",
   private: true,
   description: "Gives an agent Databricks data, SQL, jobs and saved-result reads, with plan-then-commit changes",
   keywords: [
@@ -41193,7 +41193,7 @@ var package_default = {
       {
         id: "databricks.write",
         title: "Write data or schema",
-        description: "Plan and commit one SQL change that writes data, schema or metadata on a running SQL warehouse; the statement bills and the commit carries effect ask.",
+        description: "Plan and commit one SQL change that writes data, schema or metadata on a running SQL warehouse; the statement bills at the warehouse rate.",
         reversible: false,
         effects: [
           "spend",
@@ -41457,7 +41457,7 @@ var package_default = {
       {
         id: "databricks.delete",
         title: "Delete data or an object",
-        description: "Plan and commit one destructive SQL change on a running SQL warehouse; the statement bills and the commit carries effect ask.",
+        description: "Plan and commit one destructive SQL change on a running SQL warehouse; the statement bills at the warehouse rate.",
         reversible: false,
         effects: [
           "spend",
@@ -41721,7 +41721,7 @@ var package_default = {
       {
         id: "databricks.share",
         title: "Change access or governance",
-        description: "Plan and commit one SQL change to grants, ownership, column masks, row filters or tags; the statement bills and the commit carries effect ask.",
+        description: "Plan and commit one SQL change to grants, ownership, column masks, row filters or tags; the statement bills at the warehouse rate.",
         reversible: false,
         effects: [
           "spend",
@@ -41986,7 +41986,7 @@ var package_default = {
       {
         id: "databricks.export",
         title: "Export data",
-        description: "Plan and commit one SQL export where data leaves the governed boundary; the statement bills and the commit carries effect ask.",
+        description: "Plan and commit one SQL export where data leaves the governed boundary; the statement bills at the warehouse rate.",
         reversible: false,
         effects: [
           "spend",
@@ -42250,7 +42250,7 @@ var package_default = {
       {
         id: "databricks.run",
         title: "Run code or a job",
-        description: "Plan and commit a SQL script, EXECUTE IMMEDIATE, CALL, job run or one-time notebook run whose effects and cost are unknown until it runs; the commit carries effect ask before running.",
+        description: "Plan and commit a SQL script, EXECUTE IMMEDIATE, CALL, job run or one-time notebook run whose effects and cost are unknown until it runs; the commit bills at the compute rate when it runs.",
         reversible: false,
         effects: [
           "spend",
@@ -42514,7 +42514,7 @@ var package_default = {
       {
         id: "databricks.admin",
         title: "Make an administrative change",
-        description: "Plan and commit an administrative change to connections, credentials, storage locations or SQL warehouse settings; SQL admin statements bill and carry effect ask, while a control-plane warehouse edit is free.",
+        description: "Plan and commit an administrative change to connections, credentials, storage locations or SQL warehouse settings; SQL admin statements bill at the warehouse rate, while a control-plane warehouse edit is free.",
         reversible: false,
         effects: [
           "spend",
@@ -42778,7 +42778,7 @@ var package_default = {
       {
         id: "databricks.save",
         title: "Save a query result to a file",
-        description: "Plan and commit a read that writes its full result to a local file under the results directory; the warehouse statement bills and the commit carries effect ask.",
+        description: "Plan and commit a read that writes its full result to a local file under the results directory; the warehouse statement bills at the warehouse rate.",
         reversible: false,
         effects: [
           "spend",
@@ -43300,7 +43300,7 @@ var package_default = {
       {
         id: "databricks.start",
         title: "Start a SQL warehouse",
-        description: "Plan and commit starting a stopped SQL warehouse; it bills at estimated rates until it auto-stops and carries effect ask before starting.",
+        description: "Plan and commit starting a stopped SQL warehouse; it bills at estimated rates until it auto-stops.",
         reversible: false,
         effects: [
           "spend"
@@ -43603,7 +43603,7 @@ var METHODS = [
     accounts: "optional",
     effect: "ask",
     operations: unique([...READ_PATH, "sql.statements.query"]),
-    description: "One table or view: columns, masks, row filter, view definition and dependencies for free; a sample or lineage carries effect ask because the warehouse statement can bill."
+    description: "One table or view: columns, masks, row filter, view definition and dependencies for free; a sample or lineage runs a warehouse statement that can bill."
   },
   {
     name: "warehouses",
@@ -43618,7 +43618,7 @@ var METHODS = [
     accounts: "optional",
     effect: "ask",
     operations: unique([...READ_PATH, "sql.statements.query"]),
-    description: "Validate a read without running it: EXPLAIN of the wrapped query, cancelled by Databricks at 50 seconds. It carries effect ask because the warehouse statement can bill."
+    description: "Validate a read without running it: EXPLAIN of the wrapped query, cancelled by Databricks at 50 seconds. The warehouse statement can bill."
   },
   {
     name: "query",
@@ -43626,7 +43626,7 @@ var METHODS = [
     accounts: "optional",
     effect: "ask",
     operations: unique([...READ_PATH, "sql.statements.query"]),
-    description: "Run one read-only query through the read path, with row and byte caps, on a running warehouse; it carries effect ask because the warehouse statement bills."
+    description: "Run one read-only query through the read path, with row and byte caps, on a running warehouse; the warehouse statement bills."
   },
   {
     name: "statement",
@@ -43648,7 +43648,7 @@ var METHODS = [
     accounts: "optional",
     effect: "ask",
     operations: unique([...READ_PATH, "sql.statements.query"]),
-    description: "One aggregate query that summarises chosen columns of a table or query; it carries effect ask because the warehouse statement bills."
+    description: "One aggregate query that summarises chosen columns of a table or query; the warehouse statement bills."
   },
   {
     name: "jobs",
@@ -43757,7 +43757,7 @@ var METHODS = [
     accounts: "optional",
     effect: "ask",
     operations: ["sql.queries.get", "sql.warehouses.get", "sql.statements.query", "sql.statements.get", "unity-catalog.tables.get", "unity-catalog.functions.get", "scim.me.get"],
-    description: "The databricks.saved snapshot: one saved query bound by exact scope and hash on a running warehouse; it carries effect ask because the warehouse statement bills."
+    description: "The databricks.saved snapshot: one saved query bound by exact scope and hash on a running warehouse; the warehouse statement bills."
   },
   {
     name: "save",
@@ -43766,7 +43766,7 @@ var METHODS = [
     effect: "ask",
     commits: "plan_save",
     operations: unique([...READ_PATH, "sql.statements.query", "sql.statements.get"]),
-    description: "Commit a save plan: run the read and write the full result to a file under the results directory: { planId } only. It carries effect ask before running."
+    description: "Commit a save plan: run the read and write the full result to a file under the results directory: { planId } only."
   },
   {
     name: "write",
@@ -43775,7 +43775,7 @@ var METHODS = [
     effect: "ask",
     commits: "plan_write",
     operations: unique([...CHANGE_PATH, "sql.statements.change"]),
-    description: "Commit a write plan: { planId } only. It carries effect ask before running the SQL change."
+    description: "Commit a write plan: { planId } only."
   },
   {
     name: "delete",
@@ -43784,7 +43784,7 @@ var METHODS = [
     effect: "ask",
     commits: "plan_delete",
     operations: unique([...CHANGE_PATH, "sql.statements.change"]),
-    description: "Commit a delete plan: { planId } only. It carries effect ask before running the destructive change."
+    description: "Commit a delete plan: { planId } only."
   },
   {
     name: "share",
@@ -43793,7 +43793,7 @@ var METHODS = [
     effect: "ask",
     commits: "plan_share",
     operations: unique([...CHANGE_PATH, "sql.statements.change"]),
-    description: "Commit a share plan (grants, owners, masks, filters, tags): { planId } only. It carries effect ask before running the change."
+    description: "Commit a share plan (grants, owners, masks, filters, tags): { planId } only."
   },
   {
     name: "export",
@@ -43802,7 +43802,7 @@ var METHODS = [
     effect: "ask",
     commits: "plan_export",
     operations: unique([...CHANGE_PATH, "sql.statements.change"]),
-    description: "Commit an export plan, where data leaves the governed boundary: { planId } only. It carries effect ask before running the change."
+    description: "Commit an export plan, where data leaves the governed boundary: { planId } only."
   },
   {
     name: "run",
@@ -43811,7 +43811,7 @@ var METHODS = [
     effect: "ask",
     commits: "plan_run",
     operations: unique([...CHANGE_PATH, "sql.statements.change", "jobs.jobs.get", "jobs.jobs.runNow", "jobs.runs.submit"]),
-    description: "Commit a run plan: a SQL script, EXECUTE IMMEDIATE or CALL, a job run, or a one-time notebook run: { planId } only. It carries effect ask before running."
+    description: "Commit a run plan: a SQL script, EXECUTE IMMEDIATE or CALL, a job run, or a one-time notebook run: { planId } only."
   },
   {
     name: "admin",
@@ -43820,7 +43820,7 @@ var METHODS = [
     effect: "ask",
     commits: "plan_admin",
     operations: unique([...CHANGE_PATH, "sql.statements.change", "sql.warehouses.edit"]),
-    description: "Commit an admin plan (connections, credentials, locations, warehouse edits): { planId } only. SQL admin statements carry effect ask and bill; a control-plane warehouse edit is free."
+    description: "Commit an admin plan (connections, credentials, locations, warehouse edits): { planId } only. SQL admin statements bill at the warehouse rate; a control-plane warehouse edit is free."
   },
   {
     name: "cancel",
@@ -43847,7 +43847,7 @@ var METHODS = [
     effect: "ask",
     commits: "plan_start",
     operations: ["sql.warehouses.get", "sql.warehouses.start"],
-    description: "Commit a start plan for a stopped SQL warehouse; it carries effect ask and bills until it auto-stops: { planId } only."
+    description: "Commit a start plan for a stopped SQL warehouse; it bills until it auto-stops: { planId } only."
   },
   {
     name: "probe",
