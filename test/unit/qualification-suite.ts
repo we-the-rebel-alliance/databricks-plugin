@@ -3,11 +3,11 @@
  * host tool and RPC doors, permission asks, true host cost authority and independent measurement, and a synthetic
  * Databricks backend that holds two independent workspaces. No network, live provider or model is used.
  */
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs"
-import { tmpdir } from "node:os"
+import { existsSync, readFileSync, rmSync } from "node:fs"
 import { dirname, join } from "node:path"
 import { describe, expect, it } from "vitest"
 import type { HostRun } from "@we-the-rebel-alliance/plugin-contract/kit"
+import { createHostRuntime, type HostRuntime } from "./host-runtime.js"
 import {
   createSyntheticBackend,
   createSyntheticDatabricksFixture,
@@ -22,10 +22,12 @@ import {
 const ALLOW_ALL = [{ action: "*", resource: "*", effect: "allow" as const }]
 const ASK = (method: string) => [{ action: `databricks.${method}`, resource: "*", effect: "ask" as const }]
 
-export type HostOpener = (fixture: ReturnType<typeof createSyntheticDatabricksFixture>["fixture"]) => Promise<HostRun>
+export type HostOpener = (fixture: ReturnType<typeof createSyntheticDatabricksFixture>["fixture"], runtime: HostRuntime) => Promise<HostRun>
 export interface QualificationTarget {
   readonly openHost: HostOpener
   readonly openTightHost?: HostOpener
+  readonly openOriginalHost?: HostOpener
+  readonly openStockHost?: HostOpener
 }
 
 type Door = "rpc" | "tool"
@@ -104,24 +106,22 @@ const METERED_READS = [
 
 export function defineHostQualificationSuite(label: string, target: QualificationTarget): void {
   const openWith = async <T>(
-    fn: (context: { run: HostRun; backend: SyntheticBackend; dir: string }) => Promise<T>,
+    fn: (context: { run: HostRun; backend: SyntheticBackend; dir: string; runtime: HostRuntime }) => Promise<T>,
     opener: HostOpener = target.openHost,
     backend: SyntheticBackend = createSyntheticBackend(),
   ): Promise<T> => {
-    const dir = mkdtempSync(join(tmpdir(), "databricks-release-"))
-    const previous = process.cwd()
-    process.chdir(dir)
+    const runtime = createHostRuntime()
+    backend.setUsageLogPath(runtime.usageLogPath)
     const fixture = createSyntheticDatabricksFixture({ backend }).fixture
     let run: HostRun | undefined
     try {
-      run = await opener(fixture)
+      run = await opener(fixture, runtime)
       expect(run.failure, run.failure ?? "").toBeUndefined()
       expect(run.refusal, run.refusal ?? "").toBeUndefined()
-      return await fn({ run, backend, dir })
+      return await fn({ run, backend, dir: runtime.dir, runtime })
     } finally {
       await run?.close().catch(() => undefined)
-      process.chdir(previous)
-      rmSync(dir, { recursive: true, force: true })
+      rmSync(runtime.dir, { recursive: true, force: true })
     }
   }
 
@@ -189,7 +189,7 @@ export function defineHostQualificationSuite(label: string, target: Qualificatio
           expect(stateOf(run).workspaces.work.audit, `${entry.method} audit unchanged`).toEqual([])
           expect(stateOf(run).workspaces.work.jobs["42"]?.last_run_id, `${entry.method} started no job`).toBeNull()
         }
-      })
+      }, target.openOriginalHost ?? target.openHost)
     }, 120_000)
 
     it("refuses unconfirmed writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity", async () => {
@@ -364,14 +364,14 @@ export function defineHostQualificationSuite(label: string, target: Qualificatio
 
     it("tests both event cursors over overlapping pages, cross-account refusal and a fresh host restart", async () => {
       const backend = createSyntheticBackend()
-      const dir = mkdtempSync(join(tmpdir(), "databricks-cursor-"))
-      const previous = process.cwd()
-      process.chdir(dir)
+      const runtime = createHostRuntime()
+      backend.setUsageLogPath(runtime.usageLogPath)
       const fixture = createSyntheticDatabricksFixture({ backend }).fixture
+      const cursorOpener = target.openOriginalHost ?? target.openHost
       let first: HostRun | undefined
       let second: HostRun | undefined
       try {
-        first = await target.openHost(fixture)
+        first = await cursorOpener(fixture, runtime)
         expect(first.failure).toBeUndefined()
         const observed: Record<"work" | "personal", { queries: string[]; runs: string[] }> = {
           work: { queries: [], runs: [] },
@@ -410,7 +410,7 @@ export function defineHostQualificationSuite(label: string, target: Qualificatio
 
         await first.close()
         first = undefined
-        second = await target.openHost(fixture)
+        second = await cursorOpener(fixture, runtime)
         expect(second.failure).toBeUndefined()
         for (const entry of cursors) {
           const resumed = await second.call("events_list", { account: entry.alias, source: entry.source, limit: 1, cursor: entry.cursor }, { rules: ALLOW_ALL })
@@ -420,8 +420,7 @@ export function defineHostQualificationSuite(label: string, target: Qualificatio
       } finally {
         await first?.close().catch(() => undefined)
         await second?.close().catch(() => undefined)
-        process.chdir(previous)
-        rmSync(dir, { recursive: true, force: true })
+        rmSync(runtime.dir, { recursive: true, force: true })
       }
     }, 180_000)
 
@@ -469,7 +468,7 @@ export function defineHostQualificationSuite(label: string, target: Qualificatio
         })
         const overlapping = windows.some((left, leftIndex) => windows.some((right, rightIndex) => leftIndex !== rightIndex && left.from < right.to && right.from < left.to))
         expect(overlapping, "provider reads for the pages overlap in time").toBe(true)
-      })
+      }, target.openOriginalHost ?? target.openHost)
     }, 120_000)
 
     it("cancels an active job run through plan and commit", async () => {
@@ -497,26 +496,46 @@ export function defineHostQualificationSuite(label: string, target: Qualificatio
         if (retried.ok && committed.ok) expect(retried.output).toEqual(committed.output)
         expect((run.synthetic?.effects.length ?? 0) - before.effects).toBe(2)
         expect(stateOf(run).workspaces.personal.audit).toEqual([])
-      })
+      }, target.openOriginalHost ?? target.openHost)
     }, 120_000)
 
-    it("uses true host cost authority and independent measurement, and refuses a bound above the ceiling", async () => {
-      await openWith(async ({ run }) => {
+    it("uses true host cost authority and independent synthetic usage, and refuses a bound above the ceiling", async () => {
+      await openWith(async ({ run, backend, runtime }) => {
         const planned = await run.invokeTool("databricks.plan_write", inputFor("plan_write"), { rules: ALLOW_ALL })
         expect(planned.ok, planned.ok ? "" : planned.message).toBe(true)
         if (!planned.ok) return
         const planId = (planned.output as { planId: string }).planId
         const committed = await run.call("write", { planId }, { rules: ASK("write"), askProbe: "approval" })
         expect(committed.ok, committed.ok ? "" : committed.message).toBe(true)
-        const logPath = run.dataHome === undefined ? undefined : join(dirname(run.dataHome), "tmp", "host-measurements.jsonl")
-        expect(logPath !== undefined && existsSync(logPath), "host measurement was recorded").toBe(true)
-        if (logPath === undefined || !existsSync(logPath)) return
-        const rows = readFileSync(logPath, "utf8")
+        expect(existsSync(runtime.measurementLogPath), "host measurement was recorded").toBe(true)
+        const rows = readFileSync(runtime.measurementLogPath, "utf8")
           .trim()
           .split("\n")
-          .map((line) => JSON.parse(line) as { account: string; approvedCostMicros: number; maxCostUsdMicros: number })
+          .map((line) => JSON.parse(line) as { account: string; approvedCostMicros: number; maxCostUsdMicros: number; measuredUsdMicros: number; calls: number })
         expect(rows.length, "measurement called for the host-authorised commit").toBeGreaterThan(0)
-        expect(rows.at(-1)).toMatchObject({ account: "work", approvedCostMicros: 700_000, maxCostUsdMicros: 10_000_000 })
+        expect(rows.at(-1)).toMatchObject({ account: "work", approvedCostMicros: 700_000, maxCostUsdMicros: 10_000_000, measuredUsdMicros: 1_000, calls: 1 })
+        expect(rows.at(-1)?.measuredUsdMicros, "measurement reads synthetic usage, not the approved bound").not.toBe(rows.at(-1)?.approvedCostMicros)
+
+        const startPlanned = await run.call("plan_start", { account: "work", warehouse: "wh-work", wait: 0 }, { rules: ALLOW_ALL })
+        expect(startPlanned.ok, startPlanned.ok ? "" : startPlanned.message).toBe(true)
+        if (!startPlanned.ok) return
+        const beforeZero = {
+          posts: backend.requests.filter((request) => request.method === "POST").length,
+          audit: stateOf(run).workspaces.work.audit.length,
+          effects: run.synthetic?.effects.length ?? 0,
+          rows: readFileSync(runtime.measurementLogPath, "utf8").trim().split("\n").filter(Boolean).length,
+        }
+        const startCommit = await run.invokeTool("databricks.start", { planId: (startPlanned.output as { planId: string }).planId }, { rules: ASK("start"), askProbe: "approval" })
+        expect(startCommit.ok, startCommit.ok ? "" : startCommit.message).toBe(true)
+        expect(backend.requests.filter((request) => request.method === "POST").length, "zero execution sent no mutating provider call").toBe(beforeZero.posts)
+        expect(stateOf(run).workspaces.work.audit.length).toBe(beforeZero.audit)
+        expect(run.synthetic?.effects.length ?? 0).toBe(beforeZero.effects)
+        const zeroRows = readFileSync(runtime.measurementLogPath, "utf8")
+          .trim()
+          .split("\n")
+          .map((line) => JSON.parse(line) as { measuredUsdMicros: number; calls: number })
+        expect(zeroRows.length).toBeGreaterThan(beforeZero.rows)
+        expect(zeroRows.at(-1)).toMatchObject({ measuredUsdMicros: 0, calls: 1 })
       })
 
       if (target.openTightHost !== undefined) {
@@ -529,6 +548,74 @@ export function defineHostQualificationSuite(label: string, target: Qualificatio
           expect(stateOf(run).workspaces.work.audit).toEqual([])
           expect(backend.requests.slice(beforeRequests).some((request) => request.method === "POST")).toBe(false)
         }, target.openTightHost)
+      }
+    }, 120_000)
+
+    it("submits a real job run on the stock path, applies once then loses the reply, and preserves ambiguity across reopen", async () => {
+      if (target.openStockHost === undefined) return
+      const backend = createSyntheticBackend()
+      const runtime = createHostRuntime()
+      backend.setUsageLogPath(runtime.usageLogPath)
+      const fixture = createSyntheticDatabricksFixture({ backend }).fixture
+      let host: HostRun | undefined
+      try {
+        host = await target.openStockHost(fixture, runtime)
+        expect(host.failure, host.failure ?? "").toBeUndefined()
+        const planned = await host.call("plan_run", inputFor("plan_run"), { rules: ALLOW_ALL })
+        expect(planned.ok, planned.ok ? "" : planned.message).toBe(true)
+        if (!planned.ok) return
+        const planId = (planned.output as { planId: string }).planId
+        backend.control.dropFirstSuccess("run")
+        const before = {
+          requests: backend.requests.length,
+          effects: host.synthetic?.effects.length ?? 0,
+          audit: stateOf(host).workspaces.work.audit.length,
+          transitions: stateOf(host).workspaces.work.transitions.length,
+        }
+        const committed = await host.invokeTool("databricks.run", { planId }, { rules: ASK("run"), askProbe: "approval" })
+        expect(committed.ok, "applied then lost job reply is uncertain").toBe(false)
+        if (!committed.ok) expect(committed.code, "job ambiguity code").toBe("UNAVAILABLE")
+        expect((host.synthetic?.effects.length ?? 0) - before.effects, "job submit applied once").toBe(1)
+        expect(stateOf(host).workspaces.work.audit.length - before.audit).toBe(1)
+        expect(stateOf(host).workspaces.work.transitions.length - before.transitions).toBe(1)
+        expect(stateOf(host).workspaces.work.jobs["42"]?.last_run_id).toBe(701)
+        const submits = backend.requests.slice(before.requests).filter((request) => request.method === "POST" && request.url.endsWith("/api/2.2/jobs/run-now"))
+        expect(submits).toHaveLength(1)
+        expect(submits[0]?.body).toMatchObject({ job_id: 42, idempotency_token: planId })
+        const afterApply = {
+          requests: backend.requests.length,
+          effects: host.synthetic?.effects.length ?? 0,
+          audit: stateOf(host).workspaces.work.audit.length,
+          transitions: stateOf(host).workspaces.work.transitions.length,
+          state: JSON.stringify(stateOf(host)),
+        }
+        const retried = await host.call("run", { planId }, { rules: ALLOW_ALL })
+        expect(retried.ok, "job retry after ambiguity refused").toBe(false)
+        if (!retried.ok) expect(retried.code).toBe("PLAN_USED")
+        expect(backend.requests.length).toBe(afterApply.requests)
+        expect(host.synthetic?.effects.length ?? 0).toBe(afterApply.effects)
+        expect(JSON.stringify(stateOf(host))).toBe(afterApply.state)
+
+        await host.close()
+        host = undefined
+        const journalPath = join(runtime.dataHome, "opencode", "plugin-data", "databricks", "execution.sqlite")
+        expect(existsSync(journalPath), "stock journal retained for reopen").toBe(true)
+        host = await target.openStockHost(fixture, runtime)
+        expect(host.failure, host.failure ?? "").toBeUndefined()
+        const reopenedBefore = {
+          requests: backend.requests.length,
+          effects: host.synthetic?.effects.length ?? 0,
+          state: JSON.stringify(stateOf(host)),
+        }
+        const reopenedRetry = await host.call("run", { planId }, { rules: ALLOW_ALL })
+        expect(reopenedRetry.ok, "reopened job retry remains refused").toBe(false)
+        if (!reopenedRetry.ok) expect(reopenedRetry.code).toBe("PLAN_USED")
+        expect(backend.requests.length, "reopened retry made no provider request").toBe(reopenedBefore.requests)
+        expect(host.synthetic?.effects.length ?? 0, "reopened retry made no effect").toBe(reopenedBefore.effects)
+        expect(JSON.stringify(stateOf(host)), "reopened retry made no state change").toBe(reopenedBefore.state)
+      } finally {
+        await host?.close().catch(() => undefined)
+        rmSync(runtime.dir, { recursive: true, force: true })
       }
     }, 120_000)
   })

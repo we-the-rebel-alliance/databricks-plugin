@@ -1,6 +1,7 @@
-// A real embedded-host registrar for qualification: it keeps the contract's host execution authority, ceiling and
-// independent measurement active instead of discarding the registrar. All provider calls remain synthetic and local.
-import { appendFileSync, mkdtempSync, rmSync } from "node:fs"
+// A real embedded-host registrar for qualification. The original kit registrar path is used unchanged for non-spending
+// proof; spending proofs use a distinct explicit cost-control override with authenticated invocation, a retained
+// isolated SQLite journal and independent synthetic usage measurement. Nothing here reaches the network.
+import { appendFileSync, existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { createHostExecution, openExecutionJournal } from "@we-the-rebel-alliance/plugin-contract/execution"
@@ -11,14 +12,35 @@ const DEFAULT_PRINCIPAL = {
   onBehalfOf: { kind: "person", id: "acc_qualification" },
 }
 
+function usageLines(path, offset) {
+  if (typeof path !== "string" || !existsSync(path)) return []
+  return readFileSync(path, "utf8").trim().split("\n").filter(Boolean).slice(offset)
+}
+
 export function withHost(plugin, options = {}) {
   return {
     id: plugin.id,
-    async setup(ctx, _discardedRegistrar) {
+    async setup(ctx, kitRegistrar) {
       for (const [name, value] of Object.entries(options.env ?? {})) process.env[name] = value
-      const dir = mkdtempSync(join(process.env.TMPDIR ?? tmpdir(), "databricks-host-"))
-      const journal = openExecutionJournal({ path: join(dir, "execution.sqlite") })
-      let call = 0
+      if (typeof options.cwd === "string" && existsSync(options.cwd)) process.chdir(options.cwd)
+      if (options.registrar === "original") {
+        const cleanup = await plugin.setup(ctx, kitRegistrar)
+        return cleanup ?? (async () => undefined)
+      }
+      if (options.registrar === "stock") {
+        if (typeof options.dataHome === "string") process.env.XDG_DATA_HOME = options.dataHome
+        const cleanup = await plugin.setup(ctx)
+        return cleanup ?? (async () => undefined)
+      }
+      const ownedDir = typeof options.journalPath === "string" ? undefined : mkdtempSync(join(process.env.TMPDIR ?? tmpdir(), "databricks-host-"))
+      const journalPath = options.journalPath ?? join(ownedDir, "execution.sqlite")
+      const nowReader =
+        typeof options.nowFile === "string" && existsSync(options.nowFile)
+          ? () => Number(readFileSync(options.nowFile, "utf8").trim())
+          : undefined
+      const journal = openExecutionJournal({ path: journalPath, ...(nowReader === undefined ? {} : { now: nowReader }) })
+      let measuredCalls = 0
+      let usageOffset = 0
       const ceiling = options.ceiling ?? 10_000_000
       const execution = createHostExecution({
         journal,
@@ -42,40 +64,70 @@ export function withHost(plugin, options = {}) {
         },
         measurementAvailable: async () => options.measurementAvailable !== false,
         measure(request) {
-          const micros = request.approvedCostMicros ?? 0
-          if (options.measurementLog !== false) {
+          const lines = usageLines(options.usageLogPath, usageOffset)
+          usageOffset += lines.length
+          const calls =
+            lines.length > 0
+              ? lines.map((line) => {
+                  measuredCalls += 1
+                  let parsed = {}
+                  try {
+                    parsed = JSON.parse(line)
+                  } catch {
+                    parsed = {}
+                  }
+                  const usageMicros = typeof parsed.usageMicros === "number" ? parsed.usageMicros : 0
+                  return { id: `measure-${measuredCalls}`, complete: true, usage: { usd_micros: usageMicros } }
+                })
+              : (() => {
+                  measuredCalls += 1
+                  return [{ id: `measure-${measuredCalls}`, complete: true, usage: { usd_micros: 0 } }]
+                })()
+          const total = calls.reduce((sum, call) => sum + call.usage.usd_micros, 0)
+          if (options.measurementLog !== false && typeof options.measurementLogPath === "string") {
             try {
               appendFileSync(
-                join(process.env.TMPDIR ?? tmpdir(), "host-measurements.jsonl"),
+                options.measurementLogPath,
                 `${JSON.stringify({
                   executionId: request.executionId,
                   planId: request.planId,
                   capability: request.capability,
                   account: request.account,
-                  approvedCostMicros: micros,
+                  approvedCostMicros: request.approvedCostMicros ?? 0,
                   maxCostUsdMicros: request.maxCostUsdMicros,
+                  measuredUsdMicros: total,
+                  calls: calls.length,
                 })}\n`,
               )
             } catch {
               // The file is test evidence; measurement still returns.
             }
           }
-          call += 1
           return {
             ...request,
             phase: "result",
             complete: true,
-            calls: [{ id: `measure-${call}`, complete: true, usage: { usd_micros: micros } }],
-            usage: { usd_micros: micros },
+            calls,
+            usage: { usd_micros: total },
           }
         },
       })
-      const hostRegistration = createHostRegistration({ execution })
+      const hostRegistration = createHostRegistration({
+        execution,
+        authenticateInvocation(request) {
+          return {
+            sessionID: request.claimedSessionID,
+            agent: "build",
+            consumer: "build",
+            messageID: "msg_qualification_rpc",
+          }
+        },
+      })
       const cleanup = await plugin.setup(ctx, hostRegistration.register)
       return async () => {
         await cleanup?.()
         journal.close()
-        rmSync(dir, { recursive: true, force: true })
+        if (ownedDir !== undefined) rmSync(ownedDir, { recursive: true, force: true })
       }
     },
   }

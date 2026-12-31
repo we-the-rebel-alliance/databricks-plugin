@@ -5,6 +5,7 @@
  * backend's own state rather than against a call counter alone.
  */
 import { createHash } from "node:crypto"
+import { appendFileSync } from "node:fs"
 import type {
   SyntheticFetchRequest,
   SyntheticFetchResponse,
@@ -414,8 +415,13 @@ const queryParam = (url: URL, key: string): string | undefined => url.searchPara
 const queryList = (url: URL, key: string): string[] => url.searchParams.getAll(key)
 
 /** Build the backend plus its control and independent readable state. */
-export function createSyntheticBackend(initial: SyntheticState = initialState()) {
+export function createSyntheticBackend(
+  initial: SyntheticState = initialState(),
+  options: { readonly usageLogPath?: string; readonly usageMicros?: number } = {},
+) {
   const state: SyntheticState = structuredClone(initial)
+  let usageLogPath = options.usageLogPath
+  let usageMicros = options.usageMicros ?? 1_000
   const drops = new Set<string>()
   const failures = new Map<string, number>()
   const pendingState: PendingStateAction[] = []
@@ -556,6 +562,19 @@ export function createSyntheticBackend(initial: SyntheticState = initialState())
         account: alias,
         ...(effect.detail === undefined ? {} : { detail: { ...effect.detail, changed } }),
       })
+      if (usageLogPath !== undefined) {
+        const actualUsage = effect.operation === "sql.warehouses.edit" ? 0 : usageMicros
+        appendFileSync(
+          usageLogPath,
+          `${JSON.stringify({
+            account: alias,
+            method: callMethod,
+            operation: effect.operation,
+            target: effect.target,
+            usageMicros: actualUsage,
+          })}\n`,
+        )
+      }
     }
 
     if (method === "GET" && url.pathname === "/api/2.0/preview/scim/v2/Me") {
@@ -968,16 +987,24 @@ export function createSyntheticBackend(initial: SyntheticState = initialState())
     setCurrentMethod(method: string | undefined) {
       currentMethod = method
     },
+    setUsageLogPath(path: string | undefined) {
+      usageLogPath = path
+    },
+    setUsageMicros(micros: number) {
+      usageMicros = micros
+    },
   }
 }
 
 export type SyntheticBackend = ReturnType<typeof createSyntheticBackend>
 
-export function createSyntheticDatabricksFixture(options: { readonly backend?: SyntheticBackend } = {}): { fixture: SyntheticProviderFixture; backend: SyntheticBackend } {
+export function createSyntheticDatabricksFixture(options: {
+  readonly backend?: SyntheticBackend
+  readonly aliases?: readonly ("work" | "personal")[]
+} = {}): { fixture: SyntheticProviderFixture; backend: SyntheticBackend } {
   const backend = options.backend ?? createSyntheticBackend()
-  const fixture = syntheticProviderFixture({
-    plugin: "databricks",
-    accounts: [
+  const aliases = options.aliases ?? ["work", "personal"]
+  const accounts = [
       {
         alias: "work",
         profile: {
@@ -1008,7 +1035,10 @@ export function createSyntheticDatabricksFixture(options: { readonly backend?: S
         },
         credential: PERSONAL_CREDENTIAL,
       },
-    ],
+  ].filter((account) => aliases.includes(account.alias as "work" | "personal"))
+  const fixture = syntheticProviderFixture({
+    plugin: "databricks",
+    accounts,
     state: backend.state as unknown as Record<string, unknown>,
     inputs: {
       probe: {},
