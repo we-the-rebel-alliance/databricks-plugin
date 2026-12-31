@@ -21,6 +21,7 @@ import {
 
 const ALLOW_ALL = [{ action: "*", resource: "*", effect: "allow" as const }]
 const ASK = (method: string) => [{ action: `databricks.${method}`, resource: "*", effect: "ask" as const }]
+const DENY = (method: string) => [{ action: `databricks.${method}`, resource: "*", effect: "deny" as const }]
 
 export type HostOpener = (fixture: ReturnType<typeof createSyntheticDatabricksFixture>["fixture"], runtime: HostRuntime) => Promise<HostRun>
 export interface QualificationTarget {
@@ -33,7 +34,7 @@ export interface QualificationTarget {
 type Door = "rpc" | "tool"
 type Answer = { readonly ok: true; readonly output: unknown } | { readonly ok: false; readonly code: string; readonly message: string }
 
-async function callDoor(run: HostRun, door: Door, method: string, input: unknown, options: { readonly rules?: readonly { action: string; resource: string; effect: "allow" | "allow" | "ask" | "deny" }[]; readonly askProbe?: "normal" | "refusal" | "approval" | "repeat" | "uncertain" } = {}): Promise<Answer> {
+async function callDoor(run: HostRun, door: Door, method: string, input: unknown, options: { readonly rules?: readonly { action: string; resource: string; effect: "allow" | "ask" | "deny" }[]; readonly askProbe?: "normal" | "refusal" | "approval" | "repeat" | "uncertain" } = {}): Promise<Answer> {
   return door === "tool" ? run.invokeTool(`databricks.${method}`, input, options) : run.call(method, input, options)
 }
 
@@ -192,7 +193,7 @@ export function defineHostQualificationSuite(label: string, target: Qualificatio
       }, target.openOriginalHost ?? target.openHost)
     }, 120_000)
 
-    it("refuses unconfirmed writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity", async () => {
+    it("refuses permission-denied and declined writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity", async () => {
       await openWith(async ({ run, backend }) => {
         for (const [index, entry] of PLAN_CASES.entries()) {
           await run.synthetic?.resetState()
@@ -202,6 +203,21 @@ export function defineHostQualificationSuite(label: string, target: Qualificatio
           expect(planned.ok, `${entry.plan} ${door}: ${planned.ok ? "" : planned.message}`).toBe(true)
           if (!planned.ok) continue
           const planId = (planned.output as { planId: string }).planId
+          const beforeExplicitDeny = {
+            requests: backend.requests.length,
+            effects: run.synthetic?.effects.length ?? 0,
+            state: JSON.stringify(stateOf(run)),
+            audit: stateOf(run).workspaces.work.audit.length,
+          }
+          const explicitlyDenied = await run.call(entry.commit, { planId }, { rules: DENY(entry.commit) })
+          expect(explicitlyDenied.ok, `${entry.commit} explicit permission deny RPC`).toBe(false)
+          if (!explicitlyDenied.ok) expect(explicitlyDenied.code, `${entry.commit} explicit deny code`).toBe("PERMISSION_DENIED")
+          expect(backend.requests.length, `${entry.commit} explicit deny made no request`).toBe(beforeExplicitDeny.requests)
+          expect(run.synthetic?.effects.length ?? 0, `${entry.commit} explicit deny made no effect`).toBe(beforeExplicitDeny.effects)
+          expect(JSON.stringify(stateOf(run)), `${entry.commit} explicit deny changed no state`).toBe(beforeExplicitDeny.state)
+          expect(stateOf(run).workspaces.work.audit.length, `${entry.commit} explicit deny made no submission`).toBe(beforeExplicitDeny.audit)
+          expect(stateOf(run).workspaces.personal.audit, `${entry.commit} explicit deny isolated`).toEqual([])
+
           const beforeDenied = {
             requests: backend.requests.length,
             effects: run.synthetic?.effects.length ?? 0,
@@ -300,6 +316,91 @@ export function defineHostQualificationSuite(label: string, target: Qualificatio
         }
       })
     }, 300_000)
+
+    it("saves successfully once, replays the original result and preserves the replay across reopen", async () => {
+      const backend = createSyntheticBackend()
+      const runtime = createHostRuntime()
+      backend.setUsageLogPath(runtime.usageLogPath)
+      const fixture = createSyntheticDatabricksFixture({ backend }).fixture
+      let first: HostRun | undefined
+      let second: HostRun | undefined
+      try {
+        first = await target.openHost(fixture, runtime)
+        expect(first.failure, first.failure ?? "").toBeUndefined()
+        expect(first.refusal, first.refusal ?? "").toBeUndefined()
+        const planned = await first.call("plan_save", inputFor("plan_save"), { rules: ALLOW_ALL })
+        expect(planned.ok, planned.ok ? "" : planned.message).toBe(true)
+        if (!planned.ok) return
+        const planId = (planned.output as { planId: string }).planId
+        const beforeCommit = {
+          requests: backend.requests.length,
+          effects: first.synthetic?.effects.length ?? 0,
+          audit: stateOf(first).workspaces.work.audit.length,
+          transitions: stateOf(first).workspaces.work.transitions.length,
+        }
+        const committed = await first.invokeTool("databricks.save", { planId }, { rules: ASK("save"), askProbe: "approval" })
+        expect(committed.ok, `successful save tool: ${committed.ok ? "" : committed.message}`).toBe(true)
+        if (!committed.ok) return
+        const afterCommit = {
+          requests: backend.requests.length,
+          effects: first.synthetic?.effects.length ?? 0,
+          audit: stateOf(first).workspaces.work.audit.length,
+          transitions: stateOf(first).workspaces.work.transitions.length,
+        }
+        expect(afterCommit.effects - beforeCommit.effects, "one accepted provider change").toBe(1)
+        expect(afterCommit.audit - beforeCommit.audit, "one audited save submission").toBe(1)
+        expect(afterCommit.transitions - beforeCommit.transitions, "one logical save transition").toBe(1)
+        expect(afterCommit.requests).toBeGreaterThan(beforeCommit.requests)
+        const effects = (first.synthetic?.effects ?? []).slice(beforeCommit.effects)
+        expect(effects).toHaveLength(1)
+        expect(effects[0]).toMatchObject({ account: "work", operation: "sql.statements.query" })
+        expect(String(effects[0]?.target), "save effect derives from the submitted SQL").toContain("SELECT 1")
+        expect(Object.entries(stateOf(first).workspaces.work.results).find(([key]) => key.includes("SELECT 1"))?.[1]).toMatchObject({ format: "csv", rows: 1 })
+
+        const beforeReplay = {
+          requests: backend.requests.length,
+          effects: first.synthetic?.effects.length ?? 0,
+          audit: stateOf(first).workspaces.work.audit.length,
+          transitions: stateOf(first).workspaces.work.transitions.length,
+          state: JSON.stringify(stateOf(first)),
+        }
+        const replayed = await first.call("save", { planId }, { rules: ALLOW_ALL })
+        expect(replayed.ok, `same-host save replay: ${replayed.ok ? "" : replayed.message}`).toBe(true)
+        if (replayed.ok) expect(replayed.output, "same-host replay returns original result").toEqual(committed.output)
+        expect(backend.requests.length, "same-host save replay made no provider request").toBe(beforeReplay.requests)
+        expect(first.synthetic?.effects.length ?? 0, "same-host save replay made no effect").toBe(beforeReplay.effects)
+        expect(stateOf(first).workspaces.work.audit.length, "same-host save replay made no submission").toBe(beforeReplay.audit)
+        expect(stateOf(first).workspaces.work.transitions.length, "same-host save replay made no transition").toBe(beforeReplay.transitions)
+        expect(JSON.stringify(stateOf(first)), "same-host save replay left state unchanged").toBe(beforeReplay.state)
+
+        await first.close()
+        first = undefined
+        expect(existsSync(runtime.journalPath), "save journal retained for reopen").toBe(true)
+        second = await target.openHost(fixture, runtime)
+        expect(second.failure, second.failure ?? "").toBeUndefined()
+        expect(second.refusal, second.refusal ?? "").toBeUndefined()
+        const beforeReopenedReplay = {
+          requests: backend.requests.length,
+          effects: second.synthetic?.effects.length ?? 0,
+          audit: stateOf(second).workspaces.work.audit.length,
+          transitions: stateOf(second).workspaces.work.transitions.length,
+          state: JSON.stringify(stateOf(second)),
+        }
+        const reopenedReplay = await second.invokeTool("databricks.save", { planId }, { rules: ALLOW_ALL })
+        expect(reopenedReplay.ok, `reopened save replay: ${reopenedReplay.ok ? "" : reopenedReplay.message}`).toBe(true)
+        if (reopenedReplay.ok) expect(reopenedReplay.output, "reopened replay returns original result").toEqual(committed.output)
+        expect(backend.requests.length, "reopened save replay made no provider request").toBe(beforeReopenedReplay.requests)
+        expect(second.synthetic?.effects.length ?? 0, "reopened save replay made no effect").toBe(beforeReopenedReplay.effects)
+        expect(stateOf(second).workspaces.work.audit.length, "reopened save replay made no submission").toBe(beforeReopenedReplay.audit)
+        expect(stateOf(second).workspaces.work.transitions.length, "reopened save replay made no transition").toBe(beforeReopenedReplay.transitions)
+        expect(JSON.stringify(stateOf(second)), "reopened save replay left state unchanged").toBe(beforeReopenedReplay.state)
+        expect(stateOf(second).workspaces.personal.audit, "save replay isolated to work").toEqual([])
+      } finally {
+        await first?.close().catch(() => undefined)
+        await second?.close().catch(() => undefined)
+        rmSync(runtime.dir, { recursive: true, force: true })
+      }
+    }, 180_000)
 
     it("binds account, catalogue and warehouse through both doors across workspaces", async () => {
       await openWith(async ({ run, backend }) => {

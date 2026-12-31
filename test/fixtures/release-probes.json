@@ -56,38 +56,38 @@
       "probe": "T1.accounts",
       "path": "capabilities.methods.catalog.accounts",
       "account": "work",
-      "test": "verified v0.0.10 archive and current host qualification: binds account, catalogue and warehouse through both doors across workspaces"
+      "test": "binds account, catalogue and warehouse through both doors across workspaces"
     },
     {
       "probe": "T1.accounts",
       "path": "capabilities.methods.catalog.accounts",
       "account": "personal",
-      "test": "verified v0.0.10 archive and current host qualification: binds account, catalogue and warehouse through both doors across workspaces"
+      "test": "binds account, catalogue and warehouse through both doors across workspaces"
     },
     {
       "probe": "T1.ask-effects",
       "path": "capabilities.methods.explain",
-      "test": "verified v0.0.10 archive and current host qualification: declines the five metered reads on both doors before provider work and returns expected data when allowed"
+      "test": "declines the five metered reads on both doors before provider work and returns expected data when allowed"
     },
     {
       "probe": "T1.ask-effects",
       "path": "capabilities.methods.profile",
-      "test": "verified v0.0.10 archive and current host qualification: declines the five metered reads on both doors before provider work and returns expected data when allowed"
+      "test": "declines the five metered reads on both doors before provider work and returns expected data when allowed"
     },
     {
       "probe": "T1.ask-effects",
       "path": "capabilities.methods.query",
-      "test": "verified v0.0.10 archive and current host qualification: declines the five metered reads on both doors before provider work and returns expected data when allowed"
+      "test": "declines the five metered reads on both doors before provider work and returns expected data when allowed"
     },
     {
       "probe": "T1.ask-effects",
       "path": "capabilities.methods.saved_read",
-      "test": "verified v0.0.10 archive and current host qualification: declines the five metered reads on both doors before provider work and returns expected data when allowed"
+      "test": "declines the five metered reads on both doors before provider work and returns expected data when allowed"
     },
     {
       "probe": "T1.ask-effects",
       "path": "capabilities.methods.table",
-      "test": "verified v0.0.10 archive and current host qualification: declines the five metered reads on both doors before provider work and returns expected data when allowed"
+      "test": "declines the five metered reads on both doors before provider work and returns expected data when allowed"
     },
     {
       "probe": "T1.cursor-persistence",
@@ -100,7 +100,7 @@
         "dbc-work.cloud.databricks.com:stmt-work-1",
         "dbc-work.cloud.databricks.com:stmt-work-2"
       ],
-      "test": "verified v0.0.10 archive and current host qualification: tests both event cursors over overlapping pages, cross-account refusal and a fresh host restart"
+      "test": "tests both event cursors over overlapping pages, cross-account refusal and a fresh host restart"
     },
     {
       "probe": "T1.cursor-persistence",
@@ -113,107 +113,107 @@
         "dbc-work.cloud.databricks.com:101",
         "dbc-work.cloud.databricks.com:102"
       ],
-      "test": "verified v0.0.10 archive and current host qualification: tests both event cursors over overlapping pages, cross-account refusal and a fresh host restart"
+      "test": "tests both event cursors over overlapping pages, cross-account refusal and a fresh host restart"
     },
     {
       "probe": "T1.replay-safe",
       "path": "capabilities.methods.admin",
-      "test": "verified v0.0.10 archive and current host qualification: refuses unconfirmed writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
+      "test": "refuses permission-denied and declined writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
     },
     {
       "probe": "T1.replay-safe",
       "path": "capabilities.methods.cancel",
-      "test": "verified v0.0.10 archive and current host qualification: refuses unconfirmed writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
+      "test": "refuses permission-denied and declined writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
     },
     {
       "probe": "T1.replay-safe",
       "path": "capabilities.methods.delete",
-      "test": "verified v0.0.10 archive and current host qualification: refuses unconfirmed writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
+      "test": "refuses permission-denied and declined writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
     },
     {
       "probe": "T1.replay-safe",
       "path": "capabilities.methods.export",
-      "test": "verified v0.0.10 archive and current host qualification: refuses unconfirmed writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
+      "test": "refuses permission-denied and declined writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
     },
     {
       "probe": "T1.replay-safe",
       "path": "capabilities.methods.run",
-      "test": "verified v0.0.10 archive and current host qualification: refuses unconfirmed writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
+      "test": "refuses permission-denied and declined writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
     },
     {
       "probe": "T1.replay-safe",
       "path": "capabilities.methods.save",
-      "test": "verified v0.0.10 archive and current host qualification: refuses unconfirmed writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
+      "test": "saves successfully once, replays the original result and preserves the replay across reopen"
     },
     {
       "probe": "T1.replay-safe",
       "path": "capabilities.methods.share",
-      "test": "verified v0.0.10 archive and current host qualification: refuses unconfirmed writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
+      "test": "refuses permission-denied and declined writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
     },
     {
       "probe": "T1.replay-safe",
       "path": "capabilities.methods.start",
-      "test": "verified v0.0.10 archive and current host qualification: refuses unconfirmed writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
+      "test": "refuses permission-denied and declined writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
     },
     {
       "probe": "T1.replay-safe",
       "path": "capabilities.methods.stop",
-      "test": "verified v0.0.10 archive and current host qualification: refuses unconfirmed writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
+      "test": "refuses permission-denied and declined writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
     },
     {
       "probe": "T1.replay-safe",
       "path": "capabilities.methods.write",
-      "test": "verified v0.0.10 archive and current host qualification: refuses unconfirmed writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
+      "test": "refuses permission-denied and declined writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
     },
     {
       "probe": "T1.rpc-confirmation",
       "path": "capabilities.methods.admin",
-      "test": "verified v0.0.10 archive and current host qualification: refuses unconfirmed writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
+      "test": "refuses permission-denied and declined writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
     },
     {
       "probe": "T1.rpc-confirmation",
       "path": "capabilities.methods.cancel",
-      "test": "verified v0.0.10 archive and current host qualification: refuses unconfirmed writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
+      "test": "refuses permission-denied and declined writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
     },
     {
       "probe": "T1.rpc-confirmation",
       "path": "capabilities.methods.delete",
-      "test": "verified v0.0.10 archive and current host qualification: refuses unconfirmed writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
+      "test": "refuses permission-denied and declined writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
     },
     {
       "probe": "T1.rpc-confirmation",
       "path": "capabilities.methods.export",
-      "test": "verified v0.0.10 archive and current host qualification: refuses unconfirmed writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
+      "test": "refuses permission-denied and declined writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
     },
     {
       "probe": "T1.rpc-confirmation",
       "path": "capabilities.methods.run",
-      "test": "verified v0.0.10 archive and current host qualification: refuses unconfirmed writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
+      "test": "refuses permission-denied and declined writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
     },
     {
       "probe": "T1.rpc-confirmation",
       "path": "capabilities.methods.save",
-      "test": "verified v0.0.10 archive and current host qualification: refuses unconfirmed writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
+      "test": "refuses permission-denied and declined writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
     },
     {
       "probe": "T1.rpc-confirmation",
       "path": "capabilities.methods.share",
-      "test": "verified v0.0.10 archive and current host qualification: refuses unconfirmed writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
+      "test": "refuses permission-denied and declined writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
     },
     {
       "probe": "T1.rpc-confirmation",
       "path": "capabilities.methods.start",
-      "test": "verified v0.0.10 archive and current host qualification: refuses unconfirmed writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
+      "test": "refuses permission-denied and declined writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
     },
     {
       "probe": "T1.rpc-confirmation",
       "path": "capabilities.methods.stop",
-      "test": "verified v0.0.10 archive and current host qualification: refuses unconfirmed writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
+      "test": "refuses permission-denied and declined writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
     },
     {
       "probe": "T1.rpc-confirmation",
       "path": "capabilities.methods.write",
-      "test": "verified v0.0.10 archive and current host qualification: refuses unconfirmed writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
+      "test": "refuses permission-denied and declined writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
     }
   ]
 }
