@@ -1,0 +1,219 @@
+{
+  "historicalArchive": {
+    "release": "v0.0.10",
+    "packageVersion": "0.0.10",
+    "fixtureVersion": "v0.0.10",
+    "sha256": "1c36f9140254e3220bbba902f2c34e0453368833cd27854e8f8d6a70db5a4ad2"
+  },
+  "host": "2.6.7",
+  "contractVersion": "v0.8.3",
+  "expectedWorkspaceTotals": {
+    "work": {
+      "queries": [
+        "dbc-work.cloud.databricks.com:stmt-work-1",
+        "dbc-work.cloud.databricks.com:stmt-work-2"
+      ],
+      "runs": [
+        "dbc-work.cloud.databricks.com:101",
+        "dbc-work.cloud.databricks.com:102"
+      ]
+    },
+    "personal": {
+      "queries": [
+        "dbc-personal.cloud.databricks.com:stmt-personal-1",
+        "dbc-personal.cloud.databricks.com:stmt-personal-2"
+      ],
+      "runs": [
+        "dbc-personal.cloud.databricks.com:201",
+        "dbc-personal.cloud.databricks.com:202"
+      ]
+    }
+  },
+  "observedWorkspaceTotals": {
+    "work": {
+      "queries": [
+        "dbc-work.cloud.databricks.com:stmt-work-1",
+        "dbc-work.cloud.databricks.com:stmt-work-2"
+      ],
+      "runs": [
+        "dbc-work.cloud.databricks.com:101",
+        "dbc-work.cloud.databricks.com:102"
+      ]
+    },
+    "personal": {
+      "queries": [
+        "dbc-personal.cloud.databricks.com:stmt-personal-1",
+        "dbc-personal.cloud.databricks.com:stmt-personal-2"
+      ],
+      "runs": [
+        "dbc-personal.cloud.databricks.com:201",
+        "dbc-personal.cloud.databricks.com:202"
+      ]
+    }
+  },
+  "checks": [
+    {
+      "probe": "T1.accounts",
+      "path": "capabilities.methods.catalog.accounts",
+      "account": "work",
+      "test": "binds account, catalogue and warehouse through both doors across workspaces"
+    },
+    {
+      "probe": "T1.accounts",
+      "path": "capabilities.methods.catalog.accounts",
+      "account": "personal",
+      "test": "binds account, catalogue and warehouse through both doors across workspaces"
+    },
+    {
+      "probe": "T1.ask-effects",
+      "path": "capabilities.methods.explain",
+      "test": "declines the five metered reads on both doors before provider work and returns expected data when allowed"
+    },
+    {
+      "probe": "T1.ask-effects",
+      "path": "capabilities.methods.profile",
+      "test": "declines the five metered reads on both doors before provider work and returns expected data when allowed"
+    },
+    {
+      "probe": "T1.ask-effects",
+      "path": "capabilities.methods.query",
+      "test": "declines the five metered reads on both doors before provider work and returns expected data when allowed"
+    },
+    {
+      "probe": "T1.ask-effects",
+      "path": "capabilities.methods.saved_read",
+      "test": "declines the five metered reads on both doors before provider work and returns expected data when allowed"
+    },
+    {
+      "probe": "T1.ask-effects",
+      "path": "capabilities.methods.table",
+      "test": "declines the five metered reads on both doors before provider work and returns expected data when allowed"
+    },
+    {
+      "probe": "T1.cursor-persistence",
+      "path": "events_list.queries",
+      "expectedIds": [
+        "dbc-work.cloud.databricks.com:stmt-work-1",
+        "dbc-work.cloud.databricks.com:stmt-work-2"
+      ],
+      "observedIds": [
+        "dbc-work.cloud.databricks.com:stmt-work-1",
+        "dbc-work.cloud.databricks.com:stmt-work-2"
+      ],
+      "test": "tests both event cursors over overlapping pages, cross-account refusal and a fresh host restart"
+    },
+    {
+      "probe": "T1.cursor-persistence",
+      "path": "events_list.runs",
+      "expectedIds": [
+        "dbc-work.cloud.databricks.com:101",
+        "dbc-work.cloud.databricks.com:102"
+      ],
+      "observedIds": [
+        "dbc-work.cloud.databricks.com:101",
+        "dbc-work.cloud.databricks.com:102"
+      ],
+      "test": "tests both event cursors over overlapping pages, cross-account refusal and a fresh host restart"
+    },
+    {
+      "probe": "T1.replay-safe",
+      "path": "capabilities.methods.admin",
+      "test": "refuses permission-denied and declined writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
+    },
+    {
+      "probe": "T1.replay-safe",
+      "path": "capabilities.methods.cancel",
+      "test": "refuses permission-denied and declined writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
+    },
+    {
+      "probe": "T1.replay-safe",
+      "path": "capabilities.methods.delete",
+      "test": "refuses permission-denied and declined writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
+    },
+    {
+      "probe": "T1.replay-safe",
+      "path": "capabilities.methods.export",
+      "test": "refuses permission-denied and declined writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
+    },
+    {
+      "probe": "T1.replay-safe",
+      "path": "capabilities.methods.run",
+      "test": "refuses permission-denied and declined writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
+    },
+    {
+      "probe": "T1.replay-safe",
+      "path": "capabilities.methods.save",
+      "test": "saves successfully once, replays the original result and preserves the replay across reopen"
+    },
+    {
+      "probe": "T1.replay-safe",
+      "path": "capabilities.methods.share",
+      "test": "refuses permission-denied and declined writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
+    },
+    {
+      "probe": "T1.replay-safe",
+      "path": "capabilities.methods.start",
+      "test": "refuses permission-denied and declined writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
+    },
+    {
+      "probe": "T1.replay-safe",
+      "path": "capabilities.methods.stop",
+      "test": "refuses permission-denied and declined writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
+    },
+    {
+      "probe": "T1.replay-safe",
+      "path": "capabilities.methods.write",
+      "test": "refuses permission-denied and declined writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
+    },
+    {
+      "probe": "T1.rpc-confirmation",
+      "path": "capabilities.methods.admin",
+      "test": "refuses permission-denied and declined writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
+    },
+    {
+      "probe": "T1.rpc-confirmation",
+      "path": "capabilities.methods.cancel",
+      "test": "refuses permission-denied and declined writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
+    },
+    {
+      "probe": "T1.rpc-confirmation",
+      "path": "capabilities.methods.delete",
+      "test": "refuses permission-denied and declined writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
+    },
+    {
+      "probe": "T1.rpc-confirmation",
+      "path": "capabilities.methods.export",
+      "test": "refuses permission-denied and declined writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
+    },
+    {
+      "probe": "T1.rpc-confirmation",
+      "path": "capabilities.methods.run",
+      "test": "refuses permission-denied and declined writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
+    },
+    {
+      "probe": "T1.rpc-confirmation",
+      "path": "capabilities.methods.save",
+      "test": "refuses permission-denied and declined writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
+    },
+    {
+      "probe": "T1.rpc-confirmation",
+      "path": "capabilities.methods.share",
+      "test": "refuses permission-denied and declined writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
+    },
+    {
+      "probe": "T1.rpc-confirmation",
+      "path": "capabilities.methods.start",
+      "test": "refuses permission-denied and declined writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
+    },
+    {
+      "probe": "T1.rpc-confirmation",
+      "path": "capabilities.methods.stop",
+      "test": "refuses permission-denied and declined writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
+    },
+    {
+      "probe": "T1.rpc-confirmation",
+      "path": "capabilities.methods.write",
+      "test": "refuses permission-denied and declined writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
+    }
+  ]
+}
