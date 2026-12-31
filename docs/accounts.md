@@ -39,7 +39,6 @@ Accounts are held by the **integration** mechanism: the plugin holds the credent
 | `fence` | object | no |
 | `inline` | object | no |
 | `tokenEnv` | string | no |
-| `credential` | object | no |
 | `clientSecretEnv` | string | no |
 | `profile` | string | no |
 <!-- /generated:accounts -->

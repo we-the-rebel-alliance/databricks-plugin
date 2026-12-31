@@ -33,16 +33,7 @@ export interface AccountSettings {
 }
 
 function toAccountSettings(alias: string, account: NonNullable<Options["accounts"]>[string], defaultHost?: string): AccountSettings {
-  if (account.credential !== undefined) {
-    if (account.mode !== "pat") {
-      invalidOption(alias, "credential", "is only supported with mode pat", "Use mode pat with tokenEnv or credential, or remove credential.")
-    }
-    if (account.tokenEnv !== undefined && account.tokenEnv !== account.credential.name) {
-      invalidOption(alias, "credential.name", "conflicts with tokenEnv", "Name the same environment variable in tokenEnv and credential.name, or keep only one.")
-    }
-  }
   const host = account.host ?? defaultHost
-  const tokenEnv = account.tokenEnv ?? account.credential?.name
   return {
     alias,
     mode: account.mode,
@@ -56,7 +47,7 @@ function toAccountSettings(alias: string, account: NonNullable<Options["accounts
     scopes: account.scopes,
     ...(account.fence !== undefined ? { fence: account.fence } : {}),
     ...(account.inline !== undefined ? { inline: account.inline } : {}),
-    ...(tokenEnv !== undefined ? { tokenEnv } : {}),
+    ...(account.tokenEnv !== undefined ? { tokenEnv: account.tokenEnv } : {}),
     ...(account.clientSecretEnv !== undefined ? { clientSecretEnv: account.clientSecretEnv } : {}),
     ...(account.profile !== undefined ? { profile: account.profile } : {}),
   }

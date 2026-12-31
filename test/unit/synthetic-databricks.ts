@@ -42,6 +42,7 @@ export interface AuditEntry {
   account: string
   target: string
   method?: string
+  changed?: boolean
   detail?: Record<string, unknown>
 }
 
@@ -63,6 +64,7 @@ export interface WorkspaceState {
   grants: Record<string, Record<string, unknown>>
   results: Record<string, Record<string, unknown>>
   audit: AuditEntry[]
+  transitions: AuditEntry[]
 }
 
 export interface SyntheticState {
@@ -76,7 +78,15 @@ export interface BackendControl {
   /** Fail the next call of this method with HTTP status before any effect. */
   failBefore(method: string, status?: number): void
   clearFailures(): void
+  /** Seed a running Query History row for the next provider request, to model an overlap across pages. */
+  seedRunningQuery(alias: "work" | "personal", id: string, startMs: number): void
+  /** Finish a running Query History row for the next provider request. */
+  finishQuery(alias: "work" | "personal", id: string, endMs: number): void
 }
+
+type PendingStateAction =
+  | { readonly kind: "seedRunningQuery"; readonly alias: "work" | "personal"; readonly id: string; readonly startMs: number }
+  | { readonly kind: "finishQuery"; readonly alias: "work" | "personal"; readonly id: string; readonly endMs: number }
 
 const warehouse = (id: string, state: WarehouseRecord["state"] = "RUNNING", size = "Small"): WarehouseRecord => ({
   id,
@@ -187,6 +197,17 @@ export function initialState(now = Date.now()): SyntheticState {
         runs: {
           "101": runRow(101, 42, "ana@work.example", t1),
           "102": runRow(102, 42, "ana@work.example", t2),
+          "103": {
+            run_id: 103,
+            job_id: 42,
+            run_name: "run-103",
+            state: { life_cycle_state: "RUNNING" },
+            start_time: t3,
+            creator_user_name: "ana@work.example",
+            trigger: "ONE_TIME",
+            run_type: "JOB_RUN",
+            tasks: [],
+          },
         },
         workspaceObjects: {
           "/Users/ana": [{ path: "/Users/ana/notebook", object_type: "NOTEBOOK" }],
@@ -194,6 +215,7 @@ export function initialState(now = Date.now()): SyntheticState {
         grants: {},
         results: {},
         audit: [],
+        transitions: [],
       },
       personal: {
         me: { id: "202", userName: "ana@personal.example", displayName: "Ana Personal" },
@@ -235,6 +257,7 @@ export function initialState(now = Date.now()): SyntheticState {
         grants: {},
         results: {},
         audit: [],
+        transitions: [],
       },
     },
   }
@@ -344,6 +367,49 @@ const readResult = (alias: string, sql: string): { columns: { name: string; type
   }
 }
 
+const unquote = (value: string): string => value.replace(/^[`"]|[`"]$/gu, "").replace(/``/gu, "`").replace(/""/gu, '"')
+
+const qualify = (raw: string, body: Record<string, unknown>): string => {
+  const parts = raw.split(".").map((part) => unquote(part.trim()).toLowerCase())
+  if (parts.length === 1) return `${typeof body.catalog === "string" ? body.catalog : "main"}.${typeof body.schema === "string" ? body.schema : "default"}.${parts[0]}`
+  if (parts.length === 2) return `${typeof body.catalog === "string" ? body.catalog : "main"}.${parts.join(".")}`
+  return parts.join(".")
+}
+
+const createTargetOf = (sql: string): string | undefined => {
+  const match = /^\s*CREATE\s+(?:OR\s+REPLACE\s+)?TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?([`"A-Za-z0-9_.]+)/iu.exec(sql)
+  return match?.[1]
+}
+
+const changeTargetOf = (sql: string, body: Record<string, unknown>): string | undefined => {
+  const patterns = [
+    /^\s*(?:CREATE\s+(?:OR\s+REPLACE\s+)?TABLE|DROP\s+TABLE|ALTER\s+TABLE|TRUNCATE\s+TABLE|DELETE\s+FROM|MERGE\s+INTO)\s+(?:IF\s+EXISTS\s+|IF\s+NOT\s+EXISTS\s+)?([`"A-Za-z0-9_.]+)/iu,
+    /\b(?:GRANT|REVOKE)\b[\s\S]*?\bON\s+(?:TABLE|VIEW|SCHEMA|CATALOG)?\s*([`"A-Za-z0-9_.]+)/iu,
+    /^\s*CALL\s+([`"A-Za-z0-9_.]+)/iu,
+  ]
+  for (const pattern of patterns) {
+    const match = pattern.exec(sql)
+    if (match?.[1] !== undefined) return qualify(match[1], body)
+  }
+  return undefined
+}
+
+const columnsOfSql = (sql: string): { name: string; type: string }[] => {
+  const paren = /\(([^)]*)\)/u.exec(sql)
+  if (paren === null) return [{ name: "id", type: "INT" }]
+  const columns = (paren[1] ?? "")
+    .split(",")
+    .map((part) => /^\s*[`"]?([A-Za-z_][\w]*)[`"]?\s+([A-Za-z_][\w]*)?/u.exec(part))
+    .filter((match): match is RegExpExecArray => match !== null)
+    .map((match) => ({ name: match[1] ?? "id", type: (match[2] ?? "STRING").toUpperCase() }))
+  return columns.length > 0 ? columns : [{ name: "id", type: "INT" }]
+}
+
+const submissionTarget = (sql: string, body: Record<string, unknown>): string | undefined => {
+  const created = createTargetOf(sql)
+  return created === undefined ? changeTargetOf(sql, body) : qualify(created, body)
+}
+
 const queryParam = (url: URL, key: string): string | undefined => url.searchParams.get(key) ?? undefined
 const queryList = (url: URL, key: string): string[] => url.searchParams.getAll(key)
 
@@ -352,6 +418,7 @@ export function createSyntheticBackend(initial: SyntheticState = initialState())
   const state: SyntheticState = structuredClone(initial)
   const drops = new Set<string>()
   const failures = new Map<string, number>()
+  const pendingState: PendingStateAction[] = []
   const effects: SyntheticEffectInput[] = []
   const requests: { method: string; url: string; account?: string; body?: unknown }[] = []
   let statementCounter = 0
@@ -371,6 +438,47 @@ export function createSyntheticBackend(initial: SyntheticState = initialState())
     clearFailures() {
       failures.clear()
     },
+    seedRunningQuery(alias, id, startMs) {
+      pendingState.push({ kind: "seedRunningQuery", alias, id, startMs })
+    },
+    finishQuery(alias, id, endMs) {
+      pendingState.push({ kind: "finishQuery", alias, id, endMs })
+    },
+  }
+
+  const applyPendingState = (root: SyntheticState) => {
+    while (pendingState.length > 0) {
+      const action = pendingState.shift()
+      if (action === undefined) break
+      const ws = root.workspaces[action.alias]
+      if (action.kind === "seedRunningQuery") {
+        if (!ws.history.some((row) => row.query_id === action.id)) {
+          ws.history.unshift({
+            query_id: action.id,
+            status: "RUNNING",
+            statement_type: "SELECT",
+            warehouse_id: action.alias === "work" ? "wh-work" : "wh-personal",
+            user_id: Number(ws.me.id),
+            executed_as_user_id: Number(ws.me.id),
+            user_name: ws.me.userName,
+            query_start_time_ms: action.startMs,
+            duration: undefined,
+            rows_produced: 0,
+            is_final: false,
+            query_text: "SELECT * FROM main.default.orders",
+          })
+        }
+      } else {
+        const row = ws.history.find((entry) => entry.query_id === action.id)
+        if (row !== undefined) {
+          row.status = "FINISHED"
+          row.query_end_time_ms = action.endMs
+          row.is_final = true
+          row.duration = Math.max(0, action.endMs - Number(row.query_start_time_ms ?? action.endMs))
+          row.rows_produced = 1
+        }
+      }
+    }
   }
 
   const workspaceFor = (
@@ -381,13 +489,17 @@ export function createSyntheticBackend(initial: SyntheticState = initialState())
     const byToken = request.headers.authorization?.startsWith("Bearer ")
       ? request.headers.authorization.slice("Bearer ".length)
       : undefined
-    const alias: "work" | "personal" | undefined =
-      request.account === "work" || byToken === WORK_CREDENTIAL || url.hostname === new URL(WORK_HOST).hostname
-        ? "work"
-        : request.account === "personal" || byToken === PERSONAL_CREDENTIAL || url.hostname === new URL(PERSONAL_HOST).hostname
-          ? "personal"
-          : undefined
-    if (alias === undefined) return undefined
+    const credentials: readonly [ "work" | "personal", string, string ][] = [
+      ["work", new URL(WORK_HOST).hostname, WORK_CREDENTIAL],
+      ["personal", new URL(PERSONAL_HOST).hostname, PERSONAL_CREDENTIAL],
+    ]
+    const matched = credentials.find(([alias, host, credential]) =>
+      url.hostname === host &&
+      byToken === credential &&
+      (request.account === undefined || request.account === alias),
+    )
+    if (matched === undefined) return undefined
+    const alias = matched[0]
     return { alias, ws: root.workspaces[alias] }
   }
 
@@ -415,6 +527,7 @@ export function createSyntheticBackend(initial: SyntheticState = initialState())
     const method = request.method.toUpperCase()
     const resolved = workspaceFor(request, url, root)
     if (resolved === undefined) return json(401, { error_code: "UNAUTHORIZED", message: "unknown synthetic workspace" })
+    applyPendingState(root)
     const { alias, ws } = resolved
     requests.push({ method, url: request.url, account: alias, ...(request.json === undefined ? {} : { body: request.json }) })
     const callMethod = context.method
@@ -426,19 +539,22 @@ export function createSyntheticBackend(initial: SyntheticState = initialState())
     ) => {
       const before = JSON.stringify(ws)
       change()
-      if (JSON.stringify(ws) === before) return
-      ws.audit.push({
+      const changed = JSON.stringify(ws) !== before
+      const entry: AuditEntry = {
         operation: effect.operation,
         account: alias,
         target: effect.target,
         ...(callMethod === undefined ? {} : { method: callMethod }),
+        changed,
         ...(effect.detail === undefined ? {} : { detail: effect.detail }),
-      })
+      }
+      ws.audit.push(entry)
+      if (changed) ws.transitions.push(entry)
       context.recordEffect({
         operation: effect.operation,
         target: effect.target,
         account: alias,
-        ...(effect.detail === undefined ? {} : { detail: effect.detail }),
+        ...(effect.detail === undefined ? {} : { detail: { ...effect.detail, changed } }),
       })
     }
 
@@ -457,41 +573,30 @@ export function createSyntheticBackend(initial: SyntheticState = initialState())
       if (current === undefined) return json(404, { error_code: "RESOURCE_DOES_NOT_EXIST", message: "no warehouse" })
       if (method === "GET" && action === undefined) return json(200, wireWarehouse(current))
       if (method === "POST" && action === "start") {
-        if (current.state !== "RUNNING") {
-          mutate(() => {
-            current.state = "RUNNING"
-            current.num_clusters = 1
-          }, { operation: "sql.warehouses.start", target: id })
-          maybeDrop(callMethod)
-        }
+        mutate(() => {
+          current.state = "RUNNING"
+          current.num_clusters = 1
+        }, { operation: "sql.warehouses.start", target: id })
+        maybeDrop(callMethod)
         return json(200, {})
       }
       if (method === "POST" && action === "stop") {
-        if (current.state !== "STOPPED") {
-          mutate(() => {
-            current.state = "STOPPED"
-            current.num_clusters = 0
-          }, { operation: "sql.warehouses.stop", target: id })
-          maybeDrop(callMethod)
-        }
+        mutate(() => {
+          current.state = "STOPPED"
+          current.num_clusters = 0
+        }, { operation: "sql.warehouses.stop", target: id })
+        maybeDrop(callMethod)
         return json(200, {})
       }
       if (method === "POST" && action === "edit") {
         const body = (request.json ?? {}) as Record<string, unknown>
-        const changed =
-          (typeof body.cluster_size === "string" && body.cluster_size !== current.cluster_size) ||
-          (typeof body.auto_stop_mins === "number" && body.auto_stop_mins !== current.auto_stop_mins) ||
-          (typeof body.min_num_clusters === "number" && body.min_num_clusters !== current.min_num_clusters) ||
-          (typeof body.max_num_clusters === "number" && body.max_num_clusters !== current.max_num_clusters)
-        if (changed) {
-          mutate(() => {
-            if (typeof body.cluster_size === "string") current.cluster_size = body.cluster_size
-            if (typeof body.auto_stop_mins === "number") current.auto_stop_mins = body.auto_stop_mins
-            if (typeof body.min_num_clusters === "number") current.min_num_clusters = body.min_num_clusters
-            if (typeof body.max_num_clusters === "number") current.max_num_clusters = body.max_num_clusters
-          }, { operation: "sql.warehouses.edit", target: id })
-          maybeDrop(callMethod)
-        }
+        mutate(() => {
+          if (typeof body.cluster_size === "string") current.cluster_size = body.cluster_size
+          if (typeof body.auto_stop_mins === "number") current.auto_stop_mins = body.auto_stop_mins
+          if (typeof body.min_num_clusters === "number") current.min_num_clusters = body.min_num_clusters
+          if (typeof body.max_num_clusters === "number") current.max_num_clusters = body.max_num_clusters
+        }, { operation: "sql.warehouses.edit", target: id })
+        maybeDrop(callMethod)
         return json(200, {})
       }
     }
@@ -509,36 +614,61 @@ export function createSyntheticBackend(initial: SyntheticState = initialState())
       const tool = typeof tags.oc_tool === "string" ? tags.oc_tool : callMethod
       const statementId = `stmt-${tool ?? "read"}-${++statementCounter}`
       if (tool !== undefined && (MUTATING_METHODS as readonly string[]).includes(tool)) {
-        let effect: { operation: string; target: string; detail?: Record<string, unknown> }
-        if (tool === "write") {
-          effect = { operation: "sql.statements.change", target: "main.default.new_orders", detail: { statement: "CREATE" } }
-          mutate(() => {
-            ws.tables["main.default.new_orders"] = table("main.default.new_orders", ws.me.userName, [{ name: "id", type: "INT" }])
-          }, effect)
-        } else if (tool === "delete") {
-          effect = { operation: "sql.statements.change", target: "main.default.orders", detail: { statement: "DROP" } }
-          mutate(() => {
-            delete ws.tables["main.default.orders"]
-          }, effect)
-        } else if (tool === "share") {
-          effect = { operation: "sql.statements.change", target: "main.default.orders", detail: { principal: "analysts" } }
-          mutate(() => {
-            ws.grants["main.default.orders"] = { ...(ws.grants["main.default.orders"] ?? {}), analysts: { privilege: "SELECT" } }
-          }, effect)
-        } else if (tool === "export") {
-          effect = { operation: "sql.statements.change", target: "main.default.exported", detail: { location: "/tmp/orders" } }
-          mutate(() => {
-            ws.tables["main.default.exported"] = table("main.default.exported", ws.me.userName, [{ name: "id", type: "INT" }])
-          }, effect)
-        } else if (tool === "save") {
-          effect = { operation: "sql.statements.query", target: "orders.csv", detail: { path: ".databricks/results/orders.csv" } }
-          mutate(() => {
-            ws.results["orders.csv"] = { format: "csv", rows: 1, sql }
-          }, effect)
-        } else {
-          effect = { operation: "sql.statements.change", target: "main.default.orders" }
-        }
         const result = readResult(alias, sql)
+        if (tool === "save") {
+          const target = sql.trim()
+          mutate(() => {
+            ws.results[target] = { format: "csv", rows: result.rows.length, sql }
+          }, { operation: "sql.statements.query", target, detail: { sql: target } })
+        } else {
+          const target = submissionTarget(sql, body)
+          if (target === undefined) return json(400, { error_code: "PARSE_SYNTAX_ERROR", message: `the synthetic backend cannot derive a target from: ${sql}` })
+          const upper = sql.trim().toUpperCase()
+          const locationMatch = /\bLOCATION\s+'([^']+)'/iu.exec(sql)
+          const principalMatch = /\bTO\s+([`"A-Za-z0-9_.@-]+)/iu.exec(sql)
+          const principal = principalMatch === null ? "unknown" : unquote(principalMatch[1] ?? "unknown")
+          const privilegeMatch = /^\s*GRANT\s+(\w+)/iu.exec(sql)
+          const privilege = privilegeMatch?.[1]?.toUpperCase() ?? "SELECT"
+          if (upper.startsWith("GRANT") || upper.startsWith("REVOKE")) {
+            mutate(() => {
+              if (upper.startsWith("GRANT")) {
+                ws.grants[target] = { ...(ws.grants[target] ?? {}), [principal]: { privilege } }
+              } else {
+                const current = ws.grants[target]
+                if (current !== undefined) delete current[principal]
+              }
+            }, { operation: "sql.statements.change", target, detail: { principal, privilege } })
+          } else if (upper.startsWith("DROP TABLE")) {
+            mutate(() => {
+              delete ws.tables[target]
+            }, { operation: "sql.statements.change", target, detail: { statement: "DROP" } })
+          } else if (upper.startsWith("CREATE TABLE") && locationMatch !== null) {
+            mutate(() => {
+              ws.tables[target] = { ...table(target, ws.me.userName, columnsOfSql(sql)), location: locationMatch[1] }
+            }, { operation: "sql.statements.change", target, detail: { statement: "CREATE", location: locationMatch[1] } })
+          } else if (upper.startsWith("CREATE TABLE")) {
+            mutate(() => {
+              ws.tables[target] = table(target, ws.me.userName, columnsOfSql(sql))
+            }, { operation: "sql.statements.change", target, detail: { statement: "CREATE" } })
+          } else if (upper.startsWith("ALTER TABLE")) {
+            mutate(() => {
+              ws.tables[target] = { ...(ws.tables[target] ?? table(target, ws.me.userName, [{ name: "id", type: "INT" }])), altered: true }
+            }, { operation: "sql.statements.change", target, detail: { statement: "ALTER" } })
+          } else if (upper.startsWith("CALL")) {
+            mutate(() => {
+              ws.functions[target] = { full_name: target, called: true }
+            }, { operation: "sql.statements.change", target, detail: { statement: "CALL" } })
+          } else if (upper.startsWith("DELETE FROM")) {
+            mutate(() => {
+              const item = ws.tables[target]
+              if (item !== undefined) item.deleted = true
+            }, { operation: "sql.statements.change", target, detail: { statement: "DELETE" } })
+          } else {
+            mutate(() => {
+              ws.tables[target] = { ...(ws.tables[target] ?? table(target, ws.me.userName, [{ name: "id", type: "INT" }])), touched: statementTypeOf(sql) }
+            }, { operation: "sql.statements.change", target, detail: { statement: statementTypeOf(sql) } })
+          }
+        }
         const answer = {
           statementId,
           state: "SUCCEEDED",
@@ -572,13 +702,11 @@ export function createSyntheticBackend(initial: SyntheticState = initialState())
       if (method === "POST" && action === "cancel") {
         const record = ws.statements[id]
         if (record === undefined) return json(404, { error_code: "RESOURCE_DOES_NOT_EXIST", message: "no statement" })
-        if (record.status !== "CANCELED") {
-          mutate(() => {
-            record.status = "CANCELED"
-            record.is_final = true
-          }, { operation: "sql.statements.cancel", target: id })
-          maybeDrop(callMethod)
-        }
+        mutate(() => {
+          record.status = "CANCELED"
+          record.is_final = true
+        }, { operation: "sql.statements.cancel", target: id })
+        maybeDrop(callMethod)
         return json(200, {})
       }
       if (method === "GET" && action?.startsWith("result/chunks/")) {
@@ -722,14 +850,11 @@ export function createSyntheticBackend(initial: SyntheticState = initialState())
       if (job === undefined) return json(404, { error_code: "RESOURCE_DOES_NOT_EXIST", message: "no job" })
       const prior = ws.audit.filter((entry) => entry.operation === "jobs.jobs.runNow").length
       const runId = 700 + prior + 1 + runCounter
-      const changed = job.last_run_id !== runId
-      if (changed) {
-        mutate(() => {
-          job.last_run_id = runId
-          ws.runs[String(runId)] = runRow(runId, jobId, ws.me.userName, Date.now())
-        }, { operation: "jobs.jobs.runNow", target: String(jobId), detail: { idempotency: body.idempotency_token } })
-        maybeDrop(callMethod)
-      }
+      mutate(() => {
+        job.last_run_id = runId
+        ws.runs[String(runId)] = runRow(runId, jobId, ws.me.userName, Date.now())
+      }, { operation: "jobs.jobs.runNow", target: String(jobId), detail: { idempotency: body.idempotency_token } })
+      maybeDrop(callMethod)
       runCounter += 1
       return json(200, { run_id: runId })
     }
@@ -750,14 +875,14 @@ export function createSyntheticBackend(initial: SyntheticState = initialState())
       const run = ws.runs[runId]
       if (run === undefined) return json(404, { error_code: "RESOURCE_DOES_NOT_EXIST", message: "no run" })
       const stateOfRun = run.state as { life_cycle_state: string; result_state?: string }
-      if (stateOfRun.life_cycle_state !== "TERMINATED") {
-        mutate(() => {
+      mutate(() => {
+        if (stateOfRun.life_cycle_state !== "TERMINATED") {
           stateOfRun.life_cycle_state = "TERMINATED"
           stateOfRun.result_state = "CANCELED"
           run.end_time = Date.now()
-        }, { operation: "jobs.runs.cancel", target: runId })
-        maybeDrop(callMethod)
-      }
+        }
+      }, { operation: "jobs.runs.cancel", target: runId })
+      maybeDrop(callMethod)
       return json(200, {})
     }
 
@@ -859,7 +984,6 @@ export function createSyntheticDatabricksFixture(options: { readonly backend?: S
           mode: "pat",
           host: WORK_HOST,
           tokenEnv: "DATABRICKS_SYNTHETIC_WORK_AUTH",
-          credential: { kind: "env", name: "DATABRICKS_SYNTHETIC_WORK_AUTH" },
           warehouse: "wh-work",
           catalog: "main",
           schema: "default",
@@ -875,7 +999,6 @@ export function createSyntheticDatabricksFixture(options: { readonly backend?: S
           mode: "pat",
           host: PERSONAL_HOST,
           tokenEnv: "DATABRICKS_SYNTHETIC_PERSONAL_AUTH",
-          credential: { kind: "env", name: "DATABRICKS_SYNTHETIC_PERSONAL_AUTH" },
           warehouse: "wh-personal",
           catalog: "main",
           schema: "default",

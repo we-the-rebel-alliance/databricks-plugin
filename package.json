@@ -319,30 +319,6 @@
                 "description": "The environment variable that holds a personal access token (mode pat).",
                 "title": "Token environment variable"
               },
-              "credential": {
-                "type": "object",
-                "properties": {
-                  "kind": {
-                    "type": "string",
-                    "const": "env",
-                    "description": "The credential source kind, env.",
-                    "title": "Credential source"
-                  },
-                  "name": {
-                    "type": "string",
-                    "pattern": "^[A-Z_][A-Z0-9_]*$",
-                    "description": "The environment variable that holds the personal access token (mode pat).",
-                    "title": "Credential environment variable"
-                  }
-                },
-                "required": [
-                  "kind",
-                  "name"
-                ],
-                "additionalProperties": false,
-                "description": "Host-neutral environment credential descriptor for mode pat; it names the variable and holds no secret.",
-                "title": "Credential descriptor"
-              },
               "clientSecretEnv": {
                 "type": "string",
                 "pattern": "^[A-Z_][A-Z0-9_]*$",

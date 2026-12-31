@@ -56,38 +56,38 @@
       "probe": "T1.accounts",
       "path": "capabilities.methods.catalog.accounts",
       "account": "work",
-      "test": "release qualification on embedded OpenCode 2.6.7 > binds account, catalogue and warehouse through plan and commit across workspaces"
+      "test": "verified v0.0.10 archive and current host qualification: binds account, catalogue and warehouse through both doors across workspaces"
     },
     {
       "probe": "T1.accounts",
       "path": "capabilities.methods.catalog.accounts",
       "account": "personal",
-      "test": "release qualification on embedded OpenCode 2.6.7 > binds account, catalogue and warehouse through plan and commit across workspaces"
+      "test": "verified v0.0.10 archive and current host qualification: binds account, catalogue and warehouse through both doors across workspaces"
     },
     {
       "probe": "T1.ask-effects",
       "path": "capabilities.methods.explain",
-      "test": "release qualification on embedded OpenCode 2.6.7 > declines the five metered reads before any provider work and returns expected data when allowed"
+      "test": "verified v0.0.10 archive and current host qualification: declines the five metered reads on both doors before provider work and returns expected data when allowed"
     },
     {
       "probe": "T1.ask-effects",
       "path": "capabilities.methods.profile",
-      "test": "release qualification on embedded OpenCode 2.6.7 > declines the five metered reads before any provider work and returns expected data when allowed"
+      "test": "verified v0.0.10 archive and current host qualification: declines the five metered reads on both doors before provider work and returns expected data when allowed"
     },
     {
       "probe": "T1.ask-effects",
       "path": "capabilities.methods.query",
-      "test": "release qualification on embedded OpenCode 2.6.7 > declines the five metered reads before any provider work and returns expected data when allowed"
+      "test": "verified v0.0.10 archive and current host qualification: declines the five metered reads on both doors before provider work and returns expected data when allowed"
     },
     {
       "probe": "T1.ask-effects",
       "path": "capabilities.methods.saved_read",
-      "test": "release qualification on embedded OpenCode 2.6.7 > declines the five metered reads before any provider work and returns expected data when allowed"
+      "test": "verified v0.0.10 archive and current host qualification: declines the five metered reads on both doors before provider work and returns expected data when allowed"
     },
     {
       "probe": "T1.ask-effects",
       "path": "capabilities.methods.table",
-      "test": "release qualification on embedded OpenCode 2.6.7 > declines the five metered reads before any provider work and returns expected data when allowed"
+      "test": "verified v0.0.10 archive and current host qualification: declines the five metered reads on both doors before provider work and returns expected data when allowed"
     },
     {
       "probe": "T1.cursor-persistence",
@@ -100,7 +100,7 @@
         "dbc-work.cloud.databricks.com:stmt-work-1",
         "dbc-work.cloud.databricks.com:stmt-work-2"
       ],
-      "test": "release qualification on embedded OpenCode 2.6.7 > tests both event cursors over overlapping pages, cross-account refusal and a fresh host restart"
+      "test": "verified v0.0.10 archive and current host qualification: tests both event cursors over overlapping pages, cross-account refusal and a fresh host restart"
     },
     {
       "probe": "T1.cursor-persistence",
@@ -113,107 +113,107 @@
         "dbc-work.cloud.databricks.com:101",
         "dbc-work.cloud.databricks.com:102"
       ],
-      "test": "release qualification on embedded OpenCode 2.6.7 > tests both event cursors over overlapping pages, cross-account refusal and a fresh host restart"
+      "test": "verified v0.0.10 archive and current host qualification: tests both event cursors over overlapping pages, cross-account refusal and a fresh host restart"
     },
     {
       "probe": "T1.replay-safe",
       "path": "capabilities.methods.admin",
-      "test": "release qualification on embedded OpenCode 2.6.7 > refuses every unconfirmed RPC write/control, replays with a dropped success at most once, and preserves ambiguity"
+      "test": "verified v0.0.10 archive and current host qualification: refuses unconfirmed writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
     },
     {
       "probe": "T1.replay-safe",
       "path": "capabilities.methods.cancel",
-      "test": "release qualification on embedded OpenCode 2.6.7 > refuses every unconfirmed RPC write/control, replays with a dropped success at most once, and preserves ambiguity"
+      "test": "verified v0.0.10 archive and current host qualification: refuses unconfirmed writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
     },
     {
       "probe": "T1.replay-safe",
       "path": "capabilities.methods.delete",
-      "test": "release qualification on embedded OpenCode 2.6.7 > refuses every unconfirmed RPC write/control, replays with a dropped success at most once, and preserves ambiguity"
+      "test": "verified v0.0.10 archive and current host qualification: refuses unconfirmed writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
     },
     {
       "probe": "T1.replay-safe",
       "path": "capabilities.methods.export",
-      "test": "release qualification on embedded OpenCode 2.6.7 > refuses every unconfirmed RPC write/control, replays with a dropped success at most once, and preserves ambiguity"
+      "test": "verified v0.0.10 archive and current host qualification: refuses unconfirmed writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
     },
     {
       "probe": "T1.replay-safe",
       "path": "capabilities.methods.run",
-      "test": "release qualification on embedded OpenCode 2.6.7 > refuses every unconfirmed RPC write/control, replays with a dropped success at most once, and preserves ambiguity"
+      "test": "verified v0.0.10 archive and current host qualification: refuses unconfirmed writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
     },
     {
       "probe": "T1.replay-safe",
       "path": "capabilities.methods.save",
-      "test": "release qualification on embedded OpenCode 2.6.7 > refuses every unconfirmed RPC write/control, replays with a dropped success at most once, and preserves ambiguity"
+      "test": "verified v0.0.10 archive and current host qualification: refuses unconfirmed writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
     },
     {
       "probe": "T1.replay-safe",
       "path": "capabilities.methods.share",
-      "test": "release qualification on embedded OpenCode 2.6.7 > refuses every unconfirmed RPC write/control, replays with a dropped success at most once, and preserves ambiguity"
+      "test": "verified v0.0.10 archive and current host qualification: refuses unconfirmed writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
     },
     {
       "probe": "T1.replay-safe",
       "path": "capabilities.methods.start",
-      "test": "release qualification on embedded OpenCode 2.6.7 > refuses every unconfirmed RPC write/control, replays with a dropped success at most once, and preserves ambiguity"
+      "test": "verified v0.0.10 archive and current host qualification: refuses unconfirmed writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
     },
     {
       "probe": "T1.replay-safe",
       "path": "capabilities.methods.stop",
-      "test": "release qualification on embedded OpenCode 2.6.7 > refuses every unconfirmed RPC write/control, replays with a dropped success at most once, and preserves ambiguity"
+      "test": "verified v0.0.10 archive and current host qualification: refuses unconfirmed writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
     },
     {
       "probe": "T1.replay-safe",
       "path": "capabilities.methods.write",
-      "test": "release qualification on embedded OpenCode 2.6.7 > refuses every unconfirmed RPC write/control, replays with a dropped success at most once, and preserves ambiguity"
+      "test": "verified v0.0.10 archive and current host qualification: refuses unconfirmed writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
     },
     {
       "probe": "T1.rpc-confirmation",
       "path": "capabilities.methods.admin",
-      "test": "release qualification on embedded OpenCode 2.6.7 > refuses every unconfirmed RPC write/control, replays with a dropped success at most once, and preserves ambiguity"
+      "test": "verified v0.0.10 archive and current host qualification: refuses unconfirmed writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
     },
     {
       "probe": "T1.rpc-confirmation",
       "path": "capabilities.methods.cancel",
-      "test": "release qualification on embedded OpenCode 2.6.7 > refuses every unconfirmed RPC write/control, replays with a dropped success at most once, and preserves ambiguity"
+      "test": "verified v0.0.10 archive and current host qualification: refuses unconfirmed writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
     },
     {
       "probe": "T1.rpc-confirmation",
       "path": "capabilities.methods.delete",
-      "test": "release qualification on embedded OpenCode 2.6.7 > refuses every unconfirmed RPC write/control, replays with a dropped success at most once, and preserves ambiguity"
+      "test": "verified v0.0.10 archive and current host qualification: refuses unconfirmed writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
     },
     {
       "probe": "T1.rpc-confirmation",
       "path": "capabilities.methods.export",
-      "test": "release qualification on embedded OpenCode 2.6.7 > refuses every unconfirmed RPC write/control, replays with a dropped success at most once, and preserves ambiguity"
+      "test": "verified v0.0.10 archive and current host qualification: refuses unconfirmed writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
     },
     {
       "probe": "T1.rpc-confirmation",
       "path": "capabilities.methods.run",
-      "test": "release qualification on embedded OpenCode 2.6.7 > refuses every unconfirmed RPC write/control, replays with a dropped success at most once, and preserves ambiguity"
+      "test": "verified v0.0.10 archive and current host qualification: refuses unconfirmed writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
     },
     {
       "probe": "T1.rpc-confirmation",
       "path": "capabilities.methods.save",
-      "test": "release qualification on embedded OpenCode 2.6.7 > refuses every unconfirmed RPC write/control, replays with a dropped success at most once, and preserves ambiguity"
+      "test": "verified v0.0.10 archive and current host qualification: refuses unconfirmed writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
     },
     {
       "probe": "T1.rpc-confirmation",
       "path": "capabilities.methods.share",
-      "test": "release qualification on embedded OpenCode 2.6.7 > refuses every unconfirmed RPC write/control, replays with a dropped success at most once, and preserves ambiguity"
+      "test": "verified v0.0.10 archive and current host qualification: refuses unconfirmed writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
     },
     {
       "probe": "T1.rpc-confirmation",
       "path": "capabilities.methods.start",
-      "test": "release qualification on embedded OpenCode 2.6.7 > refuses every unconfirmed RPC write/control, replays with a dropped success at most once, and preserves ambiguity"
+      "test": "verified v0.0.10 archive and current host qualification: refuses unconfirmed writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
     },
     {
       "probe": "T1.rpc-confirmation",
       "path": "capabilities.methods.stop",
-      "test": "release qualification on embedded OpenCode 2.6.7 > refuses every unconfirmed RPC write/control, replays with a dropped success at most once, and preserves ambiguity"
+      "test": "verified v0.0.10 archive and current host qualification: refuses unconfirmed writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
     },
     {
       "probe": "T1.rpc-confirmation",
       "path": "capabilities.methods.write",
-      "test": "release qualification on embedded OpenCode 2.6.7 > refuses every unconfirmed RPC write/control, replays with a dropped success at most once, and preserves ambiguity"
+      "test": "verified v0.0.10 archive and current host qualification: refuses unconfirmed writes, counts every accepted submission on a dropped success, replays once and preserves ambiguity"
     }
   ]
 }

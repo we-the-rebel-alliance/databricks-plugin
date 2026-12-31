@@ -25,12 +25,6 @@ export const AccountSchema = z.strictObject({
   fence: z.strictObject({ allow: z.array(Pattern).optional(), deny: z.array(Pattern).optional() }).optional(),
   inline: z.strictObject({ deny: z.array(Pattern).optional(), piiTags: z.array(z.string().max(255)).optional() }).optional(),
   tokenEnv: z.string().regex(/^[A-Z_][A-Z0-9_]*$/u, "an environment variable name").optional(),
-  credential: z
-    .strictObject({
-      kind: z.literal("env"),
-      name: z.string().regex(/^[A-Z_][A-Z0-9_]*$/u, "an environment variable name"),
-    })
-    .optional(),
   clientSecretEnv: z.string().regex(/^[A-Z_][A-Z0-9_]*$/u, "an environment variable name").optional(),
   profile: z.string().max(128).optional(),
 })
