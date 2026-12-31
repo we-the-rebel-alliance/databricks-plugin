@@ -37298,6 +37298,10 @@ var AccountSchema = strictObject2({
   fence: strictObject2({ allow: array2(Pattern).optional(), deny: array2(Pattern).optional() }).optional(),
   inline: strictObject2({ deny: array2(Pattern).optional(), piiTags: array2(string4().max(255)).optional() }).optional(),
   tokenEnv: string4().regex(/^[A-Z_][A-Z0-9_]*$/u, "an environment variable name").optional(),
+  credential: strictObject2({
+    kind: literal2("env"),
+    name: string4().regex(/^[A-Z_][A-Z0-9_]*$/u, "an environment variable name")
+  }).optional(),
   clientSecretEnv: string4().regex(/^[A-Z_][A-Z0-9_]*$/u, "an environment variable name").optional(),
   profile: string4().max(128).optional()
 });
@@ -37424,7 +37428,16 @@ function summaryUserId(auth, alias, host2, roleGroupId, mode) {
 
 // src/auth/accounts.ts
 function toAccountSettings(alias, account, defaultHost) {
+  if (account.credential !== void 0) {
+    if (account.mode !== "pat") {
+      invalidOption(alias, "credential", "is only supported with mode pat", "Use mode pat with tokenEnv or credential, or remove credential.");
+    }
+    if (account.tokenEnv !== void 0 && account.tokenEnv !== account.credential.name) {
+      invalidOption(alias, "credential.name", "conflicts with tokenEnv", "Name the same environment variable in tokenEnv and credential.name, or keep only one.");
+    }
+  }
   const host2 = account.host ?? defaultHost;
+  const tokenEnv = account.tokenEnv ?? account.credential?.name;
   return {
     alias,
     mode: account.mode,
@@ -37438,7 +37451,7 @@ function toAccountSettings(alias, account, defaultHost) {
     scopes: account.scopes,
     ...account.fence !== void 0 ? { fence: account.fence } : {},
     ...account.inline !== void 0 ? { inline: account.inline } : {},
-    ...account.tokenEnv !== void 0 ? { tokenEnv: account.tokenEnv } : {},
+    ...tokenEnv !== void 0 ? { tokenEnv } : {},
     ...account.clientSecretEnv !== void 0 ? { clientSecretEnv: account.clientSecretEnv } : {},
     ...account.profile !== void 0 ? { profile: account.profile } : {}
   };
@@ -40136,6 +40149,30 @@ var package_default = {
                 pattern: "^[A-Z_][A-Z0-9_]*$",
                 description: "The environment variable that holds a personal access token (mode pat).",
                 title: "Token environment variable"
+              },
+              credential: {
+                type: "object",
+                properties: {
+                  kind: {
+                    type: "string",
+                    const: "env",
+                    description: "The credential source kind, env.",
+                    title: "Credential source"
+                  },
+                  name: {
+                    type: "string",
+                    pattern: "^[A-Z_][A-Z0-9_]*$",
+                    description: "The environment variable that holds the personal access token (mode pat).",
+                    title: "Credential environment variable"
+                  }
+                },
+                required: [
+                  "kind",
+                  "name"
+                ],
+                additionalProperties: false,
+                description: "Host-neutral environment credential descriptor for mode pat; it names the variable and holds no secret.",
+                title: "Credential descriptor"
               },
               clientSecretEnv: {
                 type: "string",
