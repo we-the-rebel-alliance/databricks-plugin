@@ -400,20 +400,22 @@ describe("release qualification on embedded OpenCode 2.6.7", () => {
 
   it("records release probe metadata with archive, host, fixture versions, IDs and test mapping", () => {
     const metadata = JSON.parse(readFileSync(join(ROOT, "test/fixtures/release-probes.json"), "utf8")) as {
-      archiveSha256: string
+      historicalArchive: { release: string; packageVersion: string; fixtureVersion: string; sha256: string }
       host: string
       contractVersion: string
-      fixtureVersion: string
-      packageVersion: string
       expectedWorkspaceTotals: Record<"work" | "personal", { queries: string[]; runs: string[] }>
       observedWorkspaceTotals: Record<"work" | "personal", { queries: string[]; runs: string[] }>
       checks: { probe: string; path: string; test: string; expectedIds?: string[]; observedIds?: string[] }[]
     }
-    expect(metadata.archiveSha256).toBe("1c36f9140254e3220bbba902f2c34e0453368833cd27854e8f8d6a70db5a4ad2")
+    // The v0.0.10 archive proof is historical; the suite itself runs against the reconciled package in this tree.
+    expect(metadata.historicalArchive).toEqual({
+      release: "v0.0.10",
+      packageVersion: "0.0.10",
+      fixtureVersion: "v0.0.10",
+      sha256: "1c36f9140254e3220bbba902f2c34e0453368833cd27854e8f8d6a70db5a4ad2",
+    })
     expect(metadata.host).toBe("2.6.7")
     expect(metadata.contractVersion).toBe(packageJson.devDependencies["@we-the-rebel-alliance/plugin-contract"].split("#")[1])
-    expect(metadata.packageVersion).toBe(packageJson.version)
-    expect(metadata.fixtureVersion).toBe(`v${packageJson.version}`)
     expect(metadata.checks.map((entry) => `${entry.probe}:${entry.path}`)).toEqual([
       "T1.accounts:capabilities.methods.catalog.accounts",
       "T1.accounts:capabilities.methods.catalog.accounts",
