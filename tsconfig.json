@@ -15,6 +15,7 @@
     "src/**/*.ts",
     "test/unit/**/*.ts",
     "test/host/**/*.ts",
+    "test/conformance/**/*.ts",
     "test/pack/**/*.mjs"
   ]
 }
