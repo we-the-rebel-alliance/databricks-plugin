@@ -11,7 +11,6 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { afterAll, beforeAll, describe, expect, test } from "vitest"
 import { makeEvent } from "@we-the-rebel-alliance/plugin-contract/events"
-import type { HostRun } from "@we-the-rebel-alliance/plugin-contract/kit"
 import { manifest } from "../../src/manifest.js"
 import { createHostRuntime, setJournalNow } from "../unit/host-runtime.js"
 import { applyTransition, effectProblems, expectedResources, transitionProblems } from "./fixture-checks.js"
@@ -28,6 +27,7 @@ import {
   databricksFixtureController,
   type DatabricksCommitMethod,
   type DatabricksFixtureAlias,
+  type DatabricksFixtureAttempt,
   type DatabricksFixtureState,
   type HistoryRecord,
   type RunRecord,
@@ -37,7 +37,9 @@ import {
   ALLOW_ALL,
   ASK,
   DENY,
+  type DatabricksHostRun as HostRun,
   type PackedDatabricksEntry,
+  type PromptedAsk,
   disposePackedDatabricksEntry,
   openFixtureHost,
   preparePackedDatabricksEntry,
@@ -66,7 +68,11 @@ async function callDoor(
   door: Door,
   method: string,
   input: unknown,
-  options: { readonly rules?: readonly { action: string; resource: string; effect: "allow" | "ask" | "deny" }[]; readonly askProbe?: "normal" | "refusal" | "approval" | "repeat" | "uncertain" } = {},
+  options: {
+    readonly rules?: readonly { action: string; resource: string; effect: "allow" | "ask" | "deny" }[]
+    readonly askProbe?: "normal" | "refusal" | "approval" | "repeat" | "uncertain"
+    readonly beforeReply?: (ask: PromptedAsk) => void
+  } = {},
 ): Promise<Answer> {
   return door === "tool" ? run.invokeTool(`databricks.${method}`, input, options) : run.call(method, input, options)
 }
@@ -75,6 +81,184 @@ const stateOf = (run: HostRun): DatabricksFixtureState => run.synthetic?.state a
 const stateText = (run: HostRun): string => JSON.stringify(stateOf(run))
 const effectsOf = (run: HostRun) => run.synthetic?.effects ?? []
 const requestsOf = (run: HostRun) => run.synthetic?.requests ?? []
+
+type TraceStep = {
+  readonly route: string
+  readonly account: string | undefined
+  readonly accepted: boolean
+  readonly ok: boolean
+  readonly status: number | undefined
+  readonly applied: boolean
+  readonly effects: number
+  readonly error: string | undefined
+}
+
+const routeOf = (url: string): string => {
+  const parsed = new URL(url)
+  const query = [...parsed.searchParams.entries()].sort(([leftKey, leftValue], [rightKey, rightValue]) => leftKey.localeCompare(rightKey) || leftValue.localeCompare(rightValue))
+  return query.length === 0 ? parsed.pathname : `${parsed.pathname}?${new URLSearchParams(query).toString()}`
+}
+
+const traceOf = (attempts: readonly DatabricksFixtureAttempt[], from: number): readonly TraceStep[] =>
+  attempts.slice(from).map((attempt) => ({
+    route: `${attempt.method} ${routeOf(attempt.url)}`,
+    account: attempt.account,
+    accepted: attempt.accepted,
+    ok: attempt.ok,
+    status: attempt.status,
+    applied: attempt.applied,
+    effects: attempt.effects,
+    error: attempt.error,
+  }))
+
+const expectedReadStep = (path: string, options: { readonly query?: Readonly<Record<string, string>>; readonly status?: number; readonly error?: string } = {}): TraceStep => {
+  const params = new URLSearchParams(Object.entries(options.query ?? {}).sort(([left], [right]) => left.localeCompare(right)))
+  const route = params.size === 0 ? path : `${path}?${params.toString()}`
+  const status = options.status ?? 200
+  const ok = status < 400
+  return {
+    route: `GET ${route}`,
+    account: "work",
+    accepted: ok,
+    ok,
+    status,
+    applied: false,
+    effects: 0,
+    error: options.error,
+  }
+}
+
+const getMeStep = (): TraceStep => expectedReadStep("/api/2.0/preview/scim/v2/Me")
+const getWarehouseStep = (id: string): TraceStep => expectedReadStep(`/api/2.0/sql/warehouses/${id}`)
+const getTableStep = (name: string, exists: boolean): TraceStep =>
+  expectedReadStep(`/api/2.1/unity-catalog/tables/${name}`, exists ? {} : { status: 404, error: "RESOURCE_DOES_NOT_EXIST: no such synthetic table" })
+const getHistoryStep = (query: Readonly<Record<string, string>>): TraceStep => expectedReadStep("/api/2.0/sql/history/queries", { query })
+const mutationStep = (method: "POST", path: string, applied: boolean, effects: number, status = 200, error?: string): TraceStep => ({
+  route: `${method} ${path}`,
+  account: "work",
+  accepted: status < 400,
+  ok: status < 400,
+  status,
+  applied,
+  effects,
+  error,
+})
+const expectedPlanTrace = (commit: DatabricksCommitMethod): readonly TraceStep[] => {
+  switch (commit) {
+    case "write":
+      return [getWarehouseStep("wh-work"), getTableStep("main.default.new_orders", false)]
+    case "delete":
+      return [getWarehouseStep("wh-work"), getTableStep("main.default.orders", true)]
+    case "share":
+      return [getWarehouseStep("wh-work")]
+    case "export":
+      return [getWarehouseStep("wh-work"), getTableStep("main.default.exported", false)]
+    case "run":
+      return [getWarehouseStep("wh-work"), getTableStep("main.default.refresh", false)]
+    case "admin":
+      return [getWarehouseStep("wh-edit")]
+    case "save":
+      return [getTableStep("main.default.orders", true), getWarehouseStep("wh-work")]
+    case "cancel":
+      return [getMeStep(), getHistoryStep({ "filter_by.statement_ids": "stmt-running", max_results: "1" })]
+    case "stop":
+      return [
+        getWarehouseStep("wh-stop"),
+        getMeStep(),
+        getHistoryStep({
+          "filter_by.query_start_time_range.start_time_ms": String(DATABRICKS_FIXTURE_BASE_NOW - 3_600_000),
+          "filter_by.warehouse_ids": "wh-stop",
+          max_results: "1000",
+        }),
+      ]
+    case "start":
+      return [getWarehouseStep("wh-start")]
+  }
+}
+const expectedCommitTrace = (commit: DatabricksCommitMethod): readonly TraceStep[] => {
+  switch (commit) {
+    case "write":
+      return [
+        getTableStep("main.default.new_orders", false),
+        getWarehouseStep("wh-work"),
+        mutationStep("POST", "/api/2.0/sql/statements", true, 1),
+        getHistoryStep({ "filter_by.statement_ids": `stmt-write-${sha(DATABRICKS_ACTION_SQL.write).slice(0, 12)}`, max_results: "1" }),
+      ]
+    case "delete":
+      return [
+        getTableStep("main.default.orders", true),
+        getWarehouseStep("wh-work"),
+        mutationStep("POST", "/api/2.0/sql/statements", true, 1),
+        getHistoryStep({ "filter_by.statement_ids": `stmt-delete-${sha(DATABRICKS_ACTION_SQL.delete).slice(0, 12)}`, max_results: "1" }),
+      ]
+    case "share":
+      return [
+        getWarehouseStep("wh-work"),
+        mutationStep("POST", "/api/2.0/sql/statements", true, 1),
+        getHistoryStep({ "filter_by.statement_ids": `stmt-share-${sha(DATABRICKS_ACTION_SQL.share).slice(0, 12)}`, max_results: "1" }),
+      ]
+    case "export":
+      return [
+        getTableStep("main.default.exported", false),
+        getWarehouseStep("wh-work"),
+        mutationStep("POST", "/api/2.0/sql/statements", true, 1),
+        getHistoryStep({ "filter_by.statement_ids": `stmt-export-${sha(DATABRICKS_ACTION_SQL.export).slice(0, 12)}`, max_results: "1" }),
+      ]
+    case "run":
+      return [
+        getTableStep("main.default.refresh", false),
+        getWarehouseStep("wh-work"),
+        mutationStep("POST", "/api/2.0/sql/statements", true, 1),
+      ]
+    case "admin":
+      return [
+        getWarehouseStep("wh-edit"),
+        getWarehouseStep("wh-edit"),
+        mutationStep("POST", "/api/2.0/sql/warehouses/wh-edit/edit", true, 1),
+      ]
+    case "save":
+      return [getWarehouseStep("wh-work"), mutationStep("POST", "/api/2.0/sql/statements", true, 1)]
+    case "cancel":
+      return [
+        getMeStep(),
+        getHistoryStep({ "filter_by.statement_ids": "stmt-running", max_results: "1" }),
+        mutationStep("POST", "/api/2.0/sql/statements/stmt-running/cancel", true, 1),
+      ]
+    case "stop":
+      return [
+        getWarehouseStep("wh-stop"),
+        getMeStep(),
+        getHistoryStep({
+          "filter_by.query_start_time_range.start_time_ms": String(DATABRICKS_FIXTURE_BASE_NOW - 3_600_000),
+          "filter_by.warehouse_ids": "wh-stop",
+          max_results: "1000",
+        }),
+        mutationStep("POST", "/api/2.0/sql/warehouses/wh-stop/stop", true, 1),
+      ]
+    case "start":
+      return [
+        getWarehouseStep("wh-start"),
+        mutationStep("POST", "/api/2.0/sql/warehouses/wh-start/start", true, 1),
+        getWarehouseStep("wh-start"),
+      ]
+  }
+}
+
+const expectedReadTrace = (method: "table" | "explain" | "query" | "profile" | "saved_read"): readonly TraceStep[] => {
+  const statement = mutationStep("POST", "/api/2.0/sql/statements", false, 0)
+  if (method === "table") return [getTableStep("main.default.orders", true), getTableStep("main.default.orders", true), getWarehouseStep("wh-work"), statement]
+  if (method === "saved_read") {
+    return [
+      expectedReadStep("/api/2.0/sql/queries/q-saved"),
+      getWarehouseStep("wh-work"),
+      getWarehouseStep("wh-work"),
+      statement,
+    ]
+  }
+  return method === "profile"
+    ? [getWarehouseStep("wh-work"), statement, statement]
+    : [getWarehouseStep("wh-work"), statement]
+}
 
 const WAREHOUSE_USE = { id: "wh-work", name: "wh-work", kind: "serverless", dbuPerHour: 12, usdPerHourMicros: 8_400_000, usdPerHour: 8.4 } as const
 
@@ -205,6 +389,7 @@ describe("ten actions on the packed entry with fresh permissions, exact response
     const run = host.run
     try {
       expect(run.failure).toBeUndefined()
+      const controller = databricksFixtureController(fixture)
       for (const [index, commit] of (["write", "delete", "share", "export", "run", "admin", "save", "cancel", "stop", "start"] as const).entries()) {
         await run.synthetic?.resetState()
         const initial = DATABRICKS_FIXTURE_REFERENCE.state
@@ -212,7 +397,7 @@ describe("ten actions on the packed entry with fresh permissions, exact response
         const planDoor: Door = index % 2 === 0 ? "rpc" : "tool"
         const commitDoor: Door = planDoor === "rpc" ? "tool" : "rpc"
         const resources = expectedResources(manifest, "databricks", commit, "work")
-        const beforePlan = { effects: effectsOf(run).length, prompts: run.promptedAsks.length, state: stateText(run) }
+        const beforePlan = { attempts: controller.attempts.length, effects: effectsOf(run).length, prompts: run.promptedAsks.length, state: stateText(run) }
         const planned = await callDoor(run, planDoor, planInputs[commit].plan, planInputs[commit].input, { rules: ALLOW_ALL })
         expect(planned.ok, `${commit} plan: ${planned.ok ? "" : planned.message}`).toBe(true)
         if (!planned.ok) continue
@@ -225,33 +410,83 @@ describe("ten actions on the packed entry with fresh permissions, exact response
         expect(effectsOf(run).length, `${commit} plan effects`).toBe(beforePlan.effects)
         expect(run.promptedAsks.length, `${commit} plan asks`).toBe(beforePlan.prompts)
         expect(stateText(run), `${commit} plan state`).toBe(beforePlan.state)
+        expect(stateOf(run).workspaces.work, `${commit} plan work sibling tree`).toEqual(initial.workspaces.work)
+        expect(stateOf(run).workspaces.personal, `${commit} plan personal sibling tree`).toEqual(initial.workspaces.personal)
+        expect(traceOf(controller.attempts, beforePlan.attempts), `${commit} complete ordered plan trace`).toEqual(expectedPlanTrace(commit))
         const planId = planOutput.planId
 
-        const beforeDeny = { requests: requestsOf(run).length, effects: effectsOf(run).length, state: stateText(run), prompts: run.promptedAsks.length }
+        const beforeDeny = { attempts: controller.attempts.length, requests: requestsOf(run).length, effects: effectsOf(run).length, state: stateText(run), prompts: run.promptedAsks.length }
         const denied = await callDoor(run, commitDoor, commit, { planId }, { rules: DENY(commit), askProbe: "refusal" })
         expect(denied.ok, `${commit} explicit deny`).toBe(false)
         if (!denied.ok) expect(denied.code, `${commit} explicit deny code`).toBe("PERMISSION_DENIED")
+        expect(controller.attempts.length, `${commit} explicit deny provider attempts`).toBe(beforeDeny.attempts)
         expect(requestsOf(run).length, `${commit} explicit deny provider requests`).toBe(beforeDeny.requests)
         expect(effectsOf(run).length, `${commit} explicit deny effects`).toBe(beforeDeny.effects)
         expect(stateText(run), `${commit} explicit deny state`).toBe(beforeDeny.state)
+        expect(stateOf(run).workspaces.work, `${commit} explicit deny work sibling tree`).toEqual(JSON.parse(beforeDeny.state).workspaces.work)
+        expect(stateOf(run).workspaces.personal, `${commit} explicit deny personal sibling tree`).toEqual(initial.workspaces.personal)
         expect(run.promptedAsks.length, `${commit} explicit deny asks`).toBe(beforeDeny.prompts)
 
-        const beforeRefusal = { requests: requestsOf(run).length, effects: effectsOf(run).length, state: stateText(run), prompts: run.promptedAsks.length }
-        const refused = await callDoor(run, planDoor, commit, { planId }, { rules: ASK(commit), askProbe: "refusal" })
+        const beforeRefusal = { attempts: controller.attempts.length, requests: requestsOf(run).length, effects: effectsOf(run).length, state: stateText(run), prompts: run.promptedAsks.length }
+        let refusalAsk: PromptedAsk | undefined
+        const refused = await callDoor(run, planDoor, commit, { planId }, {
+          rules: ASK(commit),
+          askProbe: "refusal",
+          beforeReply: (ask) => {
+            refusalAsk = ask
+            expect(ask, `${commit} refusal pending ask exact`).toEqual({ action: `databricks.${commit}`, resources, decision: "deny", probe: "refusal" })
+            expect(controller.attempts.length, `${commit} refusal no dispatch before decision`).toBe(beforeRefusal.attempts)
+            expect(requestsOf(run).length, `${commit} refusal no request before decision`).toBe(beforeRefusal.requests)
+            expect(effectsOf(run).length, `${commit} refusal no effect before decision`).toBe(beforeRefusal.effects)
+            expect(stateText(run), `${commit} refusal state before decision`).toBe(beforeRefusal.state)
+          },
+        })
         expect(refused.ok, `${commit} ask refusal`).toBe(false)
         if (!refused.ok) expect(refused.code, `${commit} ask refusal code`).toBe("PERMISSION_DENIED")
+        expect(refusalAsk, `${commit} refusal ask observed`).toBeDefined()
         const refusalAsks = run.promptedAsks.slice(beforeRefusal.prompts)
         expect(refusalAsks, `${commit} one fresh refusal ask`).toEqual([{ action: `databricks.${commit}`, resources, decision: "deny", probe: "refusal" }])
+        expect(controller.attempts.length, `${commit} refusal made no provider attempt`).toBe(beforeRefusal.attempts)
         expect(requestsOf(run).length, `${commit} refusal made no provider request`).toBe(beforeRefusal.requests)
         expect(effectsOf(run).length, `${commit} refusal made no effect`).toBe(beforeRefusal.effects)
         expect(stateText(run), `${commit} refusal complete state`).toBe(beforeRefusal.state)
+        expect(stateOf(run).workspaces.work, `${commit} refusal work sibling tree`).toEqual(initial.workspaces.work)
+        expect(stateOf(run).workspaces.personal, `${commit} refusal personal sibling tree`).toEqual(initial.workspaces.personal)
 
-        const beforeApproval = { requests: requestsOf(run).length, effects: effectsOf(run).length, state: stateText(run), prompts: run.promptedAsks.length }
-        const approved = await callDoor(run, commitDoor, commit, { planId }, { rules: ASK(commit), askProbe: "approval" })
+        const beforeApproval = { attempts: controller.attempts.length, requests: requestsOf(run).length, effects: effectsOf(run).length, state: stateText(run), prompts: run.promptedAsks.length }
+        let approvalAsk: PromptedAsk | undefined
+        const approved = await callDoor(run, commitDoor, commit, { planId }, {
+          rules: ASK(commit),
+          askProbe: "approval",
+          beforeReply: (ask) => {
+            approvalAsk = ask
+            expect(ask, `${commit} approval pending ask exact`).toEqual({ action: `databricks.${commit}`, resources, decision: "approve", probe: "approval" })
+            expect(controller.attempts.length, `${commit} approval no dispatch before decision`).toBe(beforeApproval.attempts)
+            expect(requestsOf(run).length, `${commit} approval no request before decision`).toBe(beforeApproval.requests)
+            expect(effectsOf(run).length, `${commit} approval no effect before decision`).toBe(beforeApproval.effects)
+            expect(stateText(run), `${commit} approval state before decision`).toBe(beforeApproval.state)
+          },
+        })
         expect(approved.ok, `${commit} approval: ${approved.ok ? "" : approved.message}`).toBe(true)
         if (!approved.ok) continue
+        expect(approvalAsk, `${commit} approval ask observed`).toBeDefined()
         const approvalAsks = run.promptedAsks.slice(beforeApproval.prompts)
         expect(approvalAsks, `${commit} one fresh approval ask`).toEqual([{ action: `databricks.${commit}`, resources, decision: "approve", probe: "approval" }])
+        expect(controller.attempts.length, `${commit} approved provider attempts`).toBeGreaterThan(beforeApproval.attempts)
+        expect(traceOf(controller.attempts, beforeApproval.attempts), `${commit} complete ordered commit trace`).toEqual(expectedCommitTrace(commit))
+        const approvedAttempts = controller.attempts.slice(beforeApproval.attempts)
+        const mutationAttempt = approvedAttempts.find((attempt) => attempt.method === "POST")
+        expect(mutationAttempt, `${commit} mutation attempt present`).toBeDefined()
+        if (mutationAttempt !== undefined) {
+          const mutationJson = mutationAttempt.json as Record<string, unknown>
+          if (commit === "write" || commit === "delete" || commit === "share" || commit === "export" || commit === "run") {
+            expect(mutationJson["statement"]).toBe(DATABRICKS_ACTION_SQL[commit])
+            const tags = mutationJson["query_tags"] as { readonly key: string; readonly value: string }[]
+            expect(tags).toContainEqual({ key: "oc_plan", value: planId })
+            expect(tags).toContainEqual({ key: "oc_tool", value: commit })
+          }
+          if (commit === "save") expect(mutationJson["statement"]).toBe(DATABRICKS_WRAPPED_SAVE_SQL)
+        }
         expect(requestsOf(run).length, `${commit} approved provider work`).toBeGreaterThan(beforeApproval.requests)
         const expected = DATABRICKS_FIXTURE_REFERENCE.expectedEffects[commit]
         const approvedEffects = effectsOf(run).slice(beforeApproval.effects)
@@ -268,6 +503,8 @@ describe("ten actions on the packed entry with fresh permissions, exact response
         const stateBeforeApproval = JSON.parse(beforeApproval.state) as DatabricksFixtureState
         expect(transitionProblems(stateBeforeApproval, stateOf(run), expected), `${commit} state transition`).toEqual([])
         expect(stateOf(run), `${commit} full expected state`).toEqual(applyTransition(clone(initial), expected.state))
+        expect(stateOf(run).workspaces.work, `${commit} approved work complete tree`).toEqual(applyTransition(clone(initial), expected.state).workspaces.work)
+        expect(stateOf(run).workspaces.personal, `${commit} approved personal sibling tree`).toEqual(initial.workspaces.personal)
         expect(approved.output, `${commit} exact commit response`).toEqual(expectedCommit(commit, runtime.dir))
         if (commit === "save") {
           const file = join(runtime.dir, ".databricks", "results", "orders.csv")
@@ -280,6 +517,7 @@ describe("ten actions on the packed entry with fresh permissions, exact response
           expect(tempFiles).toBe(true)
         }
         const afterApproval = {
+          attempts: controller.attempts.length,
           requests: requestsOf(run).length,
           effects: effectsOf(run).length,
           state: stateText(run),
@@ -288,14 +526,30 @@ describe("ten actions on the packed entry with fresh permissions, exact response
           fileBytes: commit === "save" ? readFileSync(join(runtime.dir, ".databricks", "results", "orders.csv")).toString("base64") : undefined,
         }
 
-        const replay = await callDoor(run, planDoor, commit, { planId }, { rules: ASK(commit), askProbe: "approval" })
+        let replayAsk: PromptedAsk | undefined
+        const replay = await callDoor(run, planDoor, commit, { planId }, {
+          rules: ASK(commit),
+          askProbe: "approval",
+          beforeReply: (ask) => {
+            replayAsk = ask
+            expect(ask, `${commit} replay pending ask exact`).toEqual({ action: `databricks.${commit}`, resources, decision: "approve", probe: "approval" })
+            expect(controller.attempts.length, `${commit} replay no second attempt before decision`).toBe(afterApproval.attempts)
+            expect(requestsOf(run).length, `${commit} replay no request before decision`).toBe(afterApproval.requests)
+            expect(effectsOf(run).length, `${commit} replay no effect before decision`).toBe(afterApproval.effects)
+            expect(stateText(run), `${commit} replay state before decision`).toBe(afterApproval.state)
+          },
+        })
         expect(replay.ok, `${commit} replay: ${replay.ok ? "" : replay.message}`).toBe(true)
+        expect(replayAsk, `${commit} replay ask observed`).toBeDefined()
         if (replay.ok) expect(replay.output, `${commit} replay exact answer`).toEqual(approved.output)
         const replayAsks = run.promptedAsks.slice(afterApproval.prompts)
         expect(replayAsks, `${commit} fresh ask on replay`).toEqual([{ action: `databricks.${commit}`, resources, decision: "approve", probe: "approval" }])
-        expect(requestsOf(run).length, `${commit} replay zero second attempts`).toBe(afterApproval.requests)
+        expect(controller.attempts.length, `${commit} replay zero second attempts`).toBe(afterApproval.attempts)
+        expect(requestsOf(run).length, `${commit} replay zero second attempts requests`).toBe(afterApproval.requests)
         expect(effectsOf(run).length, `${commit} replay zero effects`).toBe(afterApproval.effects)
         expect(stateText(run), `${commit} replay full state`).toBe(afterApproval.state)
+        expect(stateOf(run).workspaces.work, `${commit} replay work sibling tree`).toEqual(JSON.parse(afterApproval.state).workspaces.work)
+        expect(stateOf(run).workspaces.personal, `${commit} replay personal sibling tree`).toEqual(initial.workspaces.personal)
         if (commit === "save") {
           const file = join(runtime.dir, ".databricks", "results", "orders.csv")
           expect(statSync(file).mtimeMs).toBe(afterApproval.fileMtime)
@@ -315,6 +569,7 @@ describe("metered reads ask freshly and the six sources answer exactly without e
     const runtime = createHostRuntime()
     setJournalNow(runtime, DATABRICKS_FIXTURE_BASE_NOW)
     const fixture = createFixture()
+    const controller = databricksFixtureController(fixture)
     const host = await openFixtureHost({ packed, fixture, runtime })
     const run = host.run
     const baseNowIso = iso(DATABRICKS_FIXTURE_BASE_NOW)
@@ -350,10 +605,7 @@ describe("metered reads ask freshly and the six sources answer exactly without e
         ],
         sample: {
           columns: ["id", "amount"],
-          rows: [
-            [1, 10],
-            [2, 20],
-          ],
+          rows: [[1, 10]],
         },
         warehouse: WAREHOUSE_USE,
       },
@@ -404,20 +656,48 @@ describe("metered reads ask freshly and the six sources answer exactly without e
         const resources = expectedResources(manifest, "databricks", method, "work")
         const denyDoor: Door = index % 2 === 0 ? "rpc" : "tool"
         const allowDoor: Door = denyDoor === "rpc" ? "tool" : "rpc"
-        const beforeDeny = { requests: requestsOf(run).length, effects: effectsOf(run).length, state: stateText(run), prompts: run.promptedAsks.length }
-        const denied = await callDoor(run, denyDoor, method, input, { rules: ASK(method), askProbe: "refusal" })
+        const beforeDeny = { attempts: controller.attempts.length, requests: requestsOf(run).length, effects: effectsOf(run).length, state: stateText(run), prompts: run.promptedAsks.length }
+        let refusedReadAsk: PromptedAsk | undefined
+        const denied = await callDoor(run, denyDoor, method, input, {
+          rules: ASK(method),
+          askProbe: "refusal",
+          beforeReply: (ask) => {
+            refusedReadAsk = ask
+            expect(ask, `${method} refusal pending ask exact`).toEqual({ action: `databricks.${method}`, resources, decision: "deny", probe: "refusal" })
+            expect(controller.attempts.length, `${method} refusal no attempt before decision`).toBe(beforeDeny.attempts)
+            expect(requestsOf(run).length, `${method} refusal no dispatch before decision`).toBe(beforeDeny.requests)
+            expect(effectsOf(run).length, `${method} refusal no effect before decision`).toBe(beforeDeny.effects)
+            expect(stateText(run), `${method} refusal state before decision`).toBe(beforeDeny.state)
+          },
+        })
         expect(denied.ok, `${method} declined`).toBe(false)
         if (!denied.ok) expect(denied.code).toBe("PERMISSION_DENIED")
+        expect(refusedReadAsk, `${method} refusal ask observed`).toBeDefined()
         expect(run.promptedAsks.slice(beforeDeny.prompts)).toEqual([{ action: `databricks.${method}`, resources, decision: "deny", probe: "refusal" }])
+        expect(controller.attempts.length, `${method} refusal provider attempts`).toBe(beforeDeny.attempts)
         expect(requestsOf(run).length, `${method} refusal requests`).toBe(beforeDeny.requests)
         expect(effectsOf(run).length, `${method} refusal effects`).toBe(beforeDeny.effects)
         expect(stateText(run), `${method} refusal state`).toBe(beforeDeny.state)
 
-        const beforeAllow = { requests: requestsOf(run).length, effects: effectsOf(run).length, state: stateText(run), prompts: run.promptedAsks.length }
-        const approved = await callDoor(run, allowDoor, method, input, { rules: ASK(method), askProbe: "approval" })
+        const beforeAllow = { attempts: controller.attempts.length, requests: requestsOf(run).length, effects: effectsOf(run).length, state: stateText(run), prompts: run.promptedAsks.length }
+        let approvedReadAsk: PromptedAsk | undefined
+        const approved = await callDoor(run, allowDoor, method, input, {
+          rules: ASK(method),
+          askProbe: "approval",
+          beforeReply: (ask) => {
+            approvedReadAsk = ask
+            expect(ask, `${method} approval pending ask exact`).toEqual({ action: `databricks.${method}`, resources, decision: "approve", probe: "approval" })
+            expect(controller.attempts.length, `${method} approval no attempt before decision`).toBe(beforeAllow.attempts)
+            expect(requestsOf(run).length, `${method} approval no dispatch before decision`).toBe(beforeAllow.requests)
+            expect(effectsOf(run).length, `${method} approval no effect before decision`).toBe(beforeAllow.effects)
+            expect(stateText(run), `${method} approval state before decision`).toBe(beforeAllow.state)
+          },
+        })
         expect(approved.ok, `${method} approval: ${approved.ok ? "" : approved.message}`).toBe(true)
+        expect(approvedReadAsk, `${method} approval ask observed`).toBeDefined()
         expect(run.promptedAsks.slice(beforeAllow.prompts)).toEqual([{ action: `databricks.${method}`, resources, decision: "approve", probe: "approval" }])
         if (approved.ok) expect(approved.output, `${method} exact response`).toEqual(expected[method])
+        expect(traceOf(controller.attempts, beforeAllow.attempts), `${method} complete ordered trace`).toEqual(expectedReadTrace(method))
         expect(requestsOf(run).length, `${method} approved requests`).toBeGreaterThan(beforeAllow.requests)
         expect(effectsOf(run).length, `${method} approved read effects`).toBe(beforeAllow.effects)
         expect(stateText(run), `${method} approved read state`).toBe(beforeAllow.state)
@@ -568,7 +848,22 @@ describe("metered reads ask freshly and the six sources answer exactly without e
         expect(catalogsRead.ok).toBe(true)
         if (catalogsRead.ok) expect(catalogsRead.output).toEqual(expectedCatalogs(alias))
         const binding = alias === "work" ? DATABRICKS_SAVED_QUERY_BINDING : `q-personal#${sha(DATABRICKS_SAVED_QUERY_SQL)}`
-        const saved = await run.call("saved_read", { account: alias, scope: { queries: [binding] } }, { rules: ASK("saved_read"), askProbe: "approval" })
+        const savedResources = expectedResources(manifest, "databricks", "saved_read", alias)
+        const beforeSaved = { requests: requestsOf(run).length, effects: effectsOf(run).length, state: stateText(run), prompts: run.promptedAsks.length }
+        let savedAsk: PromptedAsk | undefined
+        const saved = await run.call("saved_read", { account: alias, scope: { queries: [binding] } }, {
+          rules: ASK("saved_read"),
+          askProbe: "approval",
+          beforeReply: (ask) => {
+            savedAsk = ask
+            expect(ask, `saved_read ${alias} pending ask exact`).toEqual({ action: "databricks.saved_read", resources: savedResources, decision: "approve", probe: "approval" })
+            expect(requestsOf(run).length, `saved_read ${alias} no dispatch before approval`).toBe(beforeSaved.requests)
+            expect(effectsOf(run).length, `saved_read ${alias} no effect before approval`).toBe(beforeSaved.effects)
+            expect(stateText(run), `saved_read ${alias} state before approval`).toBe(beforeSaved.state)
+          },
+        })
+        expect(savedAsk, `saved_read ${alias} ask observed`).toBeDefined()
+        expect(run.promptedAsks.slice(beforeSaved.prompts)).toEqual([{ action: "databricks.saved_read", resources: savedResources, decision: "approve", probe: "approval" }])
         expect(saved.ok, `saved_read ${alias}: ${saved.ok ? "" : saved.message}`).toBe(true)
         if (saved.ok) expect(saved.output).toEqual(expectedSaved(alias))
         expect(requestsOf(run).length, `${alias} sources used provider`).toBeGreaterThan(before.requests)
@@ -876,29 +1171,52 @@ describe("dynamic accounts on the packed entry", () => {
       ],
       trust: "untrusted",
     })
+    const listAccounts = async (host: OpenedFixtureHost, expected: unknown, label: string): Promise<void> => {
+      const answer = await host.run.call("accounts_list", {}, { rules: ALLOW_ALL })
+      expect(answer.ok, `${label} accounts_list: ${answer.ok ? "" : `${answer.code}: ${answer.message}`}`).toBe(true)
+      if (answer.ok) expect(answer.output, `${label} exact accounts_list`).toEqual(expected)
+    }
     let host: OpenedFixtureHost | undefined
     try {
       host = await openFixtureHost({ packed, fixture, runtime, storageFile })
       expect(host.run.failure).toBeUndefined()
-      const initial = await host.run.call("accounts_list", {}, { rules: ALLOW_ALL })
-      expect(initial.ok).toBe(true)
-      if (initial.ok) expect(initial.output).toEqual(expectedList(false))
+      await listAccounts(host, expectedList(false), "initial")
       const requestsBefore = requestsOf(host.run).length
       const effectsBefore = effectsOf(host.run).length
       const resourcesAdd = expectedResources(manifest, "databricks", "accounts_add", "default")
       const promptsBefore = host.run.promptedAsks.length
-      const deniedAdd = await host.run.call("accounts_add", { alias: "fixturetemp", profile: {}, label: "Fixture temporary account" }, { rules: ASK("accounts_add"), askProbe: "refusal" })
+      const storedBefore = existsSync(storageFile) ? JSON.parse(readFileSync(storageFile, "utf8")) : {}
+      let deniedAddAsk: PromptedAsk | undefined
+      const deniedAdd = await host.run.call("accounts_add", { alias: "fixturetemp", profile: {}, label: "Fixture temporary account" }, {
+        rules: ASK("accounts_add"),
+        askProbe: "refusal",
+        beforeReply: (ask) => {
+          deniedAddAsk = ask
+          expect(ask).toEqual({ action: "databricks.accounts_add", resources: resourcesAdd, decision: "deny", probe: "refusal" })
+          expect(existsSync(storageFile) ? JSON.parse(readFileSync(storageFile, "utf8")) : {}, "denied add changes no storage before decision").toEqual(storedBefore)
+        },
+      })
       expect(deniedAdd.ok).toBe(false)
       if (!deniedAdd.ok) expect(deniedAdd.code).toBe("PERMISSION_DENIED")
+      expect(deniedAddAsk).toBeDefined()
       expect(host.run.promptedAsks.slice(promptsBefore)).toEqual([{ action: "databricks.accounts_add", resources: resourcesAdd, decision: "deny", probe: "refusal" }])
-      const afterDeny = await host.run.call("accounts_list", {}, { rules: ALLOW_ALL })
-      if (afterDeny.ok) expect(afterDeny.output).toEqual(expectedList(false))
+      await listAccounts(host, expectedList(false), "after denied add")
       expect(existsSync(storageFile) ? JSON.parse(readFileSync(storageFile, "utf8")) : {}).toEqual({})
       expect(requestsOf(host.run).length).toBe(requestsBefore)
       expect(effectsOf(host.run).length).toBe(effectsBefore)
 
       const approveMark = host.run.promptedAsks.length
-      const added = await host.run.call("accounts_add", { alias: "fixturetemp", profile: {}, label: "Fixture temporary account" }, { rules: ASK("accounts_add"), askProbe: "approval" })
+      let addedAsk: PromptedAsk | undefined
+      const added = await host.run.call("accounts_add", { alias: "fixturetemp", profile: {}, label: "Fixture temporary account" }, {
+        rules: ASK("accounts_add"),
+        askProbe: "approval",
+        beforeReply: (ask) => {
+          addedAsk = ask
+          expect(ask).toEqual({ action: "databricks.accounts_add", resources: resourcesAdd, decision: "approve", probe: "approval" })
+          expect(existsSync(storageFile) ? JSON.parse(readFileSync(storageFile, "utf8")) : {}, "approved add writes no storage before decision").toEqual(storedBefore)
+        },
+      })
+      expect(addedAsk).toBeDefined()
       expect(added.ok, added.ok ? "" : added.message).toBe(true)
       if (added.ok) {
         expect(added.output).toMatchObject({
@@ -910,8 +1228,7 @@ describe("dynamic accounts on the packed entry", () => {
         expect(typeof (added.output as { addedAt?: unknown }).addedAt).toBe("string")
       }
       expect(host.run.promptedAsks.slice(approveMark)).toEqual([{ action: "databricks.accounts_add", resources: resourcesAdd, decision: "approve", probe: "approval" }])
-      const afterAdd = await host.run.call("accounts_list", {}, { rules: ALLOW_ALL })
-      if (afterAdd.ok) expect(afterAdd.output).toEqual(expectedList(true))
+      await listAccounts(host, expectedList(true), "after approved add")
       const storedAdd = JSON.parse(readFileSync(storageFile, "utf8")) as Record<string, unknown>
       const addedRecords = storedAdd["accounts.dynamic.v1"] as { alias: string; profile?: unknown; label?: string; addedAt?: string }[]
       expect(addedRecords).toHaveLength(1)
@@ -929,28 +1246,44 @@ describe("dynamic accounts on the packed entry", () => {
       // Reopen with the persisted host storage: the alias and its full list entry survive.
       host = await openFixtureHost({ packed, fixture, runtime, storageFile })
       expect(host.run.failure).toBeUndefined()
-      const reopened = await host.run.call("accounts_list", {}, { rules: ALLOW_ALL })
-      expect(reopened.ok).toBe(true)
-      if (reopened.ok) expect(reopened.output).toEqual(expectedList(true))
+      await listAccounts(host, expectedList(true), "reopened after add")
       const resourcesRemove = expectedResources(manifest, "databricks", "accounts_remove", "default")
       const denyRemoveMark = host.run.promptedAsks.length
-      const deniedRemove = await host.run.call("accounts_remove", { alias: "fixturetemp" }, { rules: ASK("accounts_remove"), askProbe: "refusal" })
+      let deniedRemoveAsk: PromptedAsk | undefined
+      const deniedRemove = await host.run.call("accounts_remove", { alias: "fixturetemp" }, {
+        rules: ASK("accounts_remove"),
+        askProbe: "refusal",
+        beforeReply: (ask) => {
+          deniedRemoveAsk = ask
+          expect(ask).toEqual({ action: "databricks.accounts_remove", resources: resourcesRemove, decision: "deny", probe: "refusal" })
+          expect(JSON.parse(readFileSync(storageFile, "utf8")), "denied remove changes no storage before decision").toEqual(storedAdd)
+        },
+      })
       expect(deniedRemove.ok).toBe(false)
       if (!deniedRemove.ok) expect(deniedRemove.code).toBe("PERMISSION_DENIED")
+      expect(deniedRemoveAsk).toBeDefined()
       expect(host.run.promptedAsks.slice(denyRemoveMark)).toEqual([{ action: "databricks.accounts_remove", resources: resourcesRemove, decision: "deny", probe: "refusal" }])
-      const stillThere = await host.run.call("accounts_list", {}, { rules: ALLOW_ALL })
-      if (stillThere.ok) expect(stillThere.output).toEqual(expectedList(true))
+      await listAccounts(host, expectedList(true), "reopened after denied remove")
       expect(JSON.parse(readFileSync(storageFile, "utf8"))).toEqual(storedAdd)
       expect(requestsOf(host.run).length).toBe(requestsBefore)
       expect(effectsOf(host.run).length).toBe(effectsBefore)
 
       const approveRemoveMark = host.run.promptedAsks.length
-      const removed = await host.run.call("accounts_remove", { alias: "fixturetemp" }, { rules: ASK("accounts_remove"), askProbe: "approval" })
+      let removedAsk: PromptedAsk | undefined
+      const removed = await host.run.call("accounts_remove", { alias: "fixturetemp" }, {
+        rules: ASK("accounts_remove"),
+        askProbe: "approval",
+        beforeReply: (ask) => {
+          removedAsk = ask
+          expect(ask).toEqual({ action: "databricks.accounts_remove", resources: resourcesRemove, decision: "approve", probe: "approval" })
+          expect(JSON.parse(readFileSync(storageFile, "utf8")), "approved remove writes no storage before decision").toEqual(storedAdd)
+        },
+      })
+      expect(removedAsk).toBeDefined()
       expect(removed.ok, removed.ok ? "" : removed.message).toBe(true)
       if (removed.ok) expect(removed.output).toEqual({ alias: "fixturetemp", name: "databricks-fixturetemp", removed: true, problems: [] })
       expect(host.run.promptedAsks.slice(approveRemoveMark)).toEqual([{ action: "databricks.accounts_remove", resources: resourcesRemove, decision: "approve", probe: "approval" }])
-      const afterRemove = await host.run.call("accounts_list", {}, { rules: ALLOW_ALL })
-      if (afterRemove.ok) expect(afterRemove.output).toEqual(expectedList(false))
+      await listAccounts(host, expectedList(false), "after approved remove")
       const storedAfterRemove = JSON.parse(readFileSync(storageFile, "utf8")) as Record<string, unknown>
       expect(storedAfterRemove["accounts.dynamic.v1"]).toEqual([])
       expect(requestsOf(host.run).length).toBe(requestsBefore)
@@ -969,9 +1302,7 @@ describe("dynamic accounts on the packed entry", () => {
       // A further fresh host proves the removal persisted and sibling identities are intact.
       host = await openFixtureHost({ packed, fixture, runtime, storageFile })
       expect(host.run.failure).toBeUndefined()
-      const afterRestart = await host.run.call("accounts_list", {}, { rules: ALLOW_ALL })
-      expect(afterRestart.ok).toBe(true)
-      if (afterRestart.ok) expect(afterRestart.output).toEqual(expectedList(false))
+      await listAccounts(host, expectedList(false), "reopened after remove")
       expect(effectsOf(host.run).length).toBe(effectsBefore)
     } finally {
       await host?.close().catch(() => undefined)
@@ -989,24 +1320,60 @@ describe("compute job run on the stock path", () => {
     const run = host.run
     try {
       expect(run.failure).toBeUndefined()
+      const controller = databricksFixtureController(fixture)
+      const planStart = controller.attempts.length
       const planned = await run.call("plan_run", { account: "work", job: { jobId: 42 } }, { rules: ALLOW_ALL })
       expect(planned.ok, planned.ok ? "" : planned.message).toBe(true)
       if (!planned.ok) return
+      expect(traceOf(controller.attempts, planStart), "job plan complete ordered trace").toEqual([
+        expectedReadStep("/api/2.2/jobs/get", { query: { job_id: "42" } }),
+      ])
       const planId = (planned.output as { planId: string }).planId
       const resources = expectedResources(manifest, "databricks", "run", "work")
-      const before = { requests: requestsOf(run).length, effects: effectsOf(run).length, state: stateText(run), prompts: run.promptedAsks.length }
-      const refused = await run.call("run", { planId }, { rules: ASK("run"), askProbe: "refusal" })
+      const before = { attempts: controller.attempts.length, requests: requestsOf(run).length, effects: effectsOf(run).length, state: stateText(run), prompts: run.promptedAsks.length }
+      let refusedRunAsk: PromptedAsk | undefined
+      const refused = await run.call("run", { planId }, {
+        rules: ASK("run"),
+        askProbe: "refusal",
+        beforeReply: (ask) => {
+          refusedRunAsk = ask
+          expect(ask).toEqual({ action: "databricks.run", resources, decision: "deny", probe: "refusal" })
+          expect(databricksFixtureController(fixture).attempts.length).toBe(before.attempts)
+          expect(requestsOf(run).length).toBe(before.requests)
+          expect(effectsOf(run).length).toBe(before.effects)
+          expect(stateText(run)).toBe(before.state)
+        },
+      })
       expect(refused.ok).toBe(false)
       if (!refused.ok) expect(refused.code).toBe("PERMISSION_DENIED")
+      expect(refusedRunAsk).toBeDefined()
       expect(run.promptedAsks.slice(before.prompts)).toEqual([{ action: "databricks.run", resources, decision: "deny", probe: "refusal" }])
+      expect(databricksFixtureController(fixture).attempts.length).toBe(before.attempts)
       expect(requestsOf(run).length).toBe(before.requests)
       expect(effectsOf(run).length).toBe(before.effects)
       expect(stateText(run)).toBe(before.state)
-      const approved = await run.invokeTool("databricks.run", { planId }, { rules: ASK("run"), askProbe: "approval" })
+      let approvedRunAsk: PromptedAsk | undefined
+      const approved = await run.invokeTool("databricks.run", { planId }, {
+        rules: ASK("run"),
+        askProbe: "approval",
+        beforeReply: (ask) => {
+          approvedRunAsk = ask
+          expect(ask).toEqual({ action: "databricks.run", resources, decision: "approve", probe: "approval" })
+          expect(databricksFixtureController(fixture).attempts.length).toBe(before.attempts)
+          expect(requestsOf(run).length).toBe(before.requests)
+          expect(effectsOf(run).length).toBe(before.effects)
+          expect(stateText(run)).toBe(before.state)
+        },
+      })
       expect(approved.ok, approved.ok ? "" : approved.message).toBe(true)
+      expect(approvedRunAsk).toBeDefined()
       expect(run.promptedAsks.slice(before.prompts + 1)).toEqual([{ action: "databricks.run", resources, decision: "approve", probe: "approval" }])
       expect(effectsOf(run).slice(before.effects)).toEqual([
         { operation: "jobs.jobs.runNow", account: "work", target: "42", method: "run", detail: { idempotency: planId } },
+      ])
+      expect(traceOf(controller.attempts, before.attempts), "job commit complete ordered trace").toEqual([
+        expectedReadStep("/api/2.2/jobs/get", { query: { job_id: "42" } }),
+        mutationStep("POST", "/api/2.2/jobs/run-now", true, 1),
       ])
       const initialState = JSON.parse(before.state) as DatabricksFixtureState
       const expectedState = clone(initialState)
@@ -1021,10 +1388,11 @@ describe("compute job run on the stock path", () => {
           output: { state: "running", trust: "untrusted", runId: 701, url: "https://dbc-work.cloud.databricks.com/jobs/42/runs/701" },
         })
       }
-      const after = { requests: requestsOf(run).length, effects: effectsOf(run).length, state: stateText(run) }
+      const after = { attempts: databricksFixtureController(fixture).attempts.length, requests: requestsOf(run).length, effects: effectsOf(run).length, state: stateText(run) }
       const replay = await run.call("run", { planId }, { rules: ALLOW_ALL })
       expect(replay.ok).toBe(true)
       if (replay.ok && approved.ok) expect(replay.output).toEqual(approved.output)
+      expect(databricksFixtureController(fixture).attempts.length).toBe(after.attempts)
       expect(requestsOf(run).length).toBe(after.requests)
       expect(effectsOf(run).length).toBe(after.effects)
       expect(stateText(run)).toBe(after.state)

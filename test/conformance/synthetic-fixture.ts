@@ -643,12 +643,32 @@ export function createDatabricksFixtureResponses(): Record<string, unknown> {
   }
 }
 
-/** Deterministic fake person answer for Databricks permission asks. */
+const ASK_ACCOUNT_ALIASES = [...DATABRICKS_FIXTURE_ALIASES, "default"] as const
+const ASK_PROBES = new Set(["normal", "refusal", "approval", "repeat", "uncertain"])
+
+/** The complete exact resource list a declared method asks for on one synthetic alias. */
+export function databricksAskResources(method: string, account: DatabricksFixtureAlias | "default" = "work"): readonly string[] {
+  const entry = manifest.methods[method]
+  if (entry === undefined) throw new Error(`INPUT_INVALID: no declared Databricks method ${method}.`)
+  const operations = entry.operations ?? []
+  return operations.length === 0 ? [`${account}:*`] : operations.map((operation) => `${account}:${operation}`)
+}
+
+/**
+ * Deterministic fake person answer for Databricks permission asks. A `refusal` probe denies and every other declared
+ * probe approves, computed fresh on every call. The ask must name a declared method and exactly its declared
+ * resources for one synthetic alias; empty, foreign, duplicated, sparse, decorated or malformed asks are refused.
+ */
 export function databricksAnswerAsk(ask: SyntheticAsk): SyntheticAskDecision {
   if (!plain(ask)) throw new Error("INPUT_INVALID: a Databricks permission ask must be an object.")
-  for (const key of Object.keys(ask)) {
-    if (key !== "action" && key !== "resources" && key !== "probe") {
-      throw new Error(`INPUT_INVALID: a Databricks permission ask has unknown field ${key}.`)
+  if (Object.getPrototypeOf(ask) !== Object.prototype) throw new Error("INPUT_INVALID: a Databricks permission ask must be a plain object.")
+  for (const key of Reflect.ownKeys(ask)) {
+    if (typeof key !== "string" || (key !== "action" && key !== "resources" && key !== "probe")) {
+      throw new Error(`INPUT_INVALID: a Databricks permission ask has unknown field ${String(key)}.`)
+    }
+    const descriptor = Object.getOwnPropertyDescriptor(ask, key)
+    if (descriptor === undefined || !("value" in descriptor) || descriptor.enumerable !== true) {
+      throw new Error(`INPUT_INVALID: a Databricks permission ask field ${key} must be an enumerable data property.`)
     }
   }
   const action = ask.action
@@ -656,14 +676,29 @@ export function databricksAnswerAsk(ask: SyntheticAsk): SyntheticAskDecision {
   if (method === "" || !Object.hasOwn(manifest.methods, method)) {
     throw new Error(`INPUT_INVALID: the Databricks fixture answers only declared methods, not ${String(action)}.`)
   }
-  if (!Array.isArray(ask.resources) || ask.resources.length === 0 || ask.resources.some((resource) => typeof resource !== "string" || resource.trim() === "")) {
-    throw new Error("INPUT_INVALID: a Databricks permission ask must name non-empty string resources.")
+  const resources = ask.resources
+  if (!Array.isArray(resources) || Object.getPrototypeOf(resources) !== Array.prototype) {
+    throw new Error("INPUT_INVALID: a Databricks permission ask must name its exact declared resources array.")
   }
-  const probes = new Set(["normal", "refusal", "approval", "repeat", "uncertain"])
-  if (typeof ask.probe !== "string" || !probes.has(ask.probe)) {
-    throw new Error(`INPUT_INVALID: the Databricks fixture has no ask probe ${JSON.stringify(ask.probe)}.`)
+  const allowedResources = ASK_ACCOUNT_ALIASES.map((account) => databricksAskResources(method, account))
+  const exact = allowedResources.find((expected) => {
+    if (resources.length !== expected.length) return false
+    if (Reflect.ownKeys(resources).length !== resources.length + 1) return false
+    return expected.every((resource, index) => {
+      const descriptor = Object.getOwnPropertyDescriptor(resources, String(index))
+      return descriptor !== undefined && "value" in descriptor && descriptor.enumerable === true && descriptor.writable === true && descriptor.configurable === true && descriptor.value === resource
+    })
+  })
+  if (exact === undefined) {
+    throw new Error(
+      `INPUT_INVALID: a Databricks permission ask for ${method} must list exactly one declared alias's resources (for example ${JSON.stringify(allowedResources[0])}); foreign or malformed resources are refused.`,
+    )
   }
-  return ask.probe === "refusal" ? "deny" : "approve"
+  const probe = ask.probe
+  if (typeof probe !== "string" || !ASK_PROBES.has(probe)) {
+    throw new Error(`INPUT_INVALID: the Databricks fixture has no ask probe ${JSON.stringify(probe)}.`)
+  }
+  return probe === "refusal" ? "deny" : "approve"
 }
 
 const json = (status: number, body: unknown = {}): SyntheticFetchResponse => ({
@@ -751,7 +786,7 @@ const statementTypeOf = (sql: string): string => {
   return "SELECT"
 }
 
-const readResult = (alias: DatabricksFixtureAlias, sql: string): { columns: { name: string; typeName: string; typeText: string }[]; rows: unknown[][] } => {
+const readResultBase = (alias: DatabricksFixtureAlias, sql: string): { columns: { name: string; typeName: string; typeText: string }[]; rows: unknown[][] } => {
   const upper = sql.toUpperCase()
   if (upper.startsWith("EXPLAIN")) {
     return {
@@ -820,6 +855,14 @@ const readResult = (alias: DatabricksFixtureAlias, sql: string): { columns: { na
     columns: [{ name: "value", typeName: "INT", typeText: "int" }],
     rows: [["1"]],
   }
+}
+
+const readResult = (alias: DatabricksFixtureAlias, sql: string): { columns: { name: string; typeName: string; typeText: string }[]; rows: unknown[][] } => {
+  const result = readResultBase(alias, sql)
+  const limits = [...sql.matchAll(/\bLIMIT\s+(\d+)\b/giu)].map((match) => Number(match[1])).filter((value) => Number.isSafeInteger(value) && value >= 0)
+  if (limits.length === 0) return result
+  const limit = Math.min(...limits)
+  return { ...result, rows: result.rows.slice(0, limit) }
 }
 
 const columnsOfSql = (sql: string): { name: string; type: string }[] => {
@@ -1177,10 +1220,20 @@ export async function handleDatabricksRequest(
       if (tool === undefined || tool === "") return fail(400, "INVALID_REQUEST", "query_tags must name the calling tool")
       const defaults = { ...(typeof requestBody.catalog === "string" ? { catalog: requestBody.catalog } : {}), ...(typeof requestBody.schema === "string" ? { schema: requestBody.schema } : {}) }
       const statementId = (name: string) => `stmt-${name}-${sha(sql).slice(0, 12)}`
+      const STATEMENT_COMMIT_TOOLS = new Set(["write", "delete", "share", "export", "run", "save"])
       if ((DATABRICKS_COMMIT_METHODS as readonly string[]).includes(tool)) {
+        if (!STATEMENT_COMMIT_TOOLS.has(tool)) {
+          return fail(400, "INVALID_REQUEST", `${tool} is not a statement commit tool; it uses its own control route`)
+        }
+        if (fixture.method !== undefined && fixture.method !== tool) {
+          return fail(400, "INVALID_REQUEST", `statement tool ${tool} does not match the requested ${fixture.method} method`)
+        }
         const classified = targetFromSql(sql, defaults)
         const result = readResult(alias, sql)
         if (tool === "save") {
+          if (statementTypeOf(sql) !== "SELECT" || classified !== undefined) {
+            return fail(400, "INVALID_REQUEST", "the save commit requires a read-only SELECT statement")
+          }
           const target = sql.trim()
           const outcome = recordMutation(
             fixture,
@@ -1195,6 +1248,16 @@ export async function handleDatabricksRequest(
           return succeed(json(200, wireStatement(answer)), true)
         }
         if (classified === undefined) return fail(400, "PARSE_SYNTAX_ERROR", `the synthetic backend cannot derive a target from ${sql}`)
+        const location = /\bLOCATION\s+'([^']+)'/iu.exec(sql)
+        const matchesCommit =
+          (tool === "write" && classified.kind === "create" && location === null) ||
+          (tool === "delete" && classified.kind === "drop") ||
+          (tool === "share" && classified.kind === "grant" && /\bTO\s+[`"A-Za-z0-9_.@-]+/iu.test(sql)) ||
+          (tool === "export" && classified.kind === "create" && location !== null) ||
+          (tool === "run" && classified.kind === "call")
+        if (!matchesCommit) {
+          return fail(400, "INVALID_REQUEST", `the ${tool} commit cannot run ${classified.kind} SQL against ${classified.target}`)
+        }
         const upper = sql.trim().toUpperCase()
         if (classified.kind === "grant") {
           const principalMatch = /\bTO\s+([`"A-Za-z0-9_.@-]+)/iu.exec(sql)
@@ -1279,6 +1342,9 @@ export async function handleDatabricksRequest(
       }
       const allowedReadTools = new Set(["query", "table", "explain", "profile", "saved_read", "path-check"])
       if (!allowedReadTools.has(tool)) return fail(400, "INVALID_REQUEST", `unknown statement tool ${tool}`)
+      if (targetFromSql(sql, defaults) !== undefined || !["SELECT", "EXPLAIN"].includes(statementTypeOf(sql))) {
+        return fail(400, "INVALID_REQUEST", `the read tool ${tool} cannot run mutation SQL`)
+      }
       const readToolResult = readResult(alias, sql)
       return succeed(json(200, wireStatement({ statementId: statementId(tool), state: "SUCCEEDED", ...readToolResult })))
     }
@@ -1745,9 +1811,17 @@ export interface DatabricksFixtureController {
   addRun(alias: DatabricksFixtureAlias, row: RunRecord): void
   setIdentity(alias: DatabricksFixtureAlias, me: WorkspaceState["me"]): void
   faultOnce(fault: DatabricksFixtureFault): void
+  /** Every call the factory's fetch callback observed, including refused calls, in dispatch order. */
+  readonly attempts: readonly DatabricksFixtureAttempt[]
+}
+
+interface DatabricksFixtureAdapters {
+  readonly fetch: (request: SyntheticFetchRequest, context: SyntheticProviderContext) => Promise<SyntheticFetchResponse>
+  readonly answerAsk: typeof databricksAnswerAsk
 }
 
 const controllers = new WeakMap<SyntheticProviderFixture, DatabricksFixtureController>()
+const adaptersForFixture = new WeakMap<SyntheticProviderFixture, DatabricksFixtureAdapters>()
 
 /** Controls for the fixture's synthetic transport. Present only on fixtures built by `createFixture`. */
 export function databricksFixtureController(fixture: SyntheticProviderFixture): DatabricksFixtureController {
@@ -1755,6 +1829,14 @@ export function databricksFixtureController(fixture: SyntheticProviderFixture): 
   const controller = controllers.get(fixture)
   if (controller === undefined) throw new Error("SYNTHETIC_FIXTURE_INVALID: the fixture was not built by the Databricks createFixture.")
   return controller
+}
+
+/** The actual factory callbacks retained behind one fixture built by `createFixture`, for the packed host proof. */
+export function databricksFixtureAdapters(fixture: SyntheticProviderFixture): DatabricksFixtureAdapters {
+  if (!isTrustedSyntheticFixture(fixture)) throw new Error("SYNTHETIC_FIXTURE_INVALID: the fixture is not a trusted syntheticProviderFixture.")
+  const adapters = adaptersForFixture.get(fixture)
+  if (adapters === undefined) throw new Error("SYNTHETIC_FIXTURE_INVALID: the fixture was not built by the Databricks createFixture.")
+  return adapters
 }
 
 const RESERVED_OPTIONS = new Set(["access", "accounts", "allowUntestedHost", "execution"])
@@ -1810,6 +1892,95 @@ function deepFreeze<T>(value: T, seen = new WeakSet<object>()): T {
   return Object.freeze(value)
 }
 
+function frozenPublicProblem(value: unknown, where: string, active = new Set<object>()): string | undefined {
+  if (typeof value !== "object" || value === null) {
+    if (typeof value === "number" && !Number.isFinite(value)) return `${where} is not a finite JSON number`
+    if (typeof value === "function" || typeof value === "symbol" || typeof value === "bigint" || typeof value === "undefined") {
+      return `${where} is not JSON data`
+    }
+    return undefined
+  }
+  if (active.has(value)) return `${where} repeats a shared object`
+  const array = Array.isArray(value)
+  const prototype = Object.getPrototypeOf(value) as unknown
+  if (array ? prototype !== Array.prototype : prototype !== Object.prototype && prototype !== null) {
+    return `${where} is not a plain object or array`
+  }
+  if (!Object.isFrozen(value)) return `${where} is not frozen`
+  const keys = Reflect.ownKeys(value)
+  if (array && keys.length !== value.length + 1) return `${where} must hold only its dense own array elements`
+  active.add(value)
+  for (const key of keys) {
+    if (array && key === "length") {
+      const descriptor = Object.getOwnPropertyDescriptor(value, key)
+      if (descriptor === undefined || descriptor.enumerable || descriptor.writable !== false || descriptor.configurable !== false) {
+        return `${where}.length is not a frozen non-enumerable array length`
+      }
+      continue
+    }
+    if (typeof key !== "string") return `${where} carries an own symbol key`
+    if (array && !/^(?:0|[1-9][0-9]*)$/.test(key)) return `${where} carries a non-index array key ${key}`
+    if (array && Number(key) >= value.length) return `${where} carries an out-of-range array key ${key}`
+    const descriptor = Object.getOwnPropertyDescriptor(value, key)
+    if (descriptor === undefined || !descriptor.enumerable || !("value" in descriptor)) {
+      return `${where}.${key} is not an enumerable data property`
+    }
+    if (descriptor.writable !== false || descriptor.configurable !== false) return `${where}.${key} is not frozen`
+    const childProblem = frozenPublicProblem(descriptor.value, `${where}.${key}`, active)
+    if (childProblem !== undefined) {
+      active.delete(value)
+      return childProblem
+    }
+  }
+  active.delete(value)
+  return undefined
+}
+
+const fixtureMismatch = (problem: string): never => {
+  throw new Error(`SYNTHETIC_FIXTURE_MISMATCH: the fixture factory ${problem}; the immutable reference was captured before invocation.`)
+}
+
+const ownDataValue = (fixture: Record<string, unknown>, key: string): unknown => {
+  const descriptor = Object.getOwnPropertyDescriptor(fixture, key)
+  if (descriptor === undefined || !Object.hasOwn(descriptor, "value")) fixtureMismatch(`did not return own data field ${key}`)
+  return (descriptor as PropertyDescriptor).value
+}
+
+function validateReturnedFixture(
+  result: unknown,
+  reference: ReturnType<typeof fixtureReference>,
+  controls: DatabricksFixtureControls,
+): asserts result is SyntheticProviderFixture {
+  if (!plain(result)) fixtureMismatch("did not return a plain fixture object")
+  const fixture = result as Record<string, unknown>
+  if (Object.getPrototypeOf(fixture) !== Object.prototype) fixtureMismatch("did not return a plain prototype fixture object")
+  const keys = Reflect.ownKeys(fixture)
+  if (keys.some((key) => typeof key !== "string")) fixtureMismatch("returned an own symbol key")
+  const baseKeys = ["kind", "plugin", "accounts", "state", "inputs", "expectedEffects"] as const
+  const keySet = new Set(keys as string[])
+  for (const key of baseKeys) if (!keySet.has(key)) fixtureMismatch(`omitted fixture field ${key}`)
+  const hasOptions = keySet.has("options")
+  const hasMcpStatus = keySet.has("mcpStatus")
+  if (hasOptions !== hasMcpStatus) fixtureMismatch("returned options and mcpStatus together or neither")
+  const allowed = new Set<string>([...baseKeys, ...(hasOptions ? ["options", "mcpStatus"] : [])])
+  const unexpected = [...keySet].filter((key) => !allowed.has(key))
+  if (unexpected.length > 0) fixtureMismatch(`returned unexpected field(s) ${unexpected.join(", ")}`)
+  const frozenProblem = frozenPublicProblem(fixture, "fixture")
+  if (frozenProblem !== undefined) fixtureMismatch(`returned a public fixture that is not recursively frozen with exact data descriptors: ${frozenProblem}`)
+  if (ownDataValue(fixture, "kind") !== "synthetic-provider-fixture") fixtureMismatch("returned the wrong trusted fixture kind")
+  if (ownDataValue(fixture, "plugin") !== reference.plugin) fixtureMismatch("returned a different plugin identity")
+  if (!isDeepStrictEqual(ownDataValue(fixture, "accounts"), reference.accounts)) fixtureMismatch("returned different accounts")
+  if (!isDeepStrictEqual(ownDataValue(fixture, "state"), reference.state)) fixtureMismatch("returned different state")
+  if (!isDeepStrictEqual(ownDataValue(fixture, "inputs"), reference.inputs)) fixtureMismatch("returned different inputs")
+  if (!isDeepStrictEqual(ownDataValue(fixture, "expectedEffects"), reference.expectedEffects)) fixtureMismatch("returned different expectedEffects")
+  if (hasOptions) {
+    const expectedOptions = controls.options ?? {}
+    const expectedMcpStatus = controls.mcpStatus ?? {}
+    if (!isDeepStrictEqual(ownDataValue(fixture, "options"), expectedOptions)) fixtureMismatch("returned different options")
+    if (!isDeepStrictEqual(ownDataValue(fixture, "mcpStatus"), expectedMcpStatus)) fixtureMismatch("returned different mcpStatus")
+  }
+}
+
 /** The deep immutable reference of fixture identity, accounts, state, inputs, expected effects and responses. */
 export const DATABRICKS_FIXTURE_REFERENCE = deepFreeze({
   plugin: DATABRICKS_PLUGIN_NAME,
@@ -1838,7 +2009,8 @@ const fixtureReference = (): {
  * Build the exact Databricks fixture with any public `syntheticProviderFixture` factory. Passing a newer contract's
  * factory lets a separate `runConformance` exercise this same fixture without changing the pinned dependency. The
  * immutable reference is captured before the supplied factory is called and the returned fixture is compared with it,
- * including its plugin identity. Newer-kit controls are opt-in: no authority options are added by default.
+ * including its plugin identity, complete contents and recursively frozen exact own data descriptors. Newer-kit
+ * controls are opt-in: no authority options are added by default.
  */
 export function createFixture(options?: DatabricksFixtureControls): SyntheticProviderFixture
 export function createFixture(factory?: DatabricksFixtureFactory, controls?: DatabricksFixtureControls): SyntheticProviderFixture
@@ -1851,6 +2023,7 @@ export function createFixture(
   const reference = fixtureReference()
   const pending: PendingAction[] = []
   const faults: DatabricksFixtureFault[] = []
+  const attempts: DatabricksFixtureAttempt[] = []
   const hooks = pendingForFixture(pending, faults)
   const controller: DatabricksFixtureController = {
     addHistoryQuery(alias, row) {
@@ -1865,6 +2038,12 @@ export function createFixture(
     faultOnce(fault) {
       faults.push(fault)
     },
+    attempts,
+  }
+  const answerAsk = databricksAnswerAsk
+  const fetch = (request: SyntheticFetchRequest, context: SyntheticProviderContext): Promise<SyntheticFetchResponse> => {
+    applyPending(context.state as unknown as DatabricksFixtureState, pending)
+    return handleDatabricksRequest(request, context, { attempts, nextFault: hooks.nextFault })
   }
   const spec: ExtendedDatabricksFixtureSpec = {
     plugin: reference.plugin,
@@ -1872,25 +2051,15 @@ export function createFixture(
     state: clone(reference.state) as unknown as Record<string, unknown>,
     inputs: clone(reference.inputs),
     expectedEffects: clone(reference.expectedEffects),
-    answerAsk: databricksAnswerAsk,
-    fetch: (request, context) => {
-      applyPending(context.state as unknown as DatabricksFixtureState, pending)
-      return handleDatabricksRequest(request, context, { nextFault: hooks.nextFault })
-    },
+    answerAsk,
+    fetch,
     ...(controls.options === undefined ? {} : { options: clone(controls.options) }),
     ...(controls.mcpStatus === undefined ? {} : { mcpStatus: clone(controls.mcpStatus) }),
   }
-  const result = factory(spec as SyntheticProviderFixtureSpec)
-  if (
-    result.plugin !== reference.plugin ||
-    !isDeepStrictEqual(result.accounts, reference.accounts) ||
-    !isDeepStrictEqual(result.state, reference.state) ||
-    !isDeepStrictEqual(result.inputs, reference.inputs) ||
-    !isDeepStrictEqual(result.expectedEffects, reference.expectedEffects)
-  ) {
-    throw new Error("SYNTHETIC_FIXTURE_MISMATCH: the fixture factory returned data that does not match the immutable reference captured before invocation")
-  }
+  const result: unknown = factory(spec as SyntheticProviderFixtureSpec)
+  validateReturnedFixture(result, reference, controls)
   controllers.set(result, controller)
+  adaptersForFixture.set(result, { fetch, answerAsk })
   return result
 }
 

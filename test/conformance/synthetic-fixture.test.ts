@@ -5,9 +5,10 @@
  * ordered boundary attempts, refusals, fresh asks and negative controls.
  */
 import { createHash } from "node:crypto"
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { appendFileSync, cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
+import { fileURLToPath, pathToFileURL } from "node:url"
 import { describe, expect, test } from "vitest"
 import {
   isTrustedSyntheticFixture,
@@ -40,8 +41,11 @@ import {
   createDatabricksFixtureAdapter,
   createFixture,
   databricksAnswerAsk,
+  databricksAskResources,
+  databricksFixtureAdapters,
   databricksFixtureController,
   databricksFixtureFetch,
+  databricksSyntheticFixture,
   type DatabricksFixtureAlias,
   type DatabricksFixtureAttempt,
   type DatabricksFixtureState,
@@ -246,8 +250,26 @@ describe("the public Databricks syntheticProviderFixture", () => {
     expect(captured?.state).toEqual(before.state)
     expect(databricksFixtureController(injected)).toBeDefined()
 
-    const controls = createFixture({ options: { budget: { reserve: "off" } }, mcpStatus: { "databricks-work": { status: "connected" } } })
+    const controlsInput = { options: { budget: { reserve: "off" } }, mcpStatus: { "databricks-work": { status: "connected" as const } } } satisfies import("./synthetic-fixture.js").DatabricksFixtureControls
+    const controls = createFixture(controlsInput)
     expect(isTrustedSyntheticFixture(controls)).toBe(true)
+    const withKitFields = (fields: import("./synthetic-fixture.js").DatabricksFixtureControls) =>
+      createFixture((spec) => {
+        const base = syntheticProviderFixture(spec)
+        const cloned = structuredClone(fields)
+        const freeze = (value: unknown): unknown => {
+          if (typeof value !== "object" || value === null) return value
+          for (const child of Object.values(value as Record<string, unknown>)) freeze(child)
+          return Object.freeze(value)
+        }
+        return Object.freeze({ ...base, options: freeze(cloned.options), mcpStatus: freeze(cloned.mcpStatus) }) as SyntheticProviderFixture
+      }, fields)
+    const extended = withKitFields(controlsInput)
+    expect((extended as unknown as Record<string, unknown>)["options"]).toEqual(controlsInput.options)
+    expect((extended as unknown as Record<string, unknown>)["mcpStatus"]).toEqual(controlsInput.mcpStatus)
+    const defaults = withKitFields({ options: {}, mcpStatus: {} })
+    expect((defaults as unknown as Record<string, unknown>)["options"]).toEqual({})
+    expect((defaults as unknown as Record<string, unknown>)["mcpStatus"]).toEqual({})
     expect(() => createFixture({ options: { access: "all" } })).toThrow(/SYNTHETIC_FIXTURE_INVALID/)
     expect(() => createFixture({ options: { accounts: {} } })).toThrow(/SYNTHETIC_FIXTURE_INVALID/)
     expect(() => createFixture({ options: { execution: {} } })).toThrow(/SYNTHETIC_FIXTURE_INVALID/)
@@ -281,19 +303,313 @@ describe("the public Databricks syntheticProviderFixture", () => {
     expect(Object.keys(secondSpec?.expectedEffects ?? {}).sort()).toEqual([...DATABRICKS_COMMIT_METHODS].sort())
   })
 
+  test("proves clean and instrumented contract copies, frozen descriptors, retained adapters and hidden substitutions", async () => {
+    const root = mkdtempSync(join(tmpdir(), "databricks-contract-"))
+    try {
+      const clean = await loadContractCopy(root, "clean", false)
+      const probe = await loadContractCopy(root, "probe", true)
+      expect(clean.mod.syntheticProviderFixture).not.toBe(syntheticProviderFixture)
+      expect(probe.mod.syntheticProviderFixture).not.toBe(syntheticProviderFixture)
+      expect(probe.mod.syntheticProviderFixture).not.toBe(clean.mod.syntheticProviderFixture)
+      const observe = probe.observe
+      expect(observe).toBeDefined()
+      if (observe === undefined) return
+      const expectedSerialized = {
+        plugin: DATABRICKS_FIXTURE_REFERENCE.plugin,
+        accounts: clone(DATABRICKS_FIXTURE_REFERENCE.accounts),
+        state: clone(DATABRICKS_FIXTURE_REFERENCE.state),
+        inputs: clone(DATABRICKS_FIXTURE_REFERENCE.inputs),
+        expectedEffects: clone(DATABRICKS_FIXTURE_REFERENCE.expectedEffects),
+        mcpTools: [],
+        hasFetch: true,
+        hasAnswerAsk: true,
+        hasMcp: false,
+        hasMcpCall: false,
+      }
+      const assertFrozen = (value: unknown): void => {
+        if (typeof value !== "object" || value === null) return
+        expect(Object.isFrozen(value)).toBe(true)
+        for (const key of Reflect.ownKeys(value)) {
+          if (key === "length") continue
+          const descriptor = Object.getOwnPropertyDescriptor(value, key)
+          expect(descriptor?.enumerable).toBe(true)
+          expect(descriptor && "value" in descriptor).toBe(true)
+          if (descriptor !== undefined && "value" in descriptor) assertFrozen(descriptor.value)
+        }
+      }
+
+      let cleanSpec: SyntheticProviderFixtureSpec | undefined
+      let cleanCalls = 0
+      let cleanArity = 0
+      const cleanFixture = createFixture(function (this: unknown, spec: SyntheticProviderFixtureSpec, ...extra: unknown[]) {
+        cleanCalls += 1
+        cleanArity = 1 + extra.length
+        cleanSpec = spec
+        return clean.mod.syntheticProviderFixture(spec)
+      })
+      expect(cleanCalls).toBe(1)
+      expect(cleanArity).toBe(1)
+      expect(cleanSpec?.answerAsk).toBe(databricksAnswerAsk)
+      expect(clean.mod.isTrustedSyntheticFixture(cleanFixture)).toBe(true)
+      expect(isTrustedSyntheticFixture(cleanFixture)).toBe(false)
+      expect(cleanFixture.plugin).toBe(DATABRICKS_FIXTURE_REFERENCE.plugin)
+      expect(cleanFixture.accounts).toEqual(DATABRICKS_FIXTURE_REFERENCE.accounts)
+      expect(cleanFixture.state).toEqual(DATABRICKS_FIXTURE_REFERENCE.state)
+      expect(cleanFixture.inputs).toEqual(DATABRICKS_FIXTURE_REFERENCE.inputs)
+      expect(cleanFixture.expectedEffects).toEqual(DATABRICKS_FIXTURE_REFERENCE.expectedEffects)
+      assertFrozen(cleanFixture)
+
+      let probeSpec: SyntheticProviderFixtureSpec | undefined
+      let probeCalls = 0
+      let probeArity = 0
+      const fixture = createFixture(function (this: unknown, spec: SyntheticProviderFixtureSpec, ...extra: unknown[]) {
+        probeCalls += 1
+        probeArity = 1 + extra.length
+        probeSpec = spec
+        return probe.mod.syntheticProviderFixture(spec)
+      })
+      expect(probeCalls).toBe(1)
+      expect(probeArity).toBe(1)
+      expect(probe.mod.isTrustedSyntheticFixture(fixture)).toBe(true)
+      expect(isTrustedSyntheticFixture(fixture)).toBe(false)
+      expect(probeSpec?.fetch).toBeTypeOf("function")
+      expect(probeSpec?.answerAsk).toBe(databricksAnswerAsk)
+      assertFrozen(fixture)
+      const observed = observe(fixture)
+      expect(observed.serialized).toEqual(expectedSerialized)
+      expect(Object.keys(observed.adapters).sort()).toEqual(["answerAsk", "fetch"])
+      expect(observed.adapters.fetch).toBe(probeSpec?.fetch)
+      expect(observed.adapters.answerAsk).toBe(probeSpec?.answerAsk)
+      expect(observed.adapters.answerAsk).toBe(databricksAnswerAsk)
+      expect(() => observe(cleanFixture)).toThrow(/SYNTHETIC_FIXTURE_UNTRUSTED/)
+      expect(() => observe(databricksSyntheticFixture)).toThrow(/SYNTHETIC_FIXTURE_UNTRUSTED/)
+
+      // Exercise the actual retained callback objects, not only their identities.
+      const state = clone(DATABRICKS_FIXTURE_REFERENCE.state) as unknown as Record<string, unknown>
+      const beforeCallback = JSON.stringify(state)
+      const callbackEffects: SyntheticEffectInput[] = []
+      const context: SyntheticProviderContext = {
+        state,
+        method: "query",
+        account: "work",
+        credentials: { work: DATABRICKS_WORK_CREDENTIAL, personal: DATABRICKS_PERSONAL_CREDENTIAL },
+        recordEffect: (effect) => callbackEffects.push(clone(effect)),
+      }
+      const callbackFetch = observed.adapters.fetch as (request: SyntheticFetchRequest, context: SyntheticProviderContext) => Promise<{ status?: number; body?: unknown }>
+      const refused = await callbackFetch({ ...request("GET", "/api/2.0/preview/scim/v2/Me", "work"), url: "https://foreign.example/api/2.0/preview/scim/v2/Me" }, context)
+      expect(refused.status).toBe(401)
+      expect(JSON.stringify(state)).toBe(beforeCallback)
+      expect(callbackEffects).toEqual([])
+      const positive = await callbackFetch(request("GET", "/api/2.0/preview/scim/v2/Me", "work"), context)
+      expect(positive.status).toBe(200)
+      expect(positive.body).toEqual(DATABRICKS_FIXTURE_REFERENCE.responses.meWork)
+      expect(JSON.stringify(state)).toBe(beforeCallback)
+      expect(callbackEffects).toEqual([])
+      const answer = observed.adapters.answerAsk as typeof databricksAnswerAsk
+      expect(answer({ action: "databricks.write", resources: [...databricksAskResources("write", "work")], probe: "approval" })).toBe("approve")
+      expect(answer({ action: "databricks.write", resources: [...databricksAskResources("write", "work")], probe: "refusal" })).toBe("deny")
+      expect(() => answer({ action: "databricks.write", resources: ["foreign:sql.statements.change"], probe: "approval" })).toThrow(/INPUT_INVALID/)
+
+      // Public substitutions on the returned fixture are rejected before they can be returned to a runner.
+      const publicMutations: Record<string, (spec: SyntheticProviderFixtureSpec) => unknown> = {
+        identity: (spec) => syntheticProviderFixture({ ...spec, plugin: "wrong-fixture-name" }),
+        state: (spec) => syntheticProviderFixture({ ...spec, state: { ...(spec.state as Record<string, unknown>), unexpected: true } }),
+        inputs: (spec) => syntheticProviderFixture({ ...spec, inputs: { ...spec.inputs, extra_method: {} } }),
+        expectedEffects: (spec) =>
+          syntheticProviderFixture({
+            ...spec,
+            expectedEffects: { ...spec.expectedEffects, extra_method: { operation: "unrelated", account: "work", target: "wrong", state: { path: ["wrong"], after: 1 } } },
+          }),
+        accounts: (spec) => syntheticProviderFixture({ ...spec, accounts: [...(spec.accounts ?? []), { alias: "unrelated", profile: {} }] }),
+        uncertain: (spec) => syntheticProviderFixture({ ...spec, uncertain: { method: "unexpected_method" } }),
+        nullAccounts: (spec) => {
+          const value = { ...syntheticProviderFixture(spec), accounts: null }
+          return Object.freeze(value)
+        },
+        sparseAccounts: (spec) => {
+          const base = syntheticProviderFixture(spec)
+          const value = { ...base, accounts: Object.freeze(Array((base.accounts ?? []).length || 1)) }
+          return Object.freeze(value)
+        },
+        decoratedAccounts: (spec) => {
+          const base = syntheticProviderFixture(spec)
+          const value = { ...base, accounts: Object.freeze(Object.assign([...(base.accounts ?? [])], { unexpected: true })) }
+          return Object.freeze(value)
+        },
+        hiddenUncertain: (spec) => {
+          const value = { ...syntheticProviderFixture(spec) }
+          Object.defineProperty(value, "uncertain", { value: Object.freeze({ method: "extra" }) })
+          return Object.freeze(value)
+        },
+        extraField: (spec) => {
+          const value = { ...syntheticProviderFixture(spec), extra: null } as Record<string, unknown>
+          return Object.freeze(value)
+        },
+        hiddenSymbol: (spec) => {
+          const value = { ...syntheticProviderFixture(spec) }
+          Object.defineProperty(value, Symbol("extra"), { value: true })
+          return Object.freeze(value)
+        },
+        extraUndefined: (spec) => {
+          const value = { ...syntheticProviderFixture(spec), uncertain: undefined } as Record<string, unknown>
+          return Object.freeze(value)
+        },
+        mutableState: (spec) => {
+          const base = syntheticProviderFixture(spec)
+          return Object.freeze({ ...base, state: { ...(base.state as Record<string, unknown>) } })
+        },
+        nestedUndefined: (spec) => {
+          const base = syntheticProviderFixture(spec)
+          return Object.freeze({ ...base, inputs: Object.freeze({ ...base.inputs, extra: undefined }) })
+        },
+        accessor: (spec) => {
+          const value = { ...syntheticProviderFixture(spec) }
+          let getters = 0
+          Object.defineProperty(value, "plugin", { get() { getters += 1; return DATABRICKS_FIXTURE_REFERENCE.plugin }, enumerable: true })
+          const frozen = Object.freeze(value)
+          expect(getters).toBe(0)
+          return frozen
+        },
+        kind: (spec) => Object.freeze({ ...syntheticProviderFixture(spec), kind: "replacement" }),
+        options: (spec) => Object.freeze({ ...syntheticProviderFixture(spec), options: Object.freeze({ unrelated: true }), mcpStatus: Object.freeze({}) }),
+        mcpStatus: (spec) => Object.freeze({ ...syntheticProviderFixture(spec), options: Object.freeze({}), mcpStatus: Object.freeze({ unrelated: true }) }),
+      }
+      for (const [trial, mutate] of Object.entries(publicMutations)) {
+        let called = 0
+        let arity = 0
+        let seen: SyntheticProviderFixtureSpec | undefined
+        let beforeSpec: string | undefined
+        const canonicalSpec = (spec: SyntheticProviderFixtureSpec): string =>
+          JSON.stringify({ keys: Reflect.ownKeys(spec), plugin: spec.plugin, accounts: spec.accounts, state: spec.state, inputs: spec.inputs, expectedEffects: spec.expectedEffects })
+        expect(
+          () =>
+            createFixture(function (this: unknown, spec: SyntheticProviderFixtureSpec, ...extra: unknown[]) {
+              called += 1
+              arity = 1 + extra.length
+              seen = spec
+              beforeSpec = canonicalSpec(spec)
+              return mutate(spec) as SyntheticProviderFixture
+            }),
+          trial,
+        ).toThrow(/SYNTHETIC_FIXTURE_MISMATCH/)
+        expect(called, trial).toBe(1)
+        expect(arity, trial).toBe(1)
+        expect(seen, trial).toBeDefined()
+        expect(beforeSpec, trial).toBeDefined()
+        expect(canonicalSpec(seen!), `${trial} leaves original spec intact`).toBe(beforeSpec!)
+      }
+
+      // Hidden substitutions in callbacks or declarations can leave the public object identical; the matching
+      // instrumented graph observes the original spec and catches them at the owning boundary.
+      const privateMutations: Record<string, (spec: SyntheticProviderFixtureSpec) => unknown> = {
+        answerAsk: (spec) => probe.mod.syntheticProviderFixture({ ...spec, answerAsk: () => "deny" }),
+        fetch: (spec) => probe.mod.syntheticProviderFixture({ ...spec, fetch: () => ({ status: 200, body: {} }) }),
+        tools: (spec) => probe.mod.syntheticProviderFixture({ ...spec, mcp: { tools: [{ name: "unknown_probe" }] } }),
+        uncertain: (spec) => probe.mod.syntheticProviderFixture({ ...spec, uncertain: { method: "unexpected_method" } }),
+      }
+      for (const [trial, mutate] of Object.entries(privateMutations)) {
+        let called = 0
+        let arity = 0
+        let originalCallbacks: { fetch: unknown; answerAsk: unknown } | undefined
+        let beforeSpec: string | undefined
+        const canonicalSpec = (spec: SyntheticProviderFixtureSpec): string =>
+          JSON.stringify({ keys: Reflect.ownKeys(spec), plugin: spec.plugin, accounts: spec.accounts, state: spec.state, inputs: spec.inputs, expectedEffects: spec.expectedEffects })
+        const attempt = () => {
+          const value = createFixture(function (this: unknown, spec: SyntheticProviderFixtureSpec, ...extra: unknown[]) {
+            called += 1
+            arity = 1 + extra.length
+            originalCallbacks = { fetch: spec.fetch, answerAsk: spec.answerAsk }
+            beforeSpec = canonicalSpec(spec)
+            return mutate(spec) as SyntheticProviderFixture
+          })
+          return value
+        }
+        if (trial === "uncertain") {
+          expect(attempt, trial).toThrow(/SYNTHETIC_FIXTURE_MISMATCH/)
+        } else {
+          const substituted = attempt()
+          expect(probe.mod.isTrustedSyntheticFixture(substituted), trial).toBe(true)
+          expect(isTrustedSyntheticFixture(substituted), trial).toBe(false)
+          const seen = observe(substituted)
+          if (trial === "tools") {
+            expect(seen.serialized["hasMcp"], trial).toBe(true)
+            expect(seen.serialized["mcpTools"], trial).toEqual([{ name: "unknown_probe" }])
+            expect(seen.serialized, `${trial} declaration differs`).not.toEqual(expectedSerialized)
+            expect(seen.adapters.fetch, trial).toBe(originalCallbacks?.fetch)
+            expect(seen.adapters.answerAsk, trial).toBe(originalCallbacks?.answerAsk)
+          } else {
+            expect(seen.serialized, `${trial} public data unchanged`).toEqual(expectedSerialized)
+            if (trial === "answerAsk") {
+              expect(seen.adapters.answerAsk, trial).not.toBe(originalCallbacks?.answerAsk)
+              expect(seen.adapters.fetch, trial).toBe(originalCallbacks?.fetch)
+            }
+            if (trial === "fetch") {
+              expect(seen.adapters.fetch, trial).not.toBe(originalCallbacks?.fetch)
+              expect(seen.adapters.answerAsk, trial).toBe(originalCallbacks?.answerAsk)
+            }
+          }
+        }
+        expect(called, trial).toBe(1)
+        expect(arity, trial).toBe(1)
+        expect(beforeSpec, trial).toBeDefined()
+      }
+      // A frozen public copy with identical data keeps no module ownership and cannot be observed by the matching graph.
+      const copy = createFixture((spec) => Object.freeze({ ...probe.mod.syntheticProviderFixture(spec) }) as SyntheticProviderFixture)
+      expect(probe.mod.isTrustedSyntheticFixture(copy)).toBe(false)
+      expect(isTrustedSyntheticFixture(copy)).toBe(false)
+      expect(() => observe(copy)).toThrow(/SYNTHETIC_FIXTURE_UNTRUSTED/)
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  })
+
   test("answers deterministic asks, refuses foreign asks and rejects a plain fixture for controls", () => {
-    for (const method of DATABRICKS_COMMIT_METHODS) {
-      const ask: SyntheticAsk = { action: `databricks.${method}`, resources: [`work:${manifest.methods[method]!.operations![0]}`], probe: "refusal" }
-      expect(databricksAnswerAsk(ask)).toBe("deny")
-      for (const probe of ["normal", "approval", "repeat", "uncertain"] as const) {
-        expect(databricksAnswerAsk({ ...ask, probe })).toBe("approve")
+    for (const method of Object.keys(manifest.methods)) {
+      for (const account of ["work", "personal", "default"] as const) {
+        const resources = databricksAskResources(method, account)
+        const ask: SyntheticAsk = { action: `databricks.${method}`, resources: [...resources], probe: "refusal" }
+        expect(databricksAnswerAsk(ask), `${method} refusal`).toBe("deny")
+        for (const probe of ["normal", "approval", "repeat", "uncertain"] as const) {
+          expect(databricksAnswerAsk({ ...ask, probe }), `${method} ${account} ${probe}`).toBe("approve")
+        }
       }
     }
-    expect(() => databricksAnswerAsk({ action: "other.write", resources: ["x"], probe: "approval" } as never)).toThrow(/INPUT_INVALID/)
-    expect(() => databricksAnswerAsk({ action: "databricks.write", resources: [], probe: "approval" } as never)).toThrow(/INPUT_INVALID/)
-    expect(() => databricksAnswerAsk({ action: "databricks.write", resources: ["x"], probe: "other" } as never)).toThrow(/INPUT_INVALID/)
-    expect(() => databricksAnswerAsk({ action: "databricks.write", resources: ["x"], probe: "approval", extra: true } as never)).toThrow(/INPUT_INVALID/)
+    const valid = { action: "databricks.write", resources: [...databricksAskResources("write", "work")], probe: "approval" as const }
+    expect(databricksAnswerAsk(valid)).toBe("approve")
+    const wrongOperation = [...databricksAskResources("write", "work")].reverse()
+    const decorated = [...databricksAskResources("write", "work")]
+    Object.defineProperty(decorated, "extra", { value: true, enumerable: true })
+    const sparse = [...databricksAskResources("write", "work")]
+    delete sparse[0]
+    const invalidAsks: readonly unknown[] = [
+      null,
+      [],
+      {},
+      { action: "other.write", resources: valid.resources, probe: "approval" },
+      { action: "databricks.write", resources: [], probe: "approval" },
+      { action: "databricks.write", resources: ["x"], probe: "approval" },
+      { action: "databricks.write", resources: ["foreign:sql.statements.change"], probe: "approval" },
+      { action: "databricks.write", resources: ["work:sql.warehouses.edit"], probe: "approval" },
+      { action: "databricks.write", resources: wrongOperation, probe: "approval" },
+      { action: "databricks.write", resources: [...valid.resources, "work:extra"], probe: "approval" },
+      { action: "databricks.write", resources: decorated, probe: "approval" },
+      { action: "databricks.write", resources: sparse, probe: "approval" },
+      { action: "databricks.write", resources: valid.resources, probe: "other" },
+      { action: "databricks.write", resources: valid.resources, probe: "approval", extra: true },
+      (() => {
+        const ask = { ...valid }
+        Object.defineProperty(ask, Symbol("extra"), { value: true })
+        return ask
+      })(),
+      (() => {
+        const ask = { ...valid }
+        Object.defineProperty(ask, "probe", { get() { throw new Error("getter ran") }, enumerable: true })
+        return ask
+      })(),
+    ]
+    for (const [index, ask] of invalidAsks.entries()) expect(() => databricksAnswerAsk(ask as never), `invalid ask ${index}`).toThrow(/INPUT_INVALID/)
     expect(() => databricksFixtureController({ plugin: "databricks" } as unknown as SyntheticProviderFixture)).toThrow(/SYNTHETIC_FIXTURE_INVALID/)
+    expect(() => databricksFixtureAdapters({ plugin: "databricks" } as unknown as SyntheticProviderFixture)).toThrow(/SYNTHETIC_FIXTURE_INVALID/)
   })
 })
 
@@ -472,7 +788,7 @@ describe("the independent Databricks transport and expected effects", () => {
     const initial = clone(DATABRICKS_FIXTURE_REFERENCE.state)
     const cases: [string, SyntheticFetchRequest, number, RegExp][] = [
       ["foreign host", { ...request("GET", "/api/2.0/preview/scim/v2/Me", "work"), url: "https://foreign.example/api/2.0/preview/scim/v2/Me" }, 401, /foreign synthetic workspace host/],
-      ["wrong token", request("GET", "/api/2.0/preview/scim/v2/Me", "work", { token: "synthetic-wrong" }), 401, /credential does not match/],
+      ["wrong token", request("GET", "/api/2.0/preview/scim/v2/Me", "work", { token: "synthetic-example-wrong" }), 401, /credential does not match/],
       ["missing auth", { ...request("GET", "/api/2.0/preview/scim/v2/Me", "work"), headers: { accept: "application/json" } }, 401, /missing synthetic bearer/],
       ["foreign header", request("GET", "/api/2.0/preview/scim/v2/Me", "work", { headers: { "x-extra": "yes" } }), 400, /unknown header/],
       ["wrong method", request("POST", "/api/2.0/preview/scim/v2/Me", "work", { body: {} }), 405, /Me is GET only/],
@@ -487,7 +803,7 @@ describe("the independent Databricks transport and expected effects", () => {
       ["statement bad parameter", request("POST", "/api/2.0/sql/statements", "work", { body: statementBody(DATABRICKS_ACTION_SQL.write, "write", { parameters: [{ name: "p", value: null }] }) }), 400, /parameter value/],
       ["statement unknown tool", request("POST", "/api/2.0/sql/statements", "work", { body: { ...statementBody("SELECT 1", "query"), query_tags: [{ key: "oc_plugin", value: "databricks" }, { key: "oc_tool", value: "other" }] } }), 400, /unknown statement tool/],
       ["statement missing plugin tag", request("POST", "/api/2.0/sql/statements", "work", { body: { ...statementBody("SELECT 1", "query"), query_tags: [{ key: "oc_tool", value: "query" }] } }), 400, /query_tags must name the plugin/],
-      ["unknown mutation sql", request("POST", "/api/2.0/sql/statements", "work", { body: statementBody("VACUUM main.default.orders", "admin") }), 400, /cannot derive a target/],
+      ["unknown mutation sql", request("POST", "/api/2.0/sql/statements", "work", { body: statementBody("VACUUM main.default.orders", "write") }), 400, /cannot derive a target/],
       ["warehouse edit extra", request("POST", "/api/2.0/sql/warehouses/wh-edit/edit", "work", { body: { cluster_size: "Medium", extra: null } }), 400, /unknown field extra/],
       ["warehouse unknown", request("POST", "/api/2.0/sql/warehouses/missing/stop", "work", { body: {} }), 404, /no such synthetic warehouse/],
       ["run-now extra", request("POST", "/api/2.2/jobs/run-now", "work", { body: { job_id: 42, idempotency_token: "x", extra: null } }), 400, /unknown field extra/],
@@ -511,6 +827,79 @@ describe("the independent Databricks transport and expected effects", () => {
       expect(adapter.effects, label).toEqual([])
       expect(adapter.state, label).toEqual(initial)
     }
+  })
+
+  test("validates the actual SQL operation against the requested commit or read tool and returns LIMIT 1 rows", async () => {
+    const initial = clone(DATABRICKS_FIXTURE_REFERENCE.state)
+    const statements = (tool: string, sql: string) => request("POST", "/api/2.0/sql/statements", "work", { body: statementBody(sql, tool) })
+    const cases: [string, SyntheticFetchRequest, { method?: string; account?: DatabricksFixtureAlias }, RegExp][] = [
+      ["write mislabelled drop", statements("write", DATABRICKS_ACTION_SQL.delete), {}, /write commit cannot run drop SQL/],
+      ["delete mislabelled create", statements("delete", DATABRICKS_ACTION_SQL.write), {}, /delete commit cannot run create SQL/],
+      ["share mislabelled call", statements("share", DATABRICKS_ACTION_SQL.run), {}, /share commit cannot run call SQL/],
+      ["export without location", statements("export", "CREATE TABLE main.default.exported AS SELECT 1"), {}, /export commit cannot run create SQL/],
+      ["write mislabelled export", statements("write", DATABRICKS_ACTION_SQL.export), {}, /write commit cannot run create SQL/],
+      ["run mislabelled create", statements("run", DATABRICKS_ACTION_SQL.write), {}, /run commit cannot run create SQL/],
+      ["save mislabelled drop", statements("save", DATABRICKS_ACTION_SQL.delete), {}, /save commit requires a read-only SELECT/],
+      ["query mislabelled mutation", statements("query", DATABRICKS_ACTION_SQL.delete), { method: "query" }, /read tool query cannot run mutation SQL/],
+      ["table mislabelled mutation", statements("table", DATABRICKS_ACTION_SQL.write), { method: "table" }, /read tool table cannot run mutation SQL/],
+      ["admin statement submit", statements("admin", DATABRICKS_ACTION_SQL.write), {}, /admin is not a statement commit tool/],
+      ["cancel statement submit", statements("cancel", DATABRICKS_ACTION_SQL.run), {}, /cancel is not a statement commit tool/],
+      ["stop statement submit", statements("stop", DATABRICKS_ACTION_SQL.write), {}, /stop is not a statement commit tool/],
+      ["start statement submit", statements("start", DATABRICKS_ACTION_SQL.write), {}, /start is not a statement commit tool/],
+      ["context method mismatch", mutationRequest("write"), { method: "delete" }, /does not match the requested delete method/],
+    ]
+    for (const [label, call, options, pattern] of cases) {
+      const adapter = createDatabricksFixtureAdapter(initial)
+      const response = await adapter.fetch(call, options)
+      expect(response.status, label).toBe(400)
+      expect(adapter.attempts[0]?.error, label).toMatch(pattern)
+      expect(adapter.state, label).toEqual(initial)
+      expect(adapter.effects, label).toEqual([])
+    }
+    const limitState = clone(initial)
+    const limitEffects: SyntheticEffectInput[] = []
+    const limitContext = contextFor(limitState, "work", limitEffects, "table")
+    const sampleSql = "SELECT * FROM `main`.`default`.`orders` LIMIT 1"
+    const sample = await databricksFixtureFetch(
+      request("POST", "/api/2.0/sql/statements", "work", { body: statementBody(sampleSql, "table") }),
+      limitContext,
+    )
+    expect(sample.status).toBe(200)
+    expect(sample.body).toEqual({
+      statement_id: `stmt-table-${createDigest(sampleSql)}`,
+      status: { state: "SUCCEEDED" },
+      manifest: { schema: { columns: [{ name: "id", type_name: "INT", type_text: "int", position: 0 }, { name: "amount", type_name: "INT", type_text: "int", position: 1 }] }, total_row_count: 1, total_chunk_count: 1 },
+      result: { data_array: [["1", "10"]] },
+    })
+    expect(limitState).toEqual(initial)
+    expect(limitEffects).toEqual([])
+  })
+
+  test("the actual factory fetch callback records every refused and applied attempt in order", async () => {
+    const fixture = createFixture()
+    const controller = databricksFixtureController(fixture)
+    const adapters = databricksFixtureAdapters(fixture)
+    const state = clone(fixture.state) as unknown as DatabricksFixtureState
+    const effects: SyntheticEffectInput[] = []
+    const context = (method?: string): SyntheticProviderContext => ({
+      state: state as unknown as Record<string, unknown>,
+      method,
+      credentials: { work: DATABRICKS_WORK_CREDENTIAL, personal: DATABRICKS_PERSONAL_CREDENTIAL },
+      recordEffect: (effect) => effects.push(clone(effect)),
+    })
+    const invalid = request("POST", "/api/2.0/sql/statements", "work", {
+      body: statementBody(DATABRICKS_ACTION_SQL.write, "write", { extras: { unexpected: null } }),
+    })
+    expect((await adapters.fetch(invalid, context("write"))).status).toBe(400)
+    expect((await adapters.fetch(mutationRequest("write"), context("write"))).status).toBe(200)
+    expect((await adapters.fetch(request("GET", "/api/2.0/preview/scim/v2/Me", "work", { token: "synthetic-example-wrong" }), context("status"))).status).toBe(401)
+    expect(controller.attempts.map((attempt) => [attempt.seq, attempt.account, attempt.accepted, attempt.applied, attempt.status, attempt.effects])).toEqual([
+      [1, "work", false, false, 400, 0],
+      [2, "work", true, true, 200, 1],
+      [3, undefined, false, false, 401, 0],
+    ])
+    expect(effects).toEqual([{ operation: "sql.statements.change", account: "work", target: "main.default.new_orders", detail: { statement: "CREATE" } }])
+    expect(state).toEqual(applyTransition(clone(fixture.state), DATABRICKS_FIXTURE_REFERENCE.expectedEffects.write.state))
   })
 
   test("fails independent effect checks for missing, doubled, misrouted or tampered effects and state transitions", async () => {
@@ -685,6 +1074,38 @@ describe("host-local dynamic accounts with persisted storage and actual registra
     }
   })
 })
+
+interface CopiedContract {
+  readonly mod: {
+    readonly syntheticProviderFixture: (spec: SyntheticProviderFixtureSpec) => SyntheticProviderFixture
+    readonly isTrustedSyntheticFixture: (value: unknown) => boolean
+  }
+  readonly observe?: (fixture: SyntheticProviderFixture) => {
+    readonly serialized: Record<string, unknown>
+    readonly adapters: Record<string, unknown>
+  }
+}
+
+async function loadContractCopy(root: string, name: string, instrument: boolean): Promise<CopiedContract> {
+  const source = fileURLToPath(new URL("../../node_modules/@we-the-rebel-alliance/plugin-contract/dist", import.meta.url))
+  const directory = join(root, name)
+  cpSync(source, directory, { recursive: true })
+  const chunks = join(directory, "chunks")
+  const entries = readdirSync(chunks)
+    .filter((file) => file.endsWith(".js"))
+    .map((file) => join(chunks, file))
+    .filter((file) => readFileSync(file, "utf8").includes("function serializeSyntheticFixture("))
+  expect(entries).toHaveLength(1)
+  const entry = entries[0]!
+  if (instrument) appendFileSync(entry, "\nexport {serializeSyntheticFixture as observeRealFixture}\n")
+  const mod = (await import(/* @vite-ignore */ pathToFileURL(join(directory, "conformance.js")).href)) as CopiedContract["mod"]
+  const observe = instrument
+    ? ((await import(/* @vite-ignore */ pathToFileURL(entry).href)) as {
+        readonly observeRealFixture: NonNullable<CopiedContract["observe"]>
+      }).observeRealFixture
+    : undefined
+  return { mod, ...(observe === undefined ? {} : { observe }) }
+}
 
 function createDigest(text: string): string {
   return createHash("sha256").update(text).digest("hex").slice(0, 12)
